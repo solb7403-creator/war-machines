@@ -59,15 +59,28 @@ function flag(b,h,w,fh,m,o={}){const n=b.hi?3:2,pm=o.pole,wv=k=>k?Math.sin(k*2.1
 
 // ------------------------------------------------------------------ the Parasite look -----------------------------------
 // the shared Parasite palette plus this file's paints; a wreck gets every surface sooted and every glow dead (fires stay)
-function parPal(b,wreck){const K=b.k,P=Object.assign({},K.pal.par,{blue:K.mat(0x1f5f8a,'paint',.6),white:K.mat(0xc9c2b0,'paint',.6),deck:K.mat(0x4d4c52,'metal',.75),tread:K.mat(0x5c5a5e,'metal',.8),
+function parPal(b,wreck,fall){const K=b.k,P=Object.assign({},K.pal.par,{blue:K.mat(0x1f5f8a,'paint',.6),white:K.mat(0xc9c2b0,'paint',.6),deck:K.mat(0x4d4c52,'metal',.75),tread:K.mat(0x5c5a5e,'metal',.8),
    growth:K.mat(0x5a141a,'flat',0,.1),growthD:K.mat(0x30090d,'flat',0,.1),glassTop:{c:K.col(0x1c0508),a:1.5,j:0},lamp:K.glow(WK.PAR.red,1)});
+ // 5E-2d2 critic round 2 (the ships read brown, cream and orange from the drill's high camera, and LOW lost the red: its shader
+ // draws no paint chips): the SHIPS' own paints. Oxide-red hull paint in the vertex colours (three shades), a red cap along
+ // every top edge, a keel in red lead, the hold floor and the ramp's tread lit red from inside (a soft glow of the one Parasite
+ // red: emission .1 to .5, so the floor still takes the light), and the engines' glow in the pre-scaled red (P.lamp is the full-strength
+ // red: under the shader's 2.3x glow gain it burned out to orange).
+ {const c=K.col(WK.PAR.red),g=(k,a)=>({c:[c[0]*k,c[1]*k,c[2]*k],a,j:0});Object.assign(P,{hullR:[0x8a2e1e,0x74241a,0x9a3a22].map(h=>K.mat(h,'paint',.55,.1)),cap:K.mat(0xa02c1c,'paint',.4),keel:K.mat(0x8c3020,'paint',.7),
+   hold:g(.5,.3),holdHi:g(.62,.6),holdLo:g(.4,.1),spill:g(.52,.5),spill0:g(.3,.06)});}
+ // a ship shot down keeps its paint in the fall, darkened about 40% (it was drawn lit, belly up: a black box); its glows gutter
+ if(fall&&!wreck){const dim=m=>m.a>0?{c:[m.c[0]*.6,m.c[1]*.6,m.c[2]*.6],a:m.a,j:0}:{c:[m.c[0]*.6,m.c[1]*.6,m.c[2]*.6],a:m.a,j:m.j};for(const k in P)P[k]=Array.isArray(P[k])?P[k].map(dim):dim(P[k]);}
  if(wreck){const soot=m=>m.a>0?{c:[.006,.005,.005],a:K.surfA(K.SURF.metal,.9),j:0}:{c:[m.c[0]*.3+.007,m.c[1]*.3+.006,m.c[2]*.3+.005],a:m.a,j:m.j};for(const k in P)P[k]=Array.isArray(P[k])?P[k].map(soot):soot(P[k]);P.glassDead={c:[.012,.011,.011],a:K.surfA(K.SURF.metal,.9),j:0};}
  P.fire=K.glow(0xff5a1c,1.9);P.ember=K.glow(0xff3410,1);P.wreck=!!wreck;return P;}
 // what one raid stole: the seed picks the paint of the plundered plates, the stripe, the trophies and the loot
 function livery(P,sd,tint){const L=((sd%6)+6)%6,S=P.plateSet,main=[P.plateMil,S[0],S[1],P.hazard,S[2],S[4]][L],second=[P.plateMilD,S[3],S[2],P.ironL,S[0],S[3]][L],stripe=[P.blue,P.white,P.hazard,P.rust,S[0],P.gold][L],
   F=P.flagSet,flags=[[P.flagLDF,F[1]],[F[3],F[2]],[F[1],P.flagLDF],[F[0],F[4]],[F[2],F[3]],[F[4],F[0]]][L];
- return {L,main,second,stripe,flags,hull:main,hullD:tint(main,.8),hullIn:tint(main,.42),cowl:tint(second,.82),art:['teeth','tally','bars','teeth','bars','tally'][L],pick:k=>{const h=hz(sd,k);return h<.5?main:h<.7?second:h<.8?P.ironL:h<.89?P.rust:S[(h*977|0)%5];},
-  patch:k=>{const h=hz(sd,k);return h<.4?second:h<.54?P.ironL:h<.66?P.rust:h<.74?P.iron:S[(h*977|0)%5];},has:(k,p=.85)=>hz(sd,k+500)<p,r:k=>hz(sd,k+900)};}
+ // 5E-2d2 critic round 2: a ship's own hull is painted the Parasites' oxide red in every look (it was the look's first plundered
+ // paint: cream, hazard yellow or khaki hulls read as anything but Parasite from above); the look still picks the plundered
+ // plates, the stripe, the flags and the nose art, and now one in three flank patches is the hull's red in another shade
+ const hull=P.hullR[L%3],hull2=P.hullR[(L+1)%3];
+ return {L,main,second,stripe,flags,hull,hullD:tint(hull,.8),hullIn:tint(hull,.5),cowl:tint(second,.82),art:['teeth','tally','bars','teeth','bars','tally'][L],pick:k=>{const h=hz(sd,k);return h<.5?main:h<.7?second:h<.8?P.ironL:h<.89?P.rust:S[(h*977|0)%5];},
+  patch:k=>{const h=hz(sd,k);return h<.3?hull2:h<.52?second:h<.62?P.ironL:h<.72?P.rust:h<.78?P.iron:S[(h*977|0)%5];},has:(k,p=.85)=>hz(sd,k+500)<p,r:k=>hz(sd,k+900)};}
 // a bolted-on plate on a surface whose outward normal is +z of the frame: centred on x, base y. A hazard plate is striped.
 function plate(q,P,x,y,w,h,m,o={}){const t=o.t||.12,z0=o.z||0,hzd=m===P.hazard;
  q.at(x,y+h/2,z0,0,p=>{if(!p.hi){face(p,[[-w/2,-h/2,t],[w/2,-h/2,t],[w/2,h/2,t],[-w/2,h/2,t]],m,[0,0,-9]);return;}
@@ -98,7 +111,10 @@ function splitter(wreck,ZB,F,P){const cutS=(S,z0,z1)=>{const at=z=>{for(let i=0;
 const HAUL={size:[16.2,10.3,26],deckY:1.3,zH:10.2,rampLen:5.6,rampW:7.9,closed:-1.33,open:Math.asin(1.3/5.6),rake:Math.cos(1.33)/Math.sin(1.33)};
 function haulRamp(q,P,LV,sd){const hi=q.hi,L=HAUL.rampLen,hw=HAUL.rampW/2,wreck=P.wreck;
  zloft(q,[[0,-.4],[4.6,-.4],[L,-.1]].map(([z,yb])=>({z,p:[[-hw,yb],[hw,yb],[hw,0],[-hw,0]]})),(z,i)=>i===2?P.tread:i===0?P.iron:P.ironD,{a:P.ironD,z:P.hazard});
- for(const s of [-1,1])qb(q,s*(hw-.17),0,L/2+.15,.34,.28,L-.5,P.iron,'b');
+ // 5E-2d2 critic round 2 ("the ramp is dark on dark ground: give it yellow edges and red light from the hold"): both kerbs are
+ // hazard yellow (banded on HIGH), and the tread is lit red from the hold, strongest at the hinge, fading toward the foot
+ for(const s of [-1,1]){qb(q,s*(hw-.2),0,L/2+.15,.4,.3,L-.5,P.hazard,'b');if(hi&&!wreck)for(let k=0;k<4;k++)qb(q,s*(hw-.2),.3,.8+k*1.25,.42,.012,.5,P.hazardD,'b');}
+ if(!wreck)face(q,[[-hw+.42,.02,.05],[hw-.42,.02,.05],[hw-.42,.02,L-.6],[-hw+.42,.02,L-.6]],[P.spill,P.spill,P.spill0,P.spill0],[0,-9,0]);
  if(hi){for(let k=1;k<=7;k++)qb(q,0,0,k*.68,HAUL.rampW-.8,.05,.14,P.ironD,'b');for(const [x0,x1] of [[-3.7,-1.5],[-1.1,1.1],[1.5,3.7]])q.tube([x0,-.2,-.02],[x1,-.2,-.02],.3,P.ironD,{n:6,caps:true});}
  else qb(q,0,-.42,-.02,7.4,.46,.5,P.ironD,'t');
  for(let k=0;k<8;k++){const x0=-hw+.4+k*(HAUL.rampW-.8)/8;face(q,[[x0,.014,L-.55],[x0+(HAUL.rampW-.8)/8,.014,L-.55],[x0+(HAUL.rampW-.8)/8,.014,L-.12],[x0,.014,L-.12]],k%2?P.hazardD:P.hazard,[0,-9,0]);}
