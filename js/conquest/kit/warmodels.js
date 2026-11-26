@@ -261,43 +261,62 @@ WK.model('par-hauler',hauler,{aoH:3.2,aoMin:.6,ship:{noz:[[6.45,1.1,6.4],[-6.45,
 // The light scavenger shuttle: a stolen cargo hopper that hovers and drops its raiders from an open belly frame. A stubby
 // faceted hull with a dead-glass cockpit, a stub wing carrying two vectoring engine pods (nozzles down in the hover), twin
 // canted fins, a net of loot lashed on its back, grab clamps under the belly. y = 0 is the foot of the belly frame.
-const SHUT={size:[10.2,4.55,11.7],hoverY:4.5,bay:[0,.5,-.4]};
-function shuttle(b,o){const K=b.k,hi=b.hi,wreck=!!o.wreck,sd=(o.seed|0)||1,P=parPal(b,wreck),LV=livery(P,sd,K.tint),ZB=-2.9,R=P.red,Rd=P.redDim,D=P.glassTop;
+// 5E-2d2 critic round 2 ("about 65 CSS px, the same rust as the town boulders ... it hovers about one unit-height up, so nothing
+// drops ... no downwash, no bay light"): the shuttle is built 1.4 x its first size (SK; its slot box in slots.js grew with it),
+// it hovers 7.5 m up (it was 4.5: the height of one unit), its belly has two bay doors (o.part door: one panel, drawn twice
+// by the stage, js/conquest/dropship.js), its paint is the Parasites' oxide red with a pale stolen plate on the nose, the
+// brow and one flank (never the orange rust of the town's boulders), and its engines burn in the one Parasite red.
+// Everything the flight and the effects animate with is here, in metres as drawn: the bay's centre and size, the two
+// nozzles' mouths, the doors' hinge, where the pod a shot-down shuttle loses lies beside a wreck that died on the ground.
+const SK=1.4,SHUT={size:[14.3,6.5,16.5],hoverY:7.5,k:SK,bay:[0,.5*SK,-.4*SK],bayW:2.2*SK,bayL:5.2*SK,noz:[[3.95*SK,1.26*SK,-.75*SK],[-3.95*SK,1.26*SK,-.75*SK]],door:{hinge:[1.1*SK,1.31*SK,-.4*SK],open:1.85},pod:[-5.6*SK,.98*SK,3*SK]};
+// one bay door in its hinge's frame: the hinge runs along z through the origin, the panel reaches toward -x; its inside is lit red
+function shutDoor(q,P,LV){const w=1.1,h=2.6;qb(q,-w/2,-.07,0,w,.07,h*2,LV.hullD,'t');face(q,[[-w,0,-h],[0,0,-h],[0,0,h],[-w,0,h]],P.spill,[0,-9,0]);
+ face(q,[[-w,-.075,-h],[-w+.3,-.075,-h],[-w+.3,-.075,h],[-w,-.075,h]],P.hazard,[0,9,0]);qb(q,-w+.04,-.13,0,.08,.14,h*2,P.hazard,'');}
+function shuttle(b0,o){b0.at(0,0,0,0,b=>shuttleBody(b,o),0,0,SK);}
+function shuttleBody(b,o){const K=b.k,hi=b.hi,wreck=!!o.wreck,fall=!!o.fall&&!wreck,sd=(o.seed|0)||1,part=wreck||fall?null:o.part,P=parPal(b,wreck||part==='pod',fall),LV=livery(P,sd,K.tint),ZB=-2.9,R=P.red,Rd=P.redDim,D=P.glassTop,L=LV.L,pale=P.plateSet[3];
+ if(part==='door'){shutDoor(b,P,LV);return;}
+ // ---- an engine pod (two; a shuttle shot down loses the left one) ----
+ const pod=(q,k,s)=>{const n=hi?12:8,out=s>0?0:Math.PI,dead=wreck||part==='pod',hot=dead?P.weld:R,core=dead?P.weld:[R,R,P.redHot,P.redHot];
+  // the nozzle below and the intake on top burn in the one Parasite red with a small hot core
+  rev(q,0,0,0,hi?[[0,-1.46],[.8,-1.7],[.9,-1.74],[.85,-1.56],[.6,-1],[1,-.6],[1.02,.55],[.9,.85],[.72,.85],[.66,.55],[.5,.55],[.2,.55],[0,.75]]:[[0,-1.46],[.8,-1.7],[.9,-1.74],[.85,-1.56],[.6,-1],[1,-.6],[1.02,.55],[.86,.85],[.66,.55],[.5,.55],[0,.55]],n,
+   sg=>sg===0?(dead?P.weld:[P.redHot,P.redHot,R,R]):sg<3?hot:sg===3?P.ironD:sg===4?P.ironL:sg===5?LV.cowl:hi?(sg<8?P.gold:sg===8?P.weld:sg===9?hot:sg===10?core:dead?P.ironL:P.redHot):(sg===6?P.gold:sg===7?P.weld:sg===8?hot:core),{smooth:hi});
+  [-.95,0,.95].forEach((da,j)=>{if(!LV.has(k*10+j+40,.8))return;const a=out+da;q.at(Math.cos(a)*1.01,0,Math.sin(a)*1.01,-a+HP,p=>plate(p,P,0,-.45+.2*LV.r(k*7+j),.82,.8+.2*LV.r(k*5+j),LV.pick(k*10+j+40),{t:.08,bolts:0,rx:dead&&j===1?-.4:0}));});
+  if(!dead){if(hi){const pts=[];for(let i=0;i<=4;i++){const a=out+Math.PI*.75+i*.36*(k?1:-1);pts.push([Math.cos(a)*1.05,-.5+i*.3,Math.sin(a)*1.05]);}vein(q,pts,.06,R);}q.halo(0,-1.9,0,2.6,WK.PAR.red,.8);}};
+ if(part==='pod'){pod(b,1,-1);b.tube([.6,0,0],[1.5,.1,0],.44,P.ironD,{n:hi?8:6,caps:true});fire(b,P,.3,.5,0,1.1);return;}   // centred on its own middle: it tumbles
+ if(part==='hit'){face(b,[[-1.2,3.36,-3.4],[1.2,3.36,-3.4],[1.2,3.36,2.3],[-1.2,3.36,2.3]],P.white,[0,-9,0]);for(const s of [-1,1]){face(b,[[s*1.5,3.2,-2.2],[s*3.2,3.2,-1.8],[s*3.2,3.2,.2],[s*1.5,3.2,.8]],P.white,[0,-9,0]);face(b,[[s*1.86,1.9,-2.6],[s*1.86,1.9,1.4],[s*1.86,2.8,1.4],[s*1.86,2.8,-2.6]],P.white,[0,2.3,0]);}return;}
  // a wreck: the hull lies rolled onto its right pod, the tail snapped off and slewed round, the left pod torn away
  const F=(z,fn)=>!wreck?fn(b):z<ZB?b.at(.9,-1,ZB-.3,.5,q=>q.at(0,0,-ZB,0,fn),-.12,.32):b.at(0,-1.2,0,0,fn,.1,-.2),body=splitter(wreck,ZB,F,P);
  const topF=(x,y,z,fn,ry=0)=>F(z,q=>q.at(x,y,z,ry,fn,-HP)),flank=(s,z,x,fn)=>F(z,q=>q.at(s*x,0,z,s*HP,fn));   // frames: +z up (y toward the stern) / +z outward
- // ---- the hull: tail, cargo body, cockpit, nose ----
+ // ---- the hull: tail, cargo body, cockpit, nose (oxide-red sides, a red cap along the back, a pale stolen plate for a nose) ----
  const sec=(z,hw,yb,yt,c=.5,t=.55)=>({z,p:[[-hw+c,yb],[hw-c,yb],[hw,yb+c],[hw,yt-t],[hw-t,yt],[-hw+t,yt],[-hw,yt-t],[-hw,yb+c]]});
  body([sec(-5.3,.8,2.3,3.05,.25,.25),sec(-3.6,1.8,1.35,3.3),sec(2.5,1.8,1.35,3.3),sec(3.7,1.6,1.45,3.2,.5,.75),sec(5,1.05,1.7,2.5,.4,.45),sec(5.7,.55,1.85,2.2,.2,.2)],(z,i)=>{
    if(z>3.7&&z<5&&i>=3&&i<=5)return wreck?P.glassDead:i===4?D:i===3?[Rd,D,D,Rd]:[D,Rd,Rd,D];if(z>2.5&&z<3.7&&(i===3||i===5))return wreck?P.glassDead:i===3?[Rd,D,D,Rd]:[D,Rd,Rd,D];
-   return i===0?P.weld:i===1||i===7?P.ironD:i===4?(z>5?LV.main===P.hazard?P.plateMil:LV.main:z<2.5?LV.hull:P.ironL):(i===3||i===5)&&z<2.5&&z>-3.6?LV.hullD:P.iron;},{a:P.ironD,z:P.ironL});
+   return i===0?P.keel:i===1||i===7?P.ironD:i===4?(z>5?pale:z<2.5?P.cap:P.ironL):i===3||i===5?(z>5?pale:LV.hullD):z<2.5?LV.hull:LV.hullD;},{a:P.ironD,z:pale});
  if(hi)F(4,q=>{for(const s of [-1,1]){q.tube([s*.85,3.3,2.5],[s*.85,3.22,3.7],.06,P.weld,{n:3});q.tube([s*.85,3.2,3.7],[s*.6,2.5,5],.06,P.weld,{n:3});q.tube([s*1.6,2.47,3.7],[s*1.05,2.07,5],.06,P.weld,{n:3});q.tube([s*1.6,2.45,3.7],[s*.85,3.2,3.7],.06,P.weld,{n:3});}q.tube([0,3.2,3.7],[0,2.5,5],.05,P.weld,{n:3});});
  if(!wreck)b.halo(0,3,4.6,1.8,WK.PAR.red,.35);
- // ---- the belly: the open cargo frame with its grab clamps, lit red from the bay ----
+ // ---- the belly: the cargo frame with its grab clamps; the bay in the belly above it, lit red, behind two doors ----
  if(!wreck){for(const s of [-1,1]){qb(b,s*1.5,0,-.4,.26,.22,5.9,P.ironD,'');for(const z of [-2.9,-.4,2.1]){b.tube([s*1.5,.2,z],[s*1.64,1.75,z],.09,P.iron,{n:4});
-    if(hi){const zc=z+1.2;if(zc<2.2){b.tube([s*1.25,1.38,zc],[s*1.05,.78,zc],.075,P.ironL,{n:4});b.tube([s*1.05,.78,zc],[s*.62,.5,zc],.06,P.ironL,{n:4});b.gem(s*.6,.5,zc,.1,.12,.1,P.gold);}}}}
+    if(hi){const zc=z+1.2;if(zc<2.2){b.tube([s*1.25,1.38,zc],[s*1.05,.78,zc],.075,P.ironL,{n:4});b.tube([s*1.05,.78,zc],[s*.62,.5,zc],.06,P.ironL,{n:4});b.gem(s*.6,.5,zc,.1,.12,.1,P.gold);}}}
+   face(b,[[s*1.37,.225,-3.2],[s*1.63,.225,-3.2],[s*1.63,.225,2.4],[s*1.37,.225,2.4]],P.hazard,[0,-9,0]);}   // hazard paint along both skids: the drop lane
   for(const z of [-3.3,2.5])qb(b,0,.02,z,3.2,.18,.2,P.ironD,'');
-  face(b,[[-1.1,1.33,-3],[1.1,1.33,-3],[1.1,1.33,2.2],[-1.1,1.33,2.2]],P.lamp,[0,9,0]);b.halo(0,.8,-.4,3.2,WK.PAR.red,.5);}
+  face(b,[[-1.1,1.33,-3],[1.1,1.33,-3],[1.1,1.33,2.2],[-1.1,1.33,2.2]],P.holdHi,[0,9,0]);b.halo(0,.8,-.4,3.2,WK.PAR.red,.5);
+  if(!part)for(const s of [0,1])b.at(s?-1.1:1.1,1.31,-.4,s*Math.PI,q=>shutDoor(q,P,LV));}   // the whole ship (the viewer): its doors shut
  // ---- the stub wing and the two engine pods ----
- const pod=(q,k,s)=>{const n=hi?12:8,out=s>0?0:Math.PI,hot=wreck?P.weld:P.redHot;
-  rev(q,0,0,0,hi?[[0,-1.46],[.8,-1.7],[.9,-1.74],[.85,-1.56],[.6,-1],[1,-.6],[1.02,.55],[.9,.85],[.72,.85],[.66,.55],[.5,.55],[.2,.55],[0,.75]]:[[0,-1.46],[.8,-1.7],[.9,-1.74],[.85,-1.56],[.6,-1],[1,-.6],[1.02,.55],[.86,.85],[.66,.55],[.5,.55],[0,.55]],n,
-   sg=>sg===0?(wreck?P.weld:[P.redHot,P.redHot,R,R]):sg<3?hot:sg===3?P.ironD:sg===4?P.ironL:sg===5?LV.cowl:hi?(sg<8?P.gold:sg===8?P.weld:sg===9?(wreck?P.weld:R):sg===10?P.weld:P.ironL):(sg===6?P.gold:sg===7?P.weld:sg===8?(wreck?P.weld:R):P.weld),{smooth:hi});
-  [-.95,0,.95].forEach((da,j)=>{if(!LV.has(k*10+j+40,.8))return;const a=out+da;q.at(Math.cos(a)*1.01,0,Math.sin(a)*1.01,-a+HP,p=>plate(p,P,0,-.45+.2*LV.r(k*7+j),.82,.8+.2*LV.r(k*5+j),LV.pick(k*10+j+40),{t:.08,bolts:0,rx:wreck&&j===1?-.4:0}));});
-  if(!wreck){if(hi){const pts=[];for(let i=0;i<=4;i++){const a=out+Math.PI*.75+i*.36*(k?1:-1);pts.push([Math.cos(a)*1.05,-.5+i*.3,Math.sin(a)*1.05]);}vein(q,pts,.06,R);}q.halo(0,-1.9,0,2.6,WK.PAR.red,.8);}};
  for(const s of [-1,1]){const k=s>0?0:1;
-  F(0,q=>{skin(q,[[[s*1.4,2.72,.9],[s*1.4,2.72,-2.3],[s*1.4,3.14,-2.3],[s*1.4,3.14,.9]],[[s*3.3,2.84,.3],[s*3.3,2.84,-1.9],[s*3.3,3.14,-1.9],[s*3.3,3.14,.3]]],(r,i)=>i===2?P.ironL:i===0?P.ironD:P.iron,{z:P.ironD});
+  F(0,q=>{skin(q,[[[s*1.4,2.72,.9],[s*1.4,2.72,-2.3],[s*1.4,3.14,-2.3],[s*1.4,3.14,.9]],[[s*3.3,2.84,.3],[s*3.3,2.84,-1.9],[s*3.3,3.14,-1.9],[s*3.3,3.14,.3]]],(r,i)=>i===2?P.cap:i===0?P.ironD:i===3?P.hazard:P.iron,{z:P.ironD});
    topF(s*2.35,3.14,-.78,p=>plate(p,P,0,-.8,1.5,1.6,LV.pick(70+k),{t:.06,rz:s*.06}));
    if(LV.L%2===k)topF(s*2.35,3.21,-.78,p=>face(p,[[-.75,-.2,0],[.75,-.2,0],[.75,.2,0],[-.75,.2,0]],LV.stripe,[0,0,-9]));
    q.tube([s*3.1,3,-.75],[s*3.5,3,-.75],.44,P.ironD,{n:hi?8:6,caps:true});});
-  if(wreck&&k===1){b.at(-5.6,.98,3,2.2,q=>pod(q,k,s),0,HP*1.02);fire(b,P,-3.1,1.5,-.2,1);continue;}
+  if((wreck||fall)&&k===1){F(0,q=>fire(q,P,s*3.5,3,-.75,fall?1.5:1));continue;}   // the left pod is gone: the views draw it tumbling, then lying by the wreck
   F(0,q=>q.at(s*3.95,3,-.75,0,r=>pod(r,k,s),.07,s*.09));}
- // ---- twin fins, the stern nozzle ----
- for(const s of [-1,1])F(-4,q=>{skin(q,[[[s*.9,3,-3.15],[s*1.08,3,-3.15],[s*1.08,2.9,-5.15],[s*.9,2.9,-5.15]],[[s*1.52,4.4,-4.55],[s*1.64,4.4,-4.55],[s*1.64,4.4,-5.7],[s*1.52,4.4,-5.7]]],(r,i)=>i===1||i===3?(s>0?LV.main===P.hazard?P.rust:LV.main:LV.second):P.iron,{z:P.ironL});
-   if(hi&&s>0)face(q,[[1.37,3.78,-3.98],[1.47,4.02,-4.26],[1.47,4.02,-5.45],[1.37,3.78,-5.38]],LV.stripe,[0,4,-4.5]);});
- F(-5,q=>q.at(0,2.68,-5.25,0,t=>rev(t,0,0,0,[[.5,0],[.64,.42],[.58,.6],[.47,.6],[.4,.14],[0,.14]],hi?10:6,sg=>sg===4?(wreck?P.weld:[P.redHot,P.redHot,R,R]):sg===3?(wreck?P.weld:P.lamp):sg===2?P.ironL:P.ironD,{smooth:hi}),-HP));
+ // ---- twin fins, the stern nozzle (look 1 has lost its port fin: a stub and a bent strut) ----
+ for(const s of [-1,1])F(-4,q=>{if(L===1&&s<0){skin(q,[[[s*.9,3,-3.4],[s*1.08,3,-3.4],[s*1.08,2.9,-5.15],[s*.9,2.9,-5.15]],[[s*1.1,3.45,-3.9],[s*1.24,3.45,-3.9],[s*1.24,3.3,-5.3],[s*1.1,3.3,-5.3]]],P.iron,{z:P.weld});q.tube([s*1.15,3.35,-4.2],[s*1.9,4.2,-5],.06,P.ironL,{n:3});return;}
+   skin(q,[[[s*.9,3,-3.15],[s*1.08,3,-3.15],[s*1.08,2.9,-5.15],[s*.9,2.9,-5.15]],[[s*1.52,4.4,-4.55],[s*1.64,4.4,-4.55],[s*1.64,4.4,-5.7],[s*1.52,4.4,-5.7]]],(r,i)=>i===1||i===3?(s>0?LV.hull:LV.second):P.iron,{z:P.cap});
+   if(s>0)face(q,[[1.37,3.78,-3.98],[1.47,4.02,-4.26],[1.47,4.02,-5.45],[1.37,3.78,-5.38]],LV.stripe,[0,4,-4.5]);});
+ F(-5,q=>q.at(0,2.68,-5.25,0,t=>rev(t,0,0,0,[[.5,0],[.64,.42],[.58,.6],[.47,.6],[.4,.14],[0,.14]],hi?10:6,sg=>sg===4?(wreck?P.weld:[R,R,P.redHot,P.redHot]):sg===3?(wreck?P.weld:R):sg===2?P.ironL:P.ironD,{smooth:hi}),-HP));
  // ---- plundered plates: the brow, the nose, the flanks; kill marks under the side window ----
- topF(0,3.3,3.1,p=>plate(p,P,0,-.5,1.5,1,LV.pick(81),{t:.07}));
- [[1.55,1.5],[-.5,1.9],[-2.6,1.4]].forEach(([z,w],j)=>{for(const s of [-1,1]){const k=90+j*2+(s>0?1:0);if(LV.has(k,.82))flank(s,z,1.8,p=>plate(p,P,0,1.88+.06*LV.r(k),w,.84,LV.pick(k),{t:.08,rz:(LV.r(k+3)-.5)*(wreck?.5:.1),rx:wreck&&j===1?-.4:0}));}});
+ topF(0,3.3,3.1,p=>plate(p,P,0,-.5,1.5,1,pale,{t:.07}));
+ [[1.55,1.5],[-.5,1.9],[-2.6,1.4]].forEach(([z,w],j)=>{for(const s of [-1,1]){const k=90+j*2+(s>0?1:0),own=j===1&&s===(L%2?1:-1);if(own||LV.has(k,.82))flank(s,z,1.8,p=>plate(p,P,0,1.88+.06*LV.r(k),w,.84,own?pale:LV.pick(k),{t:.08,rz:(LV.r(k+3)-.5)*(wreck?.5:.1),rx:wreck&&j===1?-.4:0}));}});
  if(hi&&!wreck)flank(-1,3.1,1.62,p=>{for(let i=0;i<5;i++)face(p,[[-.4+i*.17,2,.03],[-.33+i*.17,2,.03],[-.33+i*.17,2.36,.03],[-.4+i*.17,2.36,.03]],P.white,[0,0,-9]);});
  // ---- the loot on its back: crates, a tank, sacks under a cargo net; a trophy flag behind the cockpit ----
  F(0,q=>{const c=LV.pick(110),v=sd%3;
@@ -309,10 +328,19 @@ function shuttle(b,o){const K=b.k,hi=b.hi,wreck=!!o.wreck,sd=(o.seed|0)||1,P=par
   q.at(-.95,3.3,2.05,HP,f=>flag(f,1.15,1,.55,LV.flags[0],{pole:P.ironL,m2:LV.flags[0]===P.flagLDF?P.flagLDF2:null,torn:true,sag:.2,r:.035}));});
  // ---- the infection ----
  if(!wreck){F(3,q=>{vein(q,crawl([.7,3.34,2.5],[.4,3.34,-.2],hi?4:2,.14,sd+3,[1,0,0]),.06,R);});
-  if(hi)for(const s of [-1,1]){F(0,q=>{vein(q,crawl([s*1.84,2.8,2.4],[s*1.84,1.9,.3],4,.12,sd+s+9),.055,R);vein(q,crawl([s*1.84,1.86,-1.6],[s*1.84,2.75,-3.3],4,.1,sd+s+19),.055,R);nodule(q,P,s*1.45,3.2,.5,.26);});}}
+  for(const s of [-1,1]){F(0,q=>{vein(q,crawl([s*1.84,2.8,2.4],[s*1.84,1.9,.3],hi?4:2,.12,sd+s+9),.07,R);if(hi){vein(q,crawl([s*1.84,1.86,-1.6],[s*1.84,2.75,-3.3],4,.1,sd+s+19),.055,R);nodule(q,P,s*1.45,3.2,.5,.26);}});}}
+ // ---- the look's own silhouette (5E-2d2 critic round 2: "differences are paint only"; LOW keeps each one): 0 a stolen dish on
+ // a tail mast, 1 the port fin gone (above), 2 a chin turret, 3 a net of loot slung under the tail, 4 tall plates standing on
+ // both pods, 5 a third fin down the middle of the back ----
+ if(L===0)F(-4.4,q=>{q.tube([0,3.05,-4.5],[0,4.5,-4.6],.07,P.ironL,{n:4});q.at(0,4.5,-4.6,.4,d=>{rev(d,0,0,0,[[.08,0],[.85,.34],[.82,.39],[.06,.07]],hi?10:6,s=>s===0?P.plateMilD:P.plateMil);d.tube([0,.05,0],[0,.6,0],.035,P.ironD,{n:3});if(!wreck)d.gem(0,.62,0,.08,.1,.08,R);},-.8);});
+ else if(L===2)F(4.3,q=>{blob(q,0,1.42,4.25,.52,.46,.52,P.ironL);for(const s of [-1,1])q.tube([s*.2,1.36,4.5],[s*.2,1.02,6.1],.075,P.ironD,{n:hi?5:4});if(!wreck)q.gem(0,1.3,4.72,.1,.1,.06,R);});
+ else if(L===3)F(-4.4,q=>{if(wreck)return;blob(q,0,1.25,-4.4,.8,.62,.85,P.net,.4);for(const s of [-1,1])q.tube([s*.55,2.45,-4.2],[s*.35,1.6,-4.4],.035,P.strap,{n:3});crate(q,P,.1,.5,-4.3,.6,.4,.6,P.crate,.5);q.tube([0,.95,-4.35],[0,.7,-4.3],.03,P.strap,{n:3});});
+ else if(L===4)for(const s of [-1,1])F(0,q=>q.at(s*4.98,2.5,-.75,0,p=>{qb(p,0,0,0,.1,2,1.9,LV.patch(710+(s>0?1:0)),'b');if(hi)qb(p,0,1.3,0,.13,.22,1.94,P.hazard,'b');},0,-s*.2));
+ else if(L===5)F(-4,q=>skin(q,[[[-.08,3.3,-2.7],[.08,3.3,-2.7],[.08,3,-5.25],[-.08,3,-5.25]],[[-.05,4.85,-4.4],[.05,4.85,-4.4],[.05,4.85,-5.6],[-.05,4.85,-5.6]]],(r,i)=>i===1||i===3?LV.hull:P.iron,{z:P.cap}));
+ if(fall){fire(b,P,.2,3.3,-1,1.6);fire(b,P,-.6,2.2,3,1);}
  if(wreck){fire(b,P,.3,1.5,ZB+.2,1.1);fire(b,P,-1,.4,2.6,.8);}
 }
-WK.model('par-shuttle',shuttle,{aoH:1.6,aoMin:.72});
+WK.model('par-shuttle',shuttle,{aoH:2.2,aoMin:.72});
 
 // ------------------------------------------------------------------ portal-gate -----------------------------------------
 // The Parasites' portal (16 x 14 x 6): a great ring of twelve mismatched plundered segments (no two alike in size or paint,
