@@ -130,29 +130,54 @@ function haulRamp(q,P,LV,sd){const hi=q.hi,L=HAUL.rampLen,hw=HAUL.rampW/2,wreck=
    if(hi){vein(f,crawl([-3.5,2.66,.2],[1.2,2.7,.2],5,.09,sd+3),.07,P.red);nodule(f,P,-1.22,2.68,.24,.3);vein(f,crawl([1.24,2.6,.2],[3.3,3.6,.2],3,.1,sd+4),.06,P.redDim);}
    for(const s of [-1,1])qb(f,s*3.2,L-.38,.3,.5,.22,.12,P.lamp,'k');}
  },HP);}
-function hauler(b,o){const K=b.k,{tint}=K,hi=b.hi,wreck=!!o.wreck,fine=hi&&!wreck,sd=(o.seed|0)||1,part=wreck?null:o.part,P=parPal(b,wreck),LV=livery(P,sd,tint),H=HAUL,dY=H.deckY,zH=H.zH,ZB=-1.2;
+// the plundered plates along a flank: [z, base y, w, h]
+const HAUL_PL=[[-9.85,2.2,2.3,2.7],[-9.9,5,2.2,1],[-7.3,4.75,2.3,1.3],[-4.5,3.9,1.9,2.1],[-1.95,3.55,2.1,1.75],[.4,3.6,2.2,1.7],[2.75,3.5,2,1.8],[5.35,4.8,1.6,1.5],[7.2,4.7,1.8,1.6],[9.25,2.2,1.45,2.3],[9.3,4.7,1.4,1.55]];
+// 5E-2d2 critic round 2. o.part: hull | ramp, and for a ship shot down: `hit` (the few plates that take the 0.12 s white hit
+// flash: the whole hull flat white read as a missing texture) and `pod` (the engine it loses, tumbling on its own);
+// o.fall = the burning hull on its way down (its paint darkened 40%, one pod gone, fires on board); o.wreck = the hulk.
+function hauler(b,o){const K=b.k,{tint}=K,hi=b.hi,wreck=!!o.wreck,fall=!!o.fall&&!wreck,sd=(o.seed|0)||1,part=wreck||fall?null:o.part,P=parPal(b,wreck||part==='pod',fall),LV=livery(P,sd,tint),H=HAUL,dY=H.deckY,zH=H.zH,ZB=-1.2,L=LV.L;
  if(part==='ramp'){haulRamp(b,P,LV,sd);return;}
+ // one silhouette-level patch per look (critic round 2: "differences are paint only"): 0 a signal mast on the bow, 1 a flank
+ // section missing down to its ribs, 2 a watch cupola on the bridge, 3 a crane jib with a captured turret hung from it,
+ // 4 an outrigger loot cage on one flank, 5 a picket of tall armour boards above both flanks
+ const cutS=L===1?-1:0,cut=(s,z)=>s===cutS&&z>-3.3&&z<4.1;
+ // ---- a lift engine pod (four of them; one is torn off a ship shot down) ----
+ const pod=(q,k,s)=>{const n=hi?12:8,out=s>0?0:Math.PI,dead=wreck||part==='pod';
+  // the intake on top and the nozzle below burn in the one Parasite red with a small hot core (they were the hot orange all over)
+  rev(q,0,0,0,[[0,1.08],[.8,1.3],[1,1.3],[1.06,1.46],[1.25,2.15],[1.45,2.4],[1.45,4.3],[1.32,4.52],[1.08,4.52],[1,4.2],[.76,4.2],[.3,4.2],[0,4.45]],n,
+   sg=>sg===0?(dead?P.weld:[P.redHot,P.redHot,P.red,P.red]):sg===1||sg===2?(dead?P.weld:P.red):sg===3?P.ironD:sg===4?P.iron:sg===5?LV.cowl:sg===6?P.ironL:sg===7?P.cap:sg===8?P.weld:sg===9?(dead?P.weld:P.red):sg===10?(dead?P.weld:[P.red,P.red,P.redHot,P.redHot]):dead?P.ironL:P.redHot,{smooth:hi});
+  if(hi)rev(q,0,0,0,[[1.47,2.42],[1.47,2.62]],n,P.gold,{smooth:true});
+  [-1.15,-.38,.38,1.15].forEach((da,j)=>{if(!LV.has(k*10+j,.8))return;const a=out+da,h=1+.6*LV.r(k*10+j),y0=2.75+.5*LV.r(k*10+j+5);q.at(Math.cos(a)*1.44,0,Math.sin(a)*1.44,-a+HP,p=>plate(p,P,0,y0,.98,Math.min(h,4.25-y0),LV.pick(k*10+j),{t:.1,bolts:0,rx:dead&&j%2?-.3:0}));});
+  if(!dead){if(hi){for(let j=0;j<2;j++){const a0=out+Math.PI*(.62+.5*j),pts=[];for(let i=0;i<=4;i++){const a=a0+i*.33*(j?-1:1);pts.push([Math.cos(a)*1.5,2.3+i*.52+.2*hz(sd,k*9+i),Math.sin(a)*1.5]);}vein(q,pts,.075,P.red);}}
+   q.halo(0,1.1,0,3.4,WK.PAR.red,.75);q.pool(0,.05,0,2.4,2.4,WK.PAR.red,.45);}};
+ if(part==='pod'){b.at(0,-2.8,0,0,r=>pod(r,0,1));qb(b,-1.5,-.9,0,1.3,1.7,2,P.ironD,'');fire(b,P,.2,.9,0,1.5);fire(b,P,-.6,-1.2,.5,1);return;}   // centred on its own middle: it tumbles
+ if(part==='hit'){for(const s of [-1,1]){HAUL_PL.forEach(([z,y,w,h],j)=>{if(j%2===(s>0?0:1)||cut(s,z))return;b.at(s*(z>8.4?5.25:4.95),0,z,s*HP,p=>face(p,[[-w/2,y,.26],[w/2,y,.26],[w/2,y+h,.26],[-w/2,y+h,.26]],P.white,[0,0,-9]));});
+   if(!cutS||s!==cutS)face(b,[[s*3.6,5.53,-3.1],[s*4.67,5.53,-3.1],[s*4.67,5.53,3.9],[s*3.6,5.53,3.9]],P.white,[0,-9,0]);}
+  face(b,[[-2.9,8.45,-11.2],[2.9,8.45,-11.2],[2.9,8.45,-8.7],[-2.9,8.45,-8.7]],P.white,[0,-9,0]);return;}
  // a wreck is broken-backed: the stern half settles level, the bow half slews and digs its nose in
  const F=(z,fn)=>!wreck?fn(b):z<ZB?b.at(-.25,-.68,0,.05,fn,-.03,.07):b.at(.5,-.6,ZB,-.2,q=>q.at(0,0,-ZB,0,fn),.065,-.13);
  const body=splitter(wreck,ZB,F,P);
  const flank=(s,z,x,fn)=>F(z,q=>q.at(s*x,0,z,s*HP,fn));   // a frame on a flank: +z outward, +x along the hull (toward the stern on the right side)
- // ---- the tub and the cargo deck ----
- body([[-11.6,1.12,2.7,4.3],[-9.8,.7,3.5,4.6],[7.8,.7,3.5,4.6],[zH,1.02,3.3,4.6]].map(([z,yb,hb,ht])=>({z,p:[[-hb,yb],[hb,yb],[ht,1.06],[ht,dY],[-ht,dY],[-ht,1.06]]})),(z,i)=>i===3?P.deck:i===0?P.weld:P.iron,{a:P.ironD,z:P.ironD});
+ // ---- the tub and the cargo deck (the hold's floor is red and lit from inside; the keel is red lead: the ship reads red
+ // from the drill's high camera and from under it in the Citadel) ----
+ body([[-11.6,1.12,2.7,4.3],[-9.8,.7,3.5,4.6],[7.8,.7,3.5,4.6],[zH,1.02,3.3,4.6]].map(([z,yb,hb,ht])=>({z,p:[[-hb,yb],[hb,yb],[ht,1.06],[ht,dY],[-ht,dY],[-ht,1.06]]})),(z,i)=>i===3?P.hold:i===0?P.keel:P.iron,{a:P.ironD,z:P.ironD});
  // ---- the flanks: tall armoured walls, lower amidships, raked cheeks framing the bow ----
- for(const s of [-1,1]){
-  body([[-8.3,6.2],[-3.6,6.2],[-3.1,5.5],[3.9,5.5],[4.4,6.5],[8.5,6.5]].map(([z,t])=>({z,p:[[s*3.6,dY],[s*4.6,dY],[s*4.95,1.95],[s*4.95,t-.3],[s*4.67,t],[s*3.6,t]]})),(z,i)=>i===0?null:i===4?LV.stripe:i===5?LV.hullIn:i===3?P.ironL:i===2?LV.hull:P.iron);
+ for(const s of [-1,1]){const mid=s===cutS?3.7:5.5;
+  body([[-8.3,6.2],[-3.6,6.2],[-3.1,mid],[3.9,mid],[4.4,6.5],[8.5,6.5]].map(([z,t])=>({z,p:[[s*3.6,dY],[s*4.6,dY],[s*4.95,1.95],[s*4.95,t-.3],[s*4.67,t],[s*3.6,t]]})),(z,i)=>i===0?null:i===4?P.cap:i===5?LV.hullIn:i===3?LV.hullD:i===2?LV.hull:P.iron);
   const ck=y=>({y,p:[[s*3.6,8.5],[s*5.25,8.5],[s*5.25,zH+(y-dY)*H.rake],[s*3.6,zH+(y-dY)*H.rake]]});
-  F(9,q=>{yloft(q,[ck(dY-.24),ck(6.55),{y:6.85,p:[[s*3.75,8.7],[s*5.1,8.7],[s*5.1,zH+5.3*H.rake-.15],[s*3.75,zH+5.3*H.rake-.15]]}],(r,i)=>r?P.gold:i===3?P.ironD:i===1?LV.hull:P.iron,{z:P.ironL});
-   if(!wreck)qb(q,s*4.42,6.85,10.6,.5,.26,.5,P.red,'b');q.halo(s*4.42,7.2,10.6,1.6,WK.PAR.red,wreck?0:.8);});}
+  F(9,q=>{yloft(q,[ck(dY-.24),ck(6.55),{y:6.85,p:[[s*3.75,8.7],[s*5.1,8.7],[s*5.1,zH+5.3*H.rake-.15],[s*3.75,zH+5.3*H.rake-.15]]}],(r,i)=>r?P.gold:i===3?P.ironD:i===1?LV.hull:P.iron,{z:P.cap});
+   if(!wreck)qb(q,s*4.42,6.85,10.6,.5,.26,.5,P.red,'b');q.halo(s*4.42,7.2,10.6,1.6,WK.PAR.red,wreck?0:.8);});
+  // the hold's walls take the red light from the floor (both qualities: LOW keeps the red)
+  if(!wreck)face(b,[[s*3.57,dY+.02,-8],[s*3.57,dY+.02,8.4],[s*3.57,dY+1.5,8.4],[s*3.57,dY+1.5,-8]],[P.hold,P.hold,P.holdLo,P.holdLo],[s*9,dY,0]);}
  // ---- the stern castle and the bridge ----
  F(-10,q=>{const SB=[[-4.95,dY],[4.95,dY],[4.95,4.9],[4.45,6.2],[-4.45,6.2],[-4.95,4.9]];
-  zloft(q,[{z:-11.6,p:[[-4.4,1.75],[4.4,1.75],[4.4,4.7],[4,5.9],[-4,5.9],[-4.4,4.7]]},{z:-11.05,p:SB},{z:-8.2,p:SB}],(z,i)=>i===0?P.weld:i===3?P.ironL:i===1||i===5?LV.hull:P.iron,{a:P.iron,z:P.ironD});
+  zloft(q,[{z:-11.6,p:[[-4.4,1.75],[4.4,1.75],[4.4,4.7],[4,5.9],[-4,5.9],[-4.4,4.7]]},{z:-11.05,p:SB},{z:-8.2,p:SB}],(z,i)=>i===0?P.keel:i===3?P.cap:i===1||i===5?LV.hull:LV.hullD,{a:P.iron,z:P.ironD});
   const R=(w,d,y,cz,ch=.5)=>({y,p:K.rect(w,d,hi?ch:.3,0,cz)}),gl=wreck?P.glassDead:[P.red,P.red,P.glassTop,P.glassTop];
   yloft(q,[R(6.6,3,6.2,-9.9),R(6.9,3.4,6.95,-9.8,.55),R(6.5,3,7.85,-9.9),R(7.2,3.8,8,-9.72,.55),R(7.2,3.8,8.16,-9.72,.55),R(5.8,2.6,8.42,-9.95)],(r,i)=>r===1?(i>=2&&i<=6?gl:P.ironD):r===3?P.gold:r===2?P.ironD:r===4?(wreck?P.iron:LV.second):P.iron,{z:wreck?P.ironL:LV.cowl});
   if(hi){const A=R(6.9,3.4,6.95,-9.8,.55).p,B=R(6.5,3,7.85,-9.9).p;for(const k of [2,3,4,5,6,7])q.tube([A[k][0],6.95,A[k][1]],[B[k][0],7.85,B[k][1]],.075,P.weld,{n:3});for(const x of [-1,1])q.tube([x,6.95,-8.08],[x*.94,7.85,-8.38],.06,P.weld,{n:3});}
   // the back wall of the well: a shutter door in a hazard frame, vents the growth has taken
   qb(q,0,dY,-8.16,4.6,3.5,.1,P.weld,'kb');qb(q,0,dY+3.5,-8.14,5,.3,.14,P.hazard,'kb');
-  if(hi){for(let k=0;k<5;k++)qb(q,0,dY+.3+k*.62,-8.1,4.3,.1,.06,P.iron,'kb');for(const s of [-1,1]){qb(q,s*2.45,dY,-8.14,.3,3.5,.14,P.hazardD,'kb');qb(q,s*3.7,3.6,-8.14,1.1,1.3,.1,P.weld,'kb');for(let k=0;k<3;k++)qb(q,s*3.7,3.75+k*.38,-8.1,.9,.12,.06,P.lamp,'kb');}}
+  if(hi){for(let k=0;k<5;k++)qb(q,0,dY+.3+k*.62,-8.1,4.3,.1,.06,P.iron,'kb');for(const s of [-1,1]){qb(q,s*2.45,dY,-8.14,.3,3.5,.14,P.hazardD,'kb');qb(q,s*3.7,3.6,-8.14,1.1,1.3,.1,P.weld,'kb');for(let k=0;k<3;k++)qb(q,s*3.7,3.75+k*.38,-8.1,.9,.12,.06,P.red,'kb');}}
   if(!wreck){qb(q,0,dY+3.9,-8.12,3.2,.14,.08,P.red,'kb');q.halo(0,5.2,-7.8,2.6,WK.PAR.red,.5);}
   // roof kit: the mast, a stolen dish, a gold crest on the brow, trophy flags at the stern corners
   q.tube([2.2,8.4,-10.6],[2.2,9.6,-10.6],.07,P.ironL,{n:4});if(!wreck)q.gem(2.2,9.56,-10.6,.12,.14,.12,P.red);
@@ -163,33 +188,30 @@ function hauler(b,o){const K=b.k,{tint}=K,hi=b.hi,wreck=!!o.wreck,fine=hi&&!wrec
    else q.at(-1.6,8.42,-9.75,.12,d=>{for(const z of [-.5,.5]){d.tube([-1.2,.47,z],[1.2,.47,z],.45,P.tank,{n:hi?8:6,caps:true});if(hi)for(const x of [-.6,.6])d.tube([x-.07,.47,z],[x+.07,.47,z],.47,P.tankBand,{n:8});}qb(d,0,0,0,1.2,.1,1.9,P.strap,'b');if(hi)qb(d,0,.9,0,.12,.05,2,P.strap,'');});
    if(hi){q.tube([1.7,9.1,-10.6],[2.7,9.1,-10.6],.035,P.ironL,{n:3});q.gem(0,7.6,-7.82,.42,.5,.1,P.gold);for(const s of [-1,1])q.gem(s*.8,7.6,-7.86,.2,.3,.08,P.goldD);}}
   for(const s of [-1,1])q.at(s*2.5,8.3,-11.1,HP+s*.12,f=>flag(f,1.9-(s>0?.3:0),1.7,1,LV.flags[s>0?0:1],{pole:P.ironL,m2:LV.flags[s>0?0:1]===P.flagLDF?P.flagLDF2:null,torn:true,ph:s,sag:.18}),0,-.12);
-  // stern: two thrusters, a pair of stacks on the port quarter
-  for(const s of [-1,1])q.at(s*2.3,3.5,-11.5,0,t=>rev(t,0,0,0,[[1,0],[1.22,.5],[1.12,.72],[.96,.72],[.82,.18],[0,.18]],hi?10:6,sg=>sg===4?(wreck?P.weld:[P.redHot,P.redHot,P.red,P.red]):sg===3?(wreck?P.weld:P.lamp):sg===2?P.ironL:P.ironD,{smooth:hi}),-HP);
-  for(const z of [-10.6,-9.7]){q.tube([-4.2,6.1,z],[-4.2,8.7,z],.26,P.ironD,{n:hi?6:4});if(!wreck)q.tube([-4.2,8.7,z],[-4.2,8.86,z],.2,P.redHot,{n:hi?6:4,caps:true});}
+  // stern: two thrusters (the Parasite red, a hot core), a pair of stacks on the port quarter
+  for(const s of [-1,1])q.at(s*2.3,3.5,-11.5,0,t=>rev(t,0,0,0,[[1,0],[1.22,.5],[1.12,.72],[.96,.72],[.82,.18],[0,.18]],hi?10:6,sg=>sg===4?(wreck?P.weld:[P.red,P.red,P.redHot,P.redHot]):sg===3?(wreck?P.weld:P.red):sg===2?P.ironL:P.ironD,{smooth:hi}),-HP);
+  for(const z of [-10.6,-9.7]){q.tube([-4.2,6.1,z],[-4.2,8.7,z],.26,P.ironD,{n:hi?6:4});if(!wreck)q.tube([-4.2,8.7,z],[-4.2,8.86,z],.2,P.red,{n:hi?6:4,caps:true});}
   if(wreck){fire(q,P,-1.5,6.2,-8.6,1.4);fire(q,P,2.6,8.3,-10,1);}
  });
- // ---- the four lift engines ----
- const pod=(q,k,s)=>{const n=hi?12:8,out=s>0?0:Math.PI,dead=wreck;
-  rev(q,0,0,0,[[0,1.08],[.8,1.3],[1,1.3],[1.06,1.46],[1.25,2.15],[1.45,2.4],[1.45,4.3],[1.32,4.52],[1.08,4.52],[1,4.2],[.76,4.2],[.3,4.2],[0,4.45]],n,
-   sg=>sg===0?(dead?P.weld:[P.redHot,P.redHot,P.red,P.red]):sg===1||sg===2?(dead?P.weld:P.redHot):sg===3?P.ironD:sg===4?P.iron:sg===5?LV.cowl:sg===6?P.ironL:sg===7?P.ironL:sg===8?P.weld:sg===9?(dead?P.weld:P.red):sg===10?P.weld:P.ironL,{smooth:hi});
-  if(hi)rev(q,0,0,0,[[1.47,2.42],[1.47,2.62]],n,P.gold,{smooth:true});
-  [-1.15,-.38,.38,1.15].forEach((da,j)=>{if(!LV.has(k*10+j,.8))return;const a=out+da,h=1+.6*LV.r(k*10+j),y0=2.75+.5*LV.r(k*10+j+5);q.at(Math.cos(a)*1.44,0,Math.sin(a)*1.44,-a+HP,p=>plate(p,P,0,y0,.98,Math.min(h,4.25-y0),LV.pick(k*10+j),{t:.1,bolts:0,rx:wreck&&j%2?-.3:0}));});
-  if(!dead){if(hi){for(let j=0;j<2;j++){const a0=out+Math.PI*(.62+.5*j),pts=[];for(let i=0;i<=4;i++){const a=a0+i*.33*(j?-1:1);pts.push([Math.cos(a)*1.5,2.3+i*.52+.2*hz(sd,k*9+i),Math.sin(a)*1.5]);}vein(q,pts,.075,P.red);}}
-   q.halo(0,1.1,0,3.4,WK.PAR.red,.75);q.pool(0,.05,0,2.4,2.4,WK.PAR.red,.45);}};
+ // ---- the four lift engines (a ship shot down has lost the first: the views draw it tumbling, then lying by the wreck) ----
  [[1,6.4],[-1,6.4],[1,-7.3],[-1,-7.3]].forEach(([s,z],k)=>{
-  F(z,q=>{qb(q,s*5.3,2.5,z,1.3,1.7,2,P.ironD,'');});
-  if(wreck&&k===0){b.at(9.3,1.42,7.6,.5,q=>q.at(0,-2.9,0,0,r=>pod(r,k,s)),0,HP*1.03);fire(b,P,6.2,.1,6.9,1.2);return;}
+  F(z,q=>{qb(q,s*5.3,2.5,z,1.3,1.7,2,P.ironD,'');if((wreck||fall)&&k===0)fire(q,P,s*6.1,3.2,z,fall?1.8:1.2);});
+  if((wreck||fall)&&k===0)return;
   F(z,q=>q.at(s*6.45,0,z,0,r=>pod(r,k,s)));});
  // ---- landing skids ----
  if(!wreck)for(const s of [-1,1]){qb(b,s*2.9,0,-.4,.6,.24,15.4,P.ironD,'');for(const e of [-1,1])face(b,[[s*2.9-.3,.24,-.4+e*7.7],[s*2.9+.3,.24,-.4+e*7.7],[s*2.9+.3,.62,-.4+e*8.5],[s*2.9-.3,.62,-.4+e*8.5]],P.ironD,[s*2.9,2,-.4]);
   for(const z of [-6.6,-.4,5.8]){qb(b,s*2.9,.24,z,.42,.5,1,P.iron,'tb');if(hi){b.tube([s*2.9,.3,z+.5],[s*2.9,.74,z+1.5],.09,P.ironL,{n:4});b.tube([s*2.9,.3,z-.5],[s*2.9,.74,z-1.5],.09,P.ironL,{n:4});}}}
  // ---- the well: hazard lane edges, deck patches, ribs and work lamps on the inner walls ----
  for(const s of [-1,1])for(let k=0;k<(hi?14:7);k++){const n=hi?14:7,z0=-8+k*17.6/n,z1=z0+17.6/n;F((z0+z1)/2,q=>face(q,[[s*3.55,dY+.015,z0],[s*3.05,dY+.015,z0],[s*3.05,dY+.015,z1],[s*3.55,dY+.015,z1]],k%2?P.hazardD:P.hazard,[0,-9,0]));}
- for(let k=0;k<3;k++){const z=-4.6+k*5;F(z,q=>{for(const s of [-1,1])face(q,[[0,dY+.015,z+1.1],[s*1.5,dY+.015,z-.1],[s*1.5,dY+.015,z-.7],[0,dY+.015,z+.5]],wreck?P.iron:tint(LV.stripe===P.blue?P.white:LV.stripe,.7),[0,-9,0]);});}
- if(hi){for(const [x,z,w,d,m] of [[-1.6,-6.2,2.6,2,P.scrap],[1.4,2.3,3,2.4,P.ironD],[-.9,7.6,2.2,1.6,P.rust]])F(z,q=>face(q,[[x-w/2,dY+.012,z-d/2],[x+w/2,dY+.012,z-d/2],[x+w/2,dY+.012,z+d/2],[x-w/2,dY+.012,z+d/2]],m,[0,-9,0]));
-  for(const s of [-1,1])for(const z of [-6.4,-3.35,-.3,2.75,5.8])F(z,q=>{const top=z>-3.4&&z<4?5.5:6.2;qb(q,s*3.5,dY,z,.2,top-dY-.1,.26,P.iron,'tb'+(s>0?'r':'l'));if(!wreck)qb(q,s*3.42,top-.75,z,.1,.3,.34,P.lamp,'tb');});}
+ for(let k=0;k<3;k++){const z=-4.6+k*5;F(z,q=>{for(const s of [-1,1])face(q,[[0,dY+.015,z+1.1],[s*1.5,dY+.015,z-.1],[s*1.5,dY+.015,z-.7],[0,dY+.015,z+.5]],wreck?P.iron:P.hazard,[0,-9,0]);});}
+ // the infection has the hold's floor: one thick vein across it, bow to stern (LOW keeps it: three flat segments)
+ if(!wreck){const pts=crawl([-2.3,dY+.07,-7.5],[2.1,dY+.07,8.9],hi?7:3,1.1,sd+31,[1,0,0]);vein(b,pts,.17,P.red,hi?4:3);if(hi){vein(b,crawl(pts[3],[-2.9,dY+.07,pts[3][2]+3.4],3,.4,sd+33,[0,0,1]),.1,P.red);vein(b,crawl(pts[5],[2.9,dY+.07,pts[5][2]-2.6],3,.4,sd+35,[0,0,1]),.1,P.red);nodule(b,P,pts[3][0],dY+.05,pts[3][2],.42);}}
+ if(hi){for(const [x,z,w,d,m] of [[-1.6,-6.2,2.6,2,P.scrap],[1.4,2.3,3,2.4,P.ironD],[-.9,7.6,2.2,1.6,P.rust]])F(z,q=>face(q,[[x-w/2,dY+.012,z-d/2],[x+w/2,dY+.012,z-d/2],[x+w/2,dY+.012,z+d/2],[x-w/2,dY+.012,z+d/2]],m,[0,-9,0]));}
+ // ribs on the inner walls (HIGH; where a flank section is missing they stand exposed with their rail, on LOW too)
+ for(const s of [-1,1])for(const z of [-6.4,-3.35,-.3,2.75,5.8]){const bare=cut(s,z)&&z>-3.3;if(!hi&&!bare)continue;F(z,q=>{const top=z>-3.4&&z<4?5.5:6.2;qb(q,s*3.5,dY,z,bare?.26:.2,top-dY-.1,.26,P.iron,bare?'b':'tb'+(s>0?'r':'l'));if(!wreck&&hi)qb(q,s*3.42,top-.75,z,.1,.3,.34,P.red,'tb');});}
+ if(cutS)F(.3,q=>{q.tube([cutS*3.5,5.36,-3.5],[cutS*3.5,5.36,4.2],.11,P.ironL,{n:4});q.tube([cutS*4.7,3.7,-3.2],[cutS*3.5,5.3,-3.4],.09,P.iron,{n:3});if(hi)q.tube([cutS*4.7,3.7,1.2],[cutS*3.5,5.3,2.7],.08,P.iron,{n:3});});
  // ---- plundered plates on the flanks ----
- [[-9.85,2.2,2.3,2.7],[-9.9,5,2.2,1],[-7.3,4.75,2.3,1.3],[-4.5,3.9,1.9,2.1],[-1.95,3.55,2.1,1.75],[.4,3.6,2.2,1.7],[2.75,3.5,2,1.8],[5.35,4.8,1.6,1.5],[7.2,4.7,1.8,1.6],[9.25,2.2,1.45,2.3],[9.3,4.7,1.4,1.55]].forEach(([z,y,w,h],j)=>{for(const s of [-1,1]){const k=j*2+(s>0?1:0)+200;if(!LV.has(k,.86))continue;
+ HAUL_PL.forEach(([z,y,w,h],j)=>{for(const s of [-1,1]){const k=j*2+(s>0?1:0)+200;if(!LV.has(k,.86)||cut(s,z))continue;
    flank(s,z+(LV.r(k)-.5)*.2,z>8.4?5.25:4.95,p=>plate(p,P,0,y+(LV.r(k+1)-.5)*.16,w,h,LV.patch(k),{t:.1+.1*LV.r(k+2),rz:(LV.r(k+3)-.5)*(wreck?.5:.09),rx:wreck&&LV.r(k+4)<.45?-.35:0}));}});
  // the stripe a crew painted (or a stolen banner draped) along one flank, kill marks by the bridge
  {const s=LV.L%2?1:-1;flank(s,.4,5.09,p=>face(p,[[-3.3,5.02,0],[3.3,5.02,0],[3.3,5.3,0],[-3.3,5.3,0]],LV.stripe,[0,0,-9]));
@@ -206,16 +228,34 @@ function hauler(b,o){const K=b.k,{tint}=K,hi=b.hi,wreck=!!o.wreck,fine=hi&&!wrec
  // ---- the infection: veins along the flank seams and out of the engine roots, growth where pods meet the hull ----
  if(!wreck)for(const s of [-1,1]){const X=s*5.07;
   F(1,q=>{vein(q,crawl([X,3.42,-5.4],[X,3.5,4.6],hi?8:3,.13,sd+s*7),.09,P.red);});
-  if(hi){F(-3,q=>vein(q,crawl([X,3.45,-3.2],[X,5.9,-3.4],4,.12,sd+s*3+50,[0,0,1]),.07,P.red));F(1.6,q=>vein(q,crawl([X,3.5,1.6],[X,5.3,1.5],3,.12,sd+s*3+60,[0,0,1]),.065,P.red));
+  if(hi){F(-3,q=>vein(q,crawl([X,3.45,-3.2],[X,5.9,-3.4],4,.12,sd+s*3+50,[0,0,1]),.07,P.red));if(s!==cutS)F(1.6,q=>vein(q,crawl([X,3.5,1.6],[X,5.3,1.5],3,.12,sd+s*3+60,[0,0,1]),.065,P.red));
    F(-8,q=>vein(q,crawl([X,4.6,-8.9],[X,6.1,-11],4,.14,sd+s*3+70),.07,P.red));F(6,q=>{nodule(q,P,s*5.05,4.62,5.1,.34);nodule(q,P,s*5.05,4.5,-5.9,.3);});
    F(0,q=>vein(q,crawl([s*3.52,4.9,-8],[s*3.52,3.2,-2.5],5,.2,sd+s*3+80),.06,P.redDim));F(6,q=>vein(q,crawl([s*3.52,5.6,8.3],[s*3.52,2.6,5],4,.2,sd+s*3+90),.06,P.redDim));}}
  if(!wreck&&LV.L%2===1){const s=LV.L%4===1?1:-1,A=[s*3.4,8.05,-8],B=[s*4.4,7,9.3],n=hi?7:4,at=t=>[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t-2.2*t*(1-t),A[2]+(B[2]-A[2])*t];b.cable(A,B,.55,.03,P.strap,{n:hi?6:3});   // bunting of captured flags
   for(let k=0;k<n;k++){const t=(k+.6)/(n+.2),q=at(t),q2=at(t+.045),m=k%3===0&&LV.flags[0]!==P.flagLDF?P.flagLDF:P.flagSet[(k+LV.L)%5];dface(b,[q,q2,[(q[0]+q2[0])/2,q[1]-.8,(q[2]+q2[2])/2]],m);}}
+ // ---- the look's own silhouette (5E-2d2 critic round 2; LOW keeps each one) ----
+ if(L===0)F(9.3,q=>{const x=-4.42;q.tube([x,6.85,9.25],[x,10.7,9.05],.1,P.ironL,{n:4,r2:.06});q.tube([x-.95,9.75,9.1],[x+.95,9.75,9.1],.05,P.ironL,{n:3});q.at(x,8.3,9.1,HP,f=>flag(f,2.25,2.5,1.2,LV.flags[1],{torn:true,ph:2,sag:.16}));
+   if(!wreck){q.gem(x,10.72,9.05,.15,.18,.15,P.red);if(hi)q.tube([x,9.75,9.1],[x+.9,7.1,9.6],.03,P.strap,{n:3});}});
+ else if(L===2)F(-9.6,q=>{const x=1.3,z=-9.6,n=hi?10:6;q.cyl(x,8.42,z,1.05,.55,LV.hull,{n});q.cyl(x,8.97,z,.95,.5,wreck?P.glassDead:P.redDim,{n,top:false});q.cyl(x,9.47,z,1.12,.16,P.gold,{n});q.cyl(x,9.63,z,.85,.42,P.cap,{n,r2:.3});
+   q.tube([x,10.05,z],[x,10.9,z],.05,P.ironL,{n:3});if(hi)for(let k=0;k<5;k++){const a=k/5*TAU;q.tube([x+Math.cos(a)*.97,8.97,z+Math.sin(a)*.97],[x+Math.cos(a)*.97,9.47,z+Math.sin(a)*.97],.06,P.weld,{n:3});}});
+ else if(L===3)F(-9,q=>{const T=[-1.3,10.9,-3.8];q.tube([-2.7,8.42,-10.7],T,.15,P.ironL,{n:4,r2:.09});q.tube([-.7,8.42,-10.7],T,.12,P.ironL,{n:4,r2:.08});q.tube([-1.7,8.42,-8.9],[-1.45,10.1,-5.6],.06,P.iron,{n:3});
+   if(hi)for(const t of [.3,.55,.8])q.tube([-2.7+1.4*t,8.42+2.48*t,-10.7+6.9*t],[-.7-.6*t,8.42+2.48*t,-10.7+6.9*t],.05,P.iron,{n:3});
+   if(wreck)return;q.tube(T,[T[0],8.75,T[2]],.045,P.strap,{n:3});
+   q.at(T[0],7.35,T[2],.5,d=>{yloft(d,[{y:0,p:K.rect(1.9,2.1,hi?.3:0)},{y:.9,p:K.rect(1.4,1.5,hi?.25:0,0,-.1)}],(r,i)=>i%2?P.plateMil:P.flagLDF,{a:P.plateMilD,z:P.plateMilD});d.tube([0,.5,.6],[0,.3,2.5],.13,P.ironD,{n:hi?5:4});   // a captured LDF turret, slung
+    for(const sx of [-1,1])for(const sz of [-1,1])d.tube([sx*.6,.9,sz*.65],[0,1.4,0],.03,P.strap,{n:3});});});
+ else if(L===4)F(-.35,q=>{const x0=6.05,x1=7.85,z0=-4.55,z1=3.85;qb(q,(x0+x1)/2,2.02,(z0+z1)/2,x1-x0,.14,z1-z0,P.ironD,'');
+   for(const z of [z0+.1,(z0+z1)/2,z1-.1]){qb(q,x1-.1,2.16,z,.16,2.4,.16,P.ironL,'b');q.tube([x1-.1,4.5,z],[4.97,5.3,z],.07,P.iron,{n:3});}q.tube([x1-.1,4.5,z0],[x1-.1,4.5,z1],.07,P.ironL,{n:3});q.tube([x1-.1,3.3,z0],[x1-.1,3.3,z1],.05,P.ironL,{n:3});
+   if(wreck)return;crate(q,P,6.9,2.16,-2.9,1.4,1.5,2.2,P.crate);crate(q,P,6.9,2.16,-.3,1.3,1.1,1.8,LV.second,.1);for(const z of [1.6,2.9])tank(q,P,6.9,2.16,z,.52,1.9);if(hi){crate(q,P,6.9,3.66,-2.8,1,.7,1.4,P.crateD,.2);q.at(x1,0,-.35,HP,p=>plate(p,P,0,2.5,3,1.2,P.hazard,{t:.08}));}});
+ else if(L===5)for(const s of [-1,1])[-6.7,-5,-1.9,.3,2.6,5.6,7.3].forEach((z,j)=>{const k=600+j*2+(s>0?1:0),top=z>-3.4&&z<4?5.5:z>4?6.5:6.2,r=LV.r(k);if(!LV.has(k,.9)&&j%3)return;
+   flank(s,z,4.97,p=>plate(p,P,0,top-.9,1.45,1.9+r*1.1,LV.patch(k),{t:.12,rz:(LV.r(k+1)-.5)*(wreck?.6:.22),bolts:0}));});
+ if(fall){fire(b,P,-2,dY+.3,1.4,2.4);fire(b,P,3,6.3,-9,1.5);fire(b,P,-4.4,6.4,5.5,1.3);}
  if(wreck){fire(b,P,-3.6,1,ZB+.3,1.5);fire(b,P,3.2,.7,ZB-.4,1.1);fire(b,P,.6,.5,5,.9);}
  // ---- the ramp: raised (the whole ship) or fallen open (a wreck) ----
  if(part!=='hull')F(zH,q=>q.at(0,dY,zH+.02,0,r=>haulRamp(r,P,LV,sd),wreck?.02:H.closed,wreck?.07:0));
 }
-WK.model('par-hauler',hauler,{aoH:3.2,aoMin:.6});
+// `ship`: what the flight and the effects need of this model (js/conquest/dropship.js dims()): the four lift nozzles' mouths,
+// where the pod a shot-down ship loses lies beside a wreck that died on the ground
+WK.model('par-hauler',hauler,{aoH:3.2,aoMin:.6,ship:{noz:[[6.45,1.1,6.4],[-6.45,1.1,6.4],[6.45,1.1,-7.3],[-6.45,1.1,-7.3]],pod:[9.3,1.45,7.6]}});
 
 // ------------------------------------------------------------------ par-shuttle -----------------------------------------
 // The light scavenger shuttle: a stolen cargo hopper that hovers and drops its raiders from an open belly frame. A stubby

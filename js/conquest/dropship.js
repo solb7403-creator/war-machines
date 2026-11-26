@@ -139,7 +139,7 @@ function unitPose(plan,id,t){
  const t0=at+T.drop,fall=Math.min(FALL,at-t0),gap=N>1?Math.min(GAP,(at-t0-fall)/(N-1)):0,ts=at-fall-(N-1-i)*gap;if(t<Math.max(at+T.bay+.4,ts-.7))return null;
  const D=F.dims,p=F.pose(Math.max(t,F.tDown)),tau=t<=ts?0:Math.min(1,(t-ts)/fall),e2=tau*tau,k=((n*5)%7)/7-.5,m=((n*3)%5)/5-.5,cy=Math.cos(F.yawLand),sy=Math.sin(F.yawLand),bw=(D.bayW||3)*.7,bl=(D.bayL||7)*.8,bz0=D.bay[2]||0;
  // hanging in the bay (a rack inside the belly frame), then a free fall onto the unit's own spot
- const bx=p.x+cy*k*bw+sy*(bz0+m*bl),bz=p.z-sy*k*bw+cy*(bz0+m*bl),by=p.y+D.bay[1]-1.1*(1-clamp01((t-(ts-.7))/.5)*.0);
+ const bx=p.x+cy*k*bw+sy*(bz0+m*bl),bz=p.z-sy*k*bw+cy*(bz0+m*bl),by=p.y+D.bay[1]+1.2*(1-clamp01((t-(ts-.7))/.5));   // it comes down out of the hull into the frame
  return {x:lerp(bx,u.x,smooth(tau)),y:lerp(by,air?gy+7:gy,e2),z:lerp(bz,u.z,smooth(tau)),yaw,air,tau,move:tau>0&&tau<1,land:tau>=1&&!air?t-(ts+fall):-1,ramp:0};}
 
 /* The draws (any view that has a ConquestStyle instance S and its world kit K): one instanced draw for the haulers, one for
