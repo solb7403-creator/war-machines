@@ -601,11 +601,18 @@
  .cq-world .cq-heat{top:calc(max(8px,max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px),var(--tg-content-safe-area-inset-top,0px))) + 120px);bottom:auto;right:12px;width:112px;height:24px;display:flex;align-items:center;gap:6px;padding:2px 6px}
  .cq-world .cq-heat .cq-heat-label{font-size:9px;line-height:1;white-space:nowrap}.cq-world .cq-heat .cq-heat-track{flex:1;min-width:30px}
  .cq-map canvas{width:min(100%,calc(min(36vh,250px)*.857));height:auto}.cq-map h2{font-size:15px;white-space:nowrap}
+ /* 5E-2d2 (reviewer note: the docked heat panel touched the end of a long POWER pill): on the row the two share, the pill's pending
+    line ("→ 60 at the Refuge") goes under its number as the second line it was written to be (in one line the pill ran 236 px
+    wide, 38 px under the panel at 320 px and to within 2 px of it at 390 px); the pill is then at most 143 px wide */
+ .cq-world .cq-combat-hud .cq-rating{display:inline-grid;grid-template-columns:auto auto;justify-content:start;gap:1px 6px}.cq-world .cq-combat-hud .cq-rating .cq-rating-next{grid-column:1/-1;justify-self:start}
 }
 @media(pointer:coarse) and (max-height:600px) and (orientation:portrait){.cq-map canvas{width:min(100%,190px);height:auto}
  /* the map's buttons (zoom, LOCATE SELF, CLOSE MAP) come straight after the map on a short phone: they were below the fold */
  .cq-dialog.cq-map{display:flex;flex-direction:column}.cq-dialog.cq-map>h2{order:-4}.cq-dialog.cq-map>.cq-map-mission{order:-3}.cq-dialog.cq-map>canvas{order:-2}.cq-dialog.cq-map>.cq-map-controls{order:-1}}
 @media(pointer:coarse) and (max-width:360px) and (orientation:portrait){.cq-world .cq-heat{width:84px;gap:4px;padding:2px 5px}.cq-world .cq-heat .cq-heat-label{font-size:8px}}
+/* 5E-2d2 (reviewer note: minor HUD items at 320x568): the docked heat panel is as tall as the POWER pill beside it (it was 30 px
+   beside 22, and the status line under the row ran behind its lower edge) */
+@media(pointer:coarse) and (max-width:360px) and (max-height:720px) and (orientation:portrait){.cq-world .cq-heat{height:16px;top:calc(max(8px,max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px),var(--tg-content-safe-area-inset-top,0px))) + 119px)}}
 
 /* ---- Session 7T Living Town (js/conquest/townui.js): town attacks, raided while away, the Strike Beacon, the streak line, the last
    chance, the live defense HUD, the Hangar gear picker, the alert switches. Fits or scrolls; 44 px touch targets. ---- */
