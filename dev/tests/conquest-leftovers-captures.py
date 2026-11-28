@@ -46,6 +46,8 @@ SHOTS=[
  ('note05-base-fort',BASE,315,36,.45,28,'fort'),   # from the front corner (the monorail passes the gate side: straight on, its beam fills the frame)
  ('note05-base-wall',BASE,0,30,.28,24,'fort'),
  ('note05-base-tower','[ConquestCombat.baseDefinition.x+15,ConquestCombat.baseDefinition.z-13]',300,14,.25,16,'fort'),
+ ('note05-base-tower-west','[ConquestCombat.baseDefinition.x-15,ConquestCombat.baseDefinition.z-13]',240,15,.5,19,'fort'),   # the other corner tower from higher up (a colony pole stands in the first one's line)
+ ('note05-base-tower-high','[ConquestCombat.baseDefinition.x+15,ConquestCombat.baseDefinition.z-13]',270,16,.62,20,'fort'),
  ('note06-bank-steepest',STEEP,90,16,.3,22,''),
  ('note06-bank-terminal','[F.terminal.x,F.terminal.z]',90,9,.8,24,''),
  ('note06-bank-wall','[1255,1166]',200,14,.5,26,''),

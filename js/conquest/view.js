@@ -261,21 +261,31 @@ class View {
  // Session 5C: the pad shows the pilot's real town (a diorama in the gate courtyard), rebuilt only when the town changes.
  if(s!==this.dioState){this.dioState=s;const k=plot?JSON.stringify([plot.cc,plot.site,plot.w,plot.b,plot.dmg,plot.banner,plot.theme,plot.nm,plot.job?.id]):'';if(k!==this.dioFull){this.dioFull=k;let h=5381;for(let i=0;i<k.length;i++)h=(h*33^k.charCodeAt(i))|0;this.dioKey=k?(h>>>0).toString(36)+':'+k.length:'';}}
  const key=JSON.stringify([this.dioKey,base.tier,base.modules,base.defense?.damage,this.loadout.paint,!!s?.achievements?.['field-veteran'],s?.cosmetics?.equipped,root.ConquestAssets?.status.state,!!this.autoLow,typeof gfxMode==='function'?gfxMode():'auto']);
- if(key!==this.baseVisualKey){this.baseVisualKey=key;if(this.baseGroup){this.scene.remove(this.baseGroup);this.baseGroup.traverse(o=>{if(o.geometry&&!o.geometry.userData.hfShared&&!o.geometry.userData.dioKeep&&!this.shared?.includes(o.geometry))o.geometry.dispose();if(o.isInstancedMesh)o.dispose?.();});}this.diorama=null;
- const g=this.baseGroup=new this.T.Group();this.scene.add(g);const y=W.groundAt(D.x,D.z),tier=base.tier,trim=0x84dfe0,steel=0x4d626f;
+ if(key!==this.baseVisualKey){this.baseVisualKey=key;
+ // 5E-2d2 section 7 (note 8, the pad's model): when the SAME town is built again (the phone turned itself to LOW, a paint or a
+ // tier changed) the model on the pad stays until the new one is ready; the pad stood empty for the whole build before (seen
+ // in conquest-session5c.py on LOW: the quality turns about 3 s in and the half-built model was thrown away). A changed
+ // town still clears it at once: this.diorama is then the new town's model or nothing, never the old town's.
+ const drop=o=>o.traverse(o=>{if(o.geometry&&!o.geometry.userData.hfShared&&!o.geometry.userData.dioKeep&&!this.shared?.includes(o.geometry))o.geometry.dispose();if(o.isInstancedMesh)o.dispose?.();}),stale=this.diorama&&this.style&&plot&&this.dioOf===this.dioKey?this.diorama:null;if(stale)stale.parent?.remove(stale);
+ if(this.baseGroup){this.scene.remove(this.baseGroup);drop(this.baseGroup);}this.diorama=stale;
+ const g=this.baseGroup=new this.T.Group();this.scene.add(g);if(stale)g.add(stale);const y=W.groundAt(D.x,D.z),tier=base.tier,trim=0x84dfe0,steel=0x4d626f;
  if(this.style&&plot){const low=!!this.autoLow||typeof gfxMode==='function'&&gfxMode()==='low',art=this.style.commandBase(base,{paint:(PAINTS[this.loadout.paint]||PAINTS.stock).hull,veteran:!!s?.achievements?.['field-veteran'],shell:true});g.add(art);
   // the town on a lit plinth, fitted to the 27 m courtyard (1/7 of a CC1 town, 1/12 at CC10): walls, turrets, homes, vitals, CC height, banner
   // 5D: built in slices (townkit dioramaGen yields after the terrain, the walls, every 40 merged pieces and before the merge) in idle
   // time, ~8 ms of work a slice, attached whole when done, so a town change
   // never lands the build inside a rendered frame (iPhone measured 65-106 ms in one task before). A newer key cancels a stale build
-  let gen=null;const later=f=>root.requestIdleCallback?root.requestIdleCallback(f,{timeout:700}):setTimeout(f,0);
+  // 5E-2d2 section 7 (note 8; conquest-session5c.py found no model on the pad on LOW): a browser that is never idle (a slow
+  // phone, a busy frame) answers requestIdleCallback only at its timeout, with no time left, so each call ran ONE slice: seven
+  // slices 0.7 s apart, about 5 s with an empty pad (measured, on main too). A timed-out call now works its 8 ms like a browser
+  // without idle callbacks does, and the wait is 250 ms: the model stands within about a second, at 8 ms of work in 250.
+  let gen=null;const dk=this.dioKey,later=f=>root.requestIdleCallback?root.requestIdleCallback(f,{timeout:250}):setTimeout(f,0);
   const step=(dl)=>{if(this.baseGroup!==g||this.lifecycle?.signal?.aborted)return;try{
     if(!gen){const PL=root.ConquestPlot,h=PL.townH(plot.cc),half=(h+2.5)*PL.GRID.cell,size=21+6*Math.max(0,Math.min(1,(h-PL.townH(1))/Math.max(1,PL.townH(PL.CC.max)-PL.townH(1)))),sc=size/(2*half),cache=this.dioCache||(this.dioCache={wgeo:new Map(),hgeo:new Map(),tgeo:new Map()});   /* 21 m at CC1 -> 27 m at CC10, heights x2.2: a bigger town is a bigger, taller model */
      const opts={low,scale:sc,vy:1,bv:3.1,wv:2.2,cache,hero:true};   /* 5E-2d2: hero pieces only on the pad (townkit dioramaGen) */gen=TKit.dioramaGen?TKit.dioramaGen(this.style,plot,opts):(function*(){return TKit.diorama(this.style,plot,opts);}).call(this);}
-    const t0=performance.now();let r;do{r=gen.next();}while(!r.done&&(dl&&typeof dl.timeRemaining==='function'?dl.timeRemaining()>4:performance.now()-t0<8));
+    const t0=performance.now(),idle=dl&&typeof dl.timeRemaining==='function'&&!dl.didTimeout;let r;do{r=gen.next();}while(!r.done&&(idle?dl.timeRemaining()>4:performance.now()-t0<8));
     if(!r.done){later(step);return;}
     const dio=r.value,cache=this.dioCache;for(const m of [cache.wgeo,cache.hgeo,cache.tgeo])for(const q of m.values())q.userData.dioKeep=true;dio.position.set(0,y+.34+dio.userData.lift,1.5);   /* the base plate sits on the courtyard floor (its top is y+.30): no terrain under it */
-    dio.name='cq-town-diorama';g.add(dio);this.diorama=dio;this.dioramaAt=performance.now();this.nudgeOffDiorama(true);}catch(e){this.dioramaError=String(e&&e.message||e);}};
+    dio.name='cq-town-diorama';if(stale){g.remove(stale);drop(stale);}g.add(dio);this.diorama=dio;this.dioOf=dk;this.dioramaAt=performance.now();this.nudgeOffDiorama(true);}catch(e){this.dioramaError=String(e&&e.message||e);}};
   later(step);}
  else if(this.style){const asset=tier>=3?root.ConquestAssets?.make(this.T,'command',this.autoLow||typeof gfxMode==='function'&&gfxMode()==='low'?'low':'high'):null,art=this.style.commandBase(base,{paint:(PAINTS[this.loadout.paint]||PAINTS.stock).hull,veteran:!!s?.achievements?.['field-veteran'],citadel:!!asset});g.add(art);g.userData.spin=art.userData.spin;if(asset){this.style.adopt(asset);asset.position.set(-7,y+1.6,8);g.add(asset);}}else{
  this.cube(g,0,y+.15,0,38,.3,34,0x313f4b);this.form(g,this.cylinder,0,y+.5,0,8,.7,8,0x708f99);
