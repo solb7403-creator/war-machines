@@ -146,6 +146,17 @@ async def main(a):
      r2=await page.evaluate('(()=>{const r=ConquestPlotView.state.drillResult;let h=0;for(const c of JSON.stringify([r.frames,r.events]))h=(Math.imul(h,31)+c.charCodeAt(0))|0;return JSON.stringify([r.outcome,r.time,r.frames.length,h]);})()')
      assert r1==r2,'the simulation\'s result is the same with a ship shot down (the drill does not remove its wave today): '+r1+' / '+r2
      res['shotDown']={k:ph(v).get(hk['key']) for k,v in down.items()}
+     # ---- the assist, live (critic round 2): the same recording played at the drill's own speed, nothing touched: the camera
+     # goes to the first hauler by itself and comes back after the wave's moment ----
+     await page.emulate_media(reduced_motion='no-preference')
+     await page.evaluate('()=>{const X=ConquestPlotView.state,r=X.drillResult;X.dropshipHit=null;X.drillFocus=true;X.drillRate=1.6;ConquestPlotView.playResult(r,r.log);}')
+     await page.wait_for_function('ConquestPlotView.state?.drill&&ConquestPlotView.state.drill.ships!==undefined',timeout=120000);await page.evaluate(FR);l0=await page.evaluate(CAM)
+     await page.wait_for_function('ConquestPlotView.state.drill&&ConquestPlotView.state.drill.t>=24-3.2',timeout=240000);await page.evaluate('ConquestPlotView.state.drillRate=0');await page.evaluate(FR);l1=await page.evaluate(CAM);await page.screenshot(path=str(out/f'assist-live-{tag}.png'),timeout=180000)
+     assert l1['on'] and not l1['off'] and l1['y']<l0['y']*.67 and ((l1['look'][0]-l1['focus']['x'])**2+(l1['look'][1]-l1['focus']['z'])**2)**.5<1,'played live and untouched, the camera goes to the first hauler\'s unload by itself: '+json.dumps([l0,l1])
+     await page.evaluate('ConquestPlotView.state.drillRate=1.6');await page.wait_for_function('ConquestPlotView.state.drill&&ConquestPlotView.state.drill.t>=24+.5+2.4+.3',timeout=240000);await page.evaluate('ConquestPlotView.state.drillRate=0');await page.evaluate(FR);l2=await page.evaluate(CAM)
+     assert not l2['off'] and max(abs(l2[k]-l0[k]) for k in 'xyz')<.05,'and eases back to where the pilot had it: '+json.dumps([l0,l2])
+     res['assistLive']={'before':l0,'at':l1,'after':l2};await page.emulate_media(reduced_motion='reduce')
+     await page.evaluate('()=>{const X=ConquestPlotView.state;X.drillFocus=false;X.drillRate=400;}');await page.wait_for_function('ConquestPlotView.state?.drillResult',timeout=180000)
      if a.upto=='shot':results[tag]=res;print('partial',tag,json.dumps(res['budget']),flush=True);await ctx.close();continue
      # ---- the light shuttle (owner, Nov 21: "a light scavenger shuttle for small waves (raiders, swarm) that drops the swarm from a
      # hover"): a small town. At Command Center 1-3 a lane of wave two is raiders and swarm only, so a shuttle always flies; from
@@ -182,7 +193,7 @@ async def main(a):
    await browser.close()
   (out/'dropships.json').write_text(json.dumps(results,indent=1))
   if a.upto!='all':print('PARTIAL (--upto '+a.upto+'): not the whole test');return
-  print('PASS conquest-dropship-browser: '+', '.join(results)+': the drill planned into ships, the hauler flies in, flares, lands, lowers its ramp and unloads as a stream (riders drawn before the moment, none after), lifts away; the assist of the drill camera eases to the lane of the first hauler and in by a third or more, and a key or a press ends it with no jump (never within 3 s of an input or with reduced motion); the raid view inside 16 programs / 150 draw calls; a ship shot down keeps its paint, a few plates flash, it falls burning, loses a pod and lies as a wreck, its units never shown, the result unchanged; in a small town (CC 2) the light shuttle flies in, hovers 6 m or more up, opens its bay and drops its units one after another (drawn in the air before the moment, none after), lifts away; shot down it flashes, falls and lies as a wreck')
+  print('PASS conquest-dropship-browser: '+', '.join(results)+': the drill planned into ships, the hauler flies in, flares, lands, lowers its ramp and unloads as a stream (riders drawn before the moment, none after), lifts away; the assist of the drill camera eases to the lane of the first hauler and in by a third or more, and a key or a press ends it with no jump (never within 3 s of an input or with reduced motion); played live and untouched it goes there by itself and eases back; the raid view inside 16 programs / 150 draw calls; a ship shot down keeps its paint, a few plates flash, it falls burning, loses a pod and lies as a wreck, its units never shown, the result unchanged; in a small town (CC 2) the light shuttle flies in, hovers 6 m or more up, opens its bay and drops its units one after another (drawn in the air before the moment, none after), lifts away; shot down it flashes, falls and lies as a wreck')
  finally:
   server.terminate()
 ap=argparse.ArgumentParser();ap.add_argument('--sizes',default='390x844');ap.add_argument('--quality',default='high,low');ap.add_argument('--out',default=str(ROOT/'docs/conquest/session5e2d2/dropships'));ap.add_argument('--dpr',type=float,default=2);ap.add_argument('--settle',type=int,default=700);ap.add_argument('--clean',action='store_true')

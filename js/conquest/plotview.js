@@ -605,15 +605,17 @@ function drillShipsFx(D,F,dt){const DS=root.ConquestDropship,pl=D.ships,rate=X.d
 // default camera they were 20 px). When the FIRST hauler of a drill comes down and the pilot has not touched anything for
 // 3 s, the build camera eases toward that landing lane and in for the unload, then eases back. When several haulers land at
 // once it is the one on the far side of the town from the camera: its bow ramp faces the camera, so the wave rolls down it
-// toward the pilot, headlights first (on the near lane he saw the ship's stern and the units' backs). In: by a third, and on
-// to 95 m when a third is still farther than that (the drill's own camera stands 164 to 254 m out to show the whole town;
-// a third in from 254 m left a Hoard Fortress 18 px wide on a phone; 95 m is the build view's own distance, 95 to 120 m:
-// about 35 px), never closer than 30% of where the pilot had it. It looks at the hold behind the bow (15 m out from the
-// row; the ship above it, the row the units roll to below it). It never writes X.cam: it is an offset on top of the pilot's camera (placeCam), a
-// function of the replay clock alone, so it changes nothing the drill simulates and nothing the pilot can do. Any press,
-// drag, pinch, wheel or key ends it at once for the rest of the drill: camTouch leaves the camera exactly where the pilot
-// sees it (the offset is written into X.cam at that instant), so nothing jumps and nothing fights him. Never with reduced
-// motion. X.drillFocus=false switches it off (the capture tool frames its own pictures).
+// toward the pilot, headlights first (on the near lane he saw the ship's stern and the units' backs).
+// In: by a third, and on to 95 m when a third is still farther than that (the drill's own camera stands 164 to 254 m out to
+// show the whole town; a third in from 254 m left a Hoard Fortress 18 px wide on a phone; 95 m is the build view's own
+// distance, 95 to 120 m: about 35 px), never closer than 30% of where the pilot had it. It looks at the hold behind the bow
+// (15 m out from the row: the ship above it, the row the units roll to below it).
+// It never writes X.cam: it is an offset on top of the pilot's camera (placeCam), a function of the replay clock alone, so it
+// changes nothing the drill simulates and nothing the pilot can do. Any press, drag, pinch, wheel or key while it runs ends
+// it at once for the rest of the drill: camTouch leaves the camera exactly where the pilot sees it (the offset is written
+// into X.cam at that instant), so nothing jumps and nothing fights him. Whether it runs is decided once, when the hauler is
+// about to touch down: not if anything was touched in the 3 s before. Never with reduced motion. X.drillFocus=false switches
+// it off (the capture tool frames its own pictures).
 const FOCUS={near:1,zoom:1/3,dist:95,lead:1.4,in:2,after:.5,out:2.4},focusDist=(d,k)=>Math.max(45,d+(Math.min(d*(1-FOCUS.zoom),Math.max(FOCUS.dist,d*.3))-d)*k);
 function drillFocus(D){const pl=D.ships;if(!pl||X.drillFocus===false||D.focusOff)return null;
  let f=D.focus;if(f===undefined){const c=X.cam,hs=pl.ships.filter(s=>s.kind==='hauler'&&s.flight.hitAt===null),t1=Math.min(...hs.map(s=>s.at)),near=s=>s.row.x*Math.sin(c.yaw)+s.row.z*Math.cos(c.yaw),s=hs.filter(s=>s.at===t1).sort((a,b)=>near(a)-near(b))[0];
@@ -622,7 +624,8 @@ function drillFocus(D){const pl=D.ships;if(!pl||X.drillFocus===false||D.focusOff
  if(!f||D.t<f.t0||D.t>f.t1+FOCUS.out)return null;
  if(!f.on){if(reduced()||performance.now()-(X.camAt||0)<3000||X.view==='drive'||X.mode!=='defend'||X.place||X.visit||X.tour){D.focusOff=true;return null;}f.on=true;}
  const sm=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);},k=sm((D.t-f.t0)/FOCUS.in)*(1-sm((D.t-f.t1)/FOCUS.out));return k>0?{x:f.x,z:f.z,k}:null;}
-function camTouch(){if(!X)return;const D=X.drill,f=D&&X.R&&X.view!=='drive'?drillFocus(D):null;if(f){const c=X.cam;c.x+=(f.x-c.x)*f.k*FOCUS.near;c.z+=(f.z-c.z)*f.k*FOCUS.near;c.dist=focusDist(c.dist,f.k);}if(D)D.focusOff=true;X.camAt=performance.now();}
+function camTouch(){if(!X)return;const D=X.drill;X.camAt=performance.now();if(!D||!D.focus||!D.focus.on||D.focusOff)return;   // before the assist has begun a touch only counts toward the 3 s (a pan in the raid's first seconds does not switch it off)
+ const f=X.R&&X.view!=='drive'?drillFocus(D):null;if(f){const c=X.cam;c.x+=(f.x-c.x)*f.k*FOCUS.near;c.z+=(f.z-c.z)*f.k*FOCUS.near;c.dist=focusDist(c.dist,f.k);}D.focusOff=true;}
 function drillStep(dt){const D=X.drill,R=X.R,p=plotOf();D.t+=dt*(X.drillRate??1.6);if(R&&D.ships===undefined)drillShips(D,R,p);   /* X.drillRate: the replay's speed (1.6; the capture tool holds a moment with 0) */const fr=D.r.frames;while(D.fi<fr.length-1&&fr[D.fi+1].t<=D.t)D.fi++;const a=fr[D.fi]||{f:[],s:[]},b=fr[Math.min(fr.length-1,D.fi+1)]||a,f=b.t>a.t?Math.max(0,Math.min(1,(D.t-a.t)/(b.t-a.t))):0;
  const bm=new Map(b.f.map(q=>[q[0],q]));D.now=a.f.map(q=>{const n=bm.get(q[0]);return n?[q[0],q[1],q[2]+(n[2]-q[2])*f,q[3]+(n[3]-q[3])*f]:q;});
  const ev=D.r.events;while(D.ei<ev.length&&ev[D.ei].t<=D.t){const e=ev[D.ei++];if(e.k==='shot')D.shots.push({...e,life:e.ty==='flame'?.35:.25});else if(e.k==='destroyed'){D.gone.add(e.id);const F=R&&townFx(R),b=F&&(R.dbox?.m.get(e.id)||structBox(e.id,p,R));if(b){F.shatter(b.mat,b.x,b.y,b.z,b.size,b.hh*2,0,0);if(b.hot)F.blast(b.x,b.y,b.z,b.size,1);}hideStruct(e.id,p);}}D.shots=D.shots.filter(x=>(x.life-=dt)>0);
