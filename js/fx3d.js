@@ -867,14 +867,22 @@ function create(T,host){
  // ground, a haze each, so many of them build one cloud; the wave itself is dustRing, a wide soft band lying on the ground)
  function dust(x,y,z,r,a,up){sprite(x,y+r*.95+(up||0),z,r,DUSTC,a*.2,a*.42);}
  function dustFlat(x,y,z,r,a){disc(x,y+.1,z,r,DUSTC,a*.26,a*.5);}
- function dustRing(x,y,z,r,w,a){ring(x,y+.12,z,r,w,DUSTC,a*.34,lowQ?16:28,0,0,0,TAU,a*.6);}
+ // Everything that lies on the ground under a ship follows the ground (gnd(x,z) -> its height; the caller's own terrain): a
+ // flat ring or disc at one height was cut into hard-edged pieces by every rise of a crater's floor.
+ // gring: a soft ring lying on the terrain; gdisc: a soft disc on it (in four pieces when it is wide)
+ function gring(x,y,z,r,w,col,a,n,o,gnd){if(!gnd){ring(x,y+.12,z,r,w,col,a,n,0,0,0,TAU,o);return;}let ax=0,ay=0,az=0,bx=0,by=0,bz=0;
+  for(let i=0;i<=n;i++){const t=i/n*TAU,c=Math.cos(t),sn=Math.sin(t),ix=x+c*(r-w),iz=z+sn*(r-w),ox=x+c*(r+w),oz=z+sn*(r+w),iy=gnd(ix,iz)+.14,oy=gnd(ox,oz)+.14;
+   if(i)quad(ax,ay,az,ix,iy,iz,ox,oy,oz,bx,by,bz,0,-1,0,-1,0,1,0,1,col[0],col[1],col[2],a,o);ax=ix;ay=iy;az=iz;bx=ox;by=oy;bz=oz;}}
+ function gdisc(x,y,z,r,col,a,o,gnd){if(!gnd){disc(x,y+.1,z,r,col,a,o);return;}const m=r>5?2:1,st=2/m,G=(u,v)=>gnd(x+u*r,z+v*r)+.12;
+  for(let i=0;i<m;i++)for(let j=0;j<m;j++){const u0=-1+i*st,u1=u0+st,v0=-1+j*st,v1=v0+st;quad(x+u0*r,G(u0,v0),z+v0*r,x+u1*r,G(u1,v0),z+v0*r,x+u1*r,G(u1,v1),z+v1*r,x+u0*r,G(u0,v1),z+v1*r,u0,v0,u1,v0,u1,v1,u0,v1,col[0],col[1],col[2],a,o);}}
+ function dustRing(x,y,z,r,w,a,gnd){gring(x,y,z,r,w,DUSTC,a*.34,lowQ?16:28,a*.6,gnd);}
  // black smoke: it hides what is behind it and adds almost no light
  function soot(x,y,z,r,a){sprite(x,y,z,r,SOOT,.5,a);}
  // thrustDust(x, ground y, z, r, k): a ring of dust rolling outward over the ground from under a ship (r = the ship's half
  // width, k 0..1 how hard it blows). IMMEDIATE: call it every frame while it lasts.
  // gnd(x,z) -> the ground's height there (the ring rolls over the terrain, not through it); without it, y everywhere.
  function thrustDust(x,y,z,r,k,seed,gnd){if(!(k>.03))return;const n=lowQ?8:16,sd=seed||0;
-  for(let j=0;j<2;j++){const f=fr(time*.5+j*.5+hsh(sd)*.5),al=k*(1-f)*Math.min(1,f*5);dustRing(x,y,z,r*.9+f*(6+r*.9),1.4+2.6*f,al*.8);}   // two waves rolling out, one behind the other
+  for(let j=0;j<2;j++){const f=fr(time*.5+j*.5+hsh(sd)*.5),al=k*(1-f)*Math.min(1,f*5);dustRing(x,y,z,r*.9+f*(6+r*.9),1.4+2.6*f,al*.8,gnd);}   // two waves rolling out, one behind the other
   for(let i=0;i<n;i++){const f=fr(time*.55+i*.618+hsh(sd+i)*.3),a=i/n*TAU+hsh(sd+i*7)*.5+time*.12,rr=r*.8+f*(6+r*.9),px=x+Math.cos(a)*rr,pz=z+Math.sin(a)*rr,py=gnd?gnd(px,pz):y,al=k*(1-f)*Math.min(1,f*5),sz=(2.6+3.4*f)*(.7+r*.05);
    dust(px,py,pz,sz,al,f*.6);}}
  // a hull on fire (immediate) and its black smoke rising (immediate: three puffs cycling upward)
@@ -886,11 +894,12 @@ function create(T,host){
  // s = the unit's size (m), move = it is rolling or falling now, land = real seconds since it touched down (-1: it did not)
  // bare 1 = the dust only (the world's units carry their own lamps and red pools: the Citadel's wave); 2 = its headlights only
  // (a unit still waiting in the hold or on the ramp: every pool and halo at once made one red fog that hid the units)
- function shipRider(x,y,z,yaw,s,move,land,air,k,bare){k=k===undefined?1:k;if(!(k>0))return;const sx=Math.sin(yaw),cz=Math.cos(yaw);
+ // gy = the ground under it (a unit falling from a shuttle: its red pool waits on the ground and grows as it comes down)
+ function shipRider(x,y,z,yaw,s,move,land,air,k,bare,gy){k=k===undefined?1:k;if(!(k>0))return;const sx=Math.sin(yaw),cz=Math.cos(yaw),up=gy===undefined?0:Math.max(0,y-gy);
   if(bare===2){sprite(x+sx*s*.75,y+s*.7,z+cz*s*.75,s*.4,PARH,.9*k);return;}
-  if(!bare){if(!air){disc(x,y+.14,z,s*2.5,PARC,.8*k);seg(x+sx*s*.9,y+.2,z+cz*s*.9,x+sx*s*3.4,y+.2,z+cz*s*3.4,s*.45,s*1.1,PARH,.5*k);}   // its red pool, and its headlights' beam on the ground ahead of it
+  if(!bare){if(!air){disc(x,y-up+.14,z,s*2.5,PARC,.8*k*clamp(1-up/9,.3,1));if(up<.4)seg(x+sx*s*.9,y+.2,z+cz*s*.9,x+sx*s*3.4,y+.2,z+cz*s*3.4,s*.45,s*1.1,PARH,.5*k);}   // its red pool, and its headlights' beam on the ground ahead of it
    sprite(x+sx*s*.75,y+s*.7,z+cz*s*.75,s*.55,PARH,.95*k);if(!lowQ)sprite(x+sx*s*.75,y+s*.7,z+cz*s*.75,s*1.2,PARC,.45*k);}
-  if(move&&!air){dust(x-sx*s*1.2,y,z-cz*s*1.2,s*.9,.8*k);if(!lowQ){dust(x-sx*s*2.5,y,z-cz*s*2.5,s*1.25,.5*k,.3);dustFlat(x-sx*s*1.8,y,z-cz*s*1.8,s*1.6,.6*k);}}
+  if(move&&!air&&up<.4){dust(x-sx*s*1.2,y,z-cz*s*1.2,s*.9,.8*k);if(!lowQ){dust(x-sx*s*2.5,y,z-cz*s*2.5,s*1.25,.5*k,.3);dustFlat(x-sx*s*1.8,y,z-cz*s*1.8,s*1.6,.6*k);}}
   if(land>=0&&land<.8){const e=eo(land/.8),f=1-land/.8;if(lowQ)dustFlat(x,y,z,s*(1.2+2.6*e),f);else{ring(x,y+.12,z,s*(.7+2.4*e),.3+.5*f,DUSTC,.7*f,10,0,0,0,TAU,.35*f);dust(x,y,z,s*(.8+1.2*e),.8*f,e);}}}
  // ship(o): one dropship's effects this frame (see ConquestDropship.fxOf for `o`). In flight: the lift engines' plumes in the
  // one Parasite red with a hot core, their light on the ground, the dust ring of the flare and the touchdown; landed: the red
@@ -905,10 +914,10 @@ function create(T,host){
    for(let i=0;i<o.noz.length;i++){if(o.fall&&i===(hv?0:1))continue;const nz=o.noz[i],p=shipAt(o,nz[0],nz[1],nz[2]),d=shipAt(o,nz[0],nz[1]-1,nz[2],S4),dx=d[0]-p[0],dy=d[1]-p[1],dz=d[2]-p[2],px=p[0],py=p[1],pz=p[2];
     const len=Math.min((2+7.5*th)*sc,Math.max(.5,(py-gy)/Math.max(.25,-dy))),f2=fl*(.9+.1*Math.sin(time*29+i*2.3));
     seg(px,py,pz,px+dx*len,py+dy*len,pz+dz*len,1.5*sc,.45*sc,PARC,.7*th*f2);seg(px,py,pz,px+dx*len*.6,py+dy*len*.6,pz+dz*len*.6,.7*sc,.14*sc,PARH,.9*th*f2);if(!lowQ)seg(px,py,pz,px+dx*len*.3,py+dy*len*.3,pz+dz*len*.3,.3*sc,.06*sc,FIRW,.7*th*f2);
-    sprite(px,py,pz,2*sc,PARC,.55*th*f2);if(near>.02)disc(px+dx*(py-gy),gy+.1,pz+dz*(py-gy),(2.6+h*.25)*sc,PARC,.6*near*th);}}
+    sprite(px,py,pz,2*sc,PARC,.55*th*f2);if(near>.02)gdisc(px+dx*(py-gy),gy,pz+dz*(py-gy),(2.6+h*.25)*sc,PARC,.6*near*th,0,o.gnd);}}
   // ---- dust: the flare and the hover blow a ring out over the ground; the touchdown throws one ----
   if(!dead&&o.dust>.03&&h<20)thrustDust(o.x,gy,o.z,W*.5,o.dust*clamp(1.15-h/20,0,1),sd,o.gnd);
-  if(!dead&&hv&&o.downK>=0&&o.downK<1.5*rate){const k=o.downK/rate/1.5,e=eo(k),f=1-k;dustRing(o.x,gy,o.z,W*.5+e*W*.95,1.2+2.6*e,f);
+  if(!dead&&hv&&o.downK>=0&&o.downK<1.5*rate){const k=o.downK/rate/1.5,e=eo(k),f=1-k;dustRing(o.x,gy,o.z,W*.5+e*W*.95,1.2+2.6*e,f,o.gnd);
    for(let i=0;i<(lowQ?5:10);i++){const a=i/(lowQ?5:10)*TAU+hsh(sd+i)*1;dust(o.x+Math.cos(a)*(W*.5+e*W*.8),gy,o.z+Math.sin(a)*(W*.5+e*W*.8),3+3.5*e,f*.9,e*1.2);}}
   // ---- the hauler's ramp: the hold's red light down the ramp and onto the ground at its foot ----
   if(hv&&!dead&&o.ramp>.05){const k=o.ramp,hw=o.rampW*.5,z0=o.foot-1.2,z1=o.foot+8,a=shipAt(o,-hw,0,z0,S4),ax=a[0],az=a[2],b=shipAt(o,-hw*1.9,0,z1,S4),bx=b[0],bz=b[2],c=shipAt(o,hw*1.9,0,z1,S4),cx=c[0],cz=c[2],d=shipAt(o,hw,0,z0,S4),y=gy+.12;
@@ -916,8 +925,8 @@ function create(T,host){
    const m=shipAt(o,0,o.deckY+1.5,o.hinge[2]-1.5);sprite(m[0],m[1],m[2],o.rampW*.62,PARC,.42*k*fl);const ft=shipAt(o,0,0,o.foot+.6);disc(ft[0],y,ft[2],hw*1.5,PARC,.4*k);}
   // ---- the shuttle's bay: a cone of red light onto the drop circle ----
   if(!hv&&!dead&&o.bay>.05&&o.bayAt){const k=o.bay,p=shipAt(o,o.bayAt[0],o.bayAt[1]+.6,o.bayAt[2]),px=p[0],py=p[1],pz=p[2],r=o.bayW*1.5;
-   seg(px,py,pz,px,gy+.2,pz,o.bayW*.5,r*1.05,PARC,.3*k*fl);seg(px,py,pz,px,gy+.2,pz,o.bayW*.3,r*.5,PARC,.26*k);sprite(px,py-.3,pz,o.bayW*.9,PARH,.55*k*fl);
-   disc(px,gy+.1,pz,r*1.25,PARC,.6*k);ring(px,gy+.13,pz,r,.22,PARH,.9*k,lowQ?14:22);if(!lowQ)disc(px,gy+.11,pz,r*.45,PARH,.35*k);}
+   seg(px,py,pz,px,gy+.2,pz,o.bayW*.5,r*1.05,PARC,.2*k*fl);seg(px,py,pz,px,gy+.2,pz,o.bayW*.3,r*.5,PARC,.14*k);sprite(px,py-.3,pz,o.bayW*.9,PARH,.55*k*fl);
+   gdisc(px,gy,pz,r*1.3,PARC,.32*k,0,o.gnd);gring(px,gy,pz,r,.22,PARH,.9*k,lowQ?14:22,0,o.gnd);}   // the drop circle: a ring and a faint pool (a bright pool drowned the units landing in it)
   // ---- the hit: a burst at the hit point, with sparks ----
   if(o.hitK>=0){const t=o.hitK/rate,p=shipAt(o,W*.18,(o.H||6)*.45,L*.08),px=p[0],py=p[1],pz=p[2],R=W*.75;
    if(t<.12){const k=t/.12,f=1-k;sprite(px,py,pz,R*(.6+.4*k),FIRW,.95*f+.05);sprite(px,py,pz,R*(.85+.4*k),FIRO,.7*f);sprite(px,py,pz,R*(1.1+.5*k),PARC,.4*f);star(px,py,pz,R*(1.1+k),2,sd,FIRW,f,.12);}
@@ -934,10 +943,10 @@ function create(T,host){
   // ---- the impact and the wreck ----
   if(o.wreck){const t=o.impK>=0?o.impK/rate:99,x=o.x,z=o.z,ix=o.ix===undefined?x:o.ix,iz=o.iz===undefined?z:o.iz,sm=Math.min(1,t/.4),life=clamp((24-t)/7,0,1);
    // the scorch it lies in: about 1.5 x the hull's length across, drawn out along the skid from where it struck
-   disc(x,gy+.05,z,L*.75,BLK,.02,.62*sm);disc((x+ix)/2,gy+.045,(z+iz)/2,L*.5,BLK,.02,.5*sm);disc(ix,gy+.04,iz,L*.36,BLK,.02,.45*sm);
-   if(t<.7){const e=eo(t/.7),f=1-t/.7;shock(ix,gy+.1,iz,L*(.3+1.5*e),1+2*f,FIRW,f,lowQ?18:30);disc(ix,gy+.09,iz,L*(.5+.8*e),FIRO,.6*f);}
-   if(t<1.9){const e=eo(t/1.9),f=1-t/1.9,n=lowQ?6:10;dustRing(ix,gy,iz,L*(.3+.8*e),2+4*e,f);for(let i=0;i<n;i++){const a=i/n*TAU+hsh(sd+i)*.8,r=L*(.25+.75*e);dust(ix+Math.cos(a)*r,gy,iz+Math.sin(a)*r,3.2+4*e,f*.9,e*2);}}
-   if(t<2){const e=eo(t/.45),f=1-t/2,y=gy+L*.1+t*L*.14;sprite(x,y,z,L*.44*(.45+.55*e),FIRD,.85*f);sprite(x,y+L*.02,z,L*.3*(.4+.6*e),FIRO,.8*f*fl);if(t<.6)sprite(x,y+L*.03,z,L*.13*(.4+.6*e),FIRW,.8*(1-t/.6));disc(x,gy+.1,z,L*.9,PARC,.45*f);}
+   gdisc(x,gy,z,L*.75,BLK,.02,.7*sm,o.gnd);gdisc((x+ix)/2,gy,(z+iz)/2,L*.5,BLK,.02,.55*sm,o.gnd);gdisc(ix,gy,iz,L*.36,BLK,.02,.5*sm,o.gnd);
+   if(t<.7){const e=eo(t/.7),f=1-t/.7,R=L*(.3+1.5*e);gring(ix,gy,iz,R,Math.min(1+2*f,R*.2),FIRW,.7*f,lowQ?18:30,0,o.gnd);gdisc(ix,gy,iz,L*(.5+.8*e),FIRO,.4*f,0,o.gnd);}   // the impact ring runs out over the terrain (a flat shock front was cut by every slope, and on LOW it was a white-hot filled circle)
+   if(t<1.9){const e=eo(t/1.9),f=1-t/1.9,n=lowQ?6:10;dustRing(ix,gy,iz,L*(.3+.8*e),2+4*e,f,o.gnd);for(let i=0;i<n;i++){const a=i/n*TAU+hsh(sd+i)*.8,r=L*(.25+.75*e);dust(ix+Math.cos(a)*r,gy,iz+Math.sin(a)*r,3.2+4*e,f*.9,e*2);}}
+   if(t<2){const e=eo(t/.45),f=1-t/2,y=gy+L*.1+t*L*.14;sprite(x,y,z,L*.44*(.45+.55*e),FIRD,.85*f);sprite(x,y+L*.02,z,L*.3*(.4+.6*e),FIRO,.8*f*fl);if(t<.6)sprite(x,y+L*.03,z,L*.13*(.4+.6*e),FIRW,.8*(1-t/.6));gdisc(x,gy,z,L*.9,PARC,.45*f,0,o.gnd);}
    // about 20 s of black smoke standing over it, the fire dying down to embers
    if(life>0){const n=lowQ?5:10,H=16+L*.45,up=Math.min(1,t/1.5);for(let i=0;i<n;i++){const f=fr(time*.17+i/n+hsh(sd+i*3)*.13);soot(x+f*f*L*.22+(hsh(sd+i)-.5)*2,gy+2+f*H*up,z+(hsh(sd+i*11)-.5)*2,(L*.11+L*.2*f)*(.6+.4*up),.9*life*(1-f*.7)*Math.min(1,f*7));}}
    const fk=(o.fire||.4)*(.35+.65*life);hullFlame(x,gy+L*.02,z,L*.2,fk);if(!lowQ)hullFlame(x+L*.16,gy,z-L*.1,L*.11,fk*.8);}}

@@ -78,4 +78,22 @@ ok(paths.size>ships*.9,'each lane has its own approach path ('+paths.size+' dist
   for(const u of s.units)for(const dt of [2,1,.3,.01])ok(DS.unitPose(plan,u.id,s.at-dt)===null,kind+': its units are never shown riding a ship that was shot down');
   // the other ships of the raid are untouched by it
   for(const o of plan.ships)if(o.key!==s.key)ok(o.flight.hitAt===null,'only the ship that was hit falls');}}
+// ---- 6. 5E-2d2 critic round 2 (the lead's decision 5): the unload is long and one after another, the shuttle hovers 6 m or
+// more up, a crash loses a pod and can start from the caller's own hull (the Citadel) ----
+{ok(DS.dims('shuttle').hoverY>=6,'the shuttle hovers 6 m or more above the ground ('+DS.dims('shuttle').hoverY+' m)');
+ ok(DS.TL.hauler.down<=-6&&DS.TL.hauler.roll<=-4&&DS.TL.shuttle.hover<=-5&&DS.TL.shuttle.drop<=-4,'the hauler is down and the shuttle hovers well before the moment; the unload takes 4 s or more');
+ let streams=0;for(const k of CASES.slice(0,12)){const plan=DS.planDrill(P,k.plot,JSON.parse(k.before),{seed:k.seed});
+  for(const s of plan.ships){if(s.units.length<3)continue;const T=s.flight.T,t0=s.at+(s.kind==='hauler'?T.roll:T.drop);
+   // who has left the ship (tau > 0) grows one unit at a time over the unload, and never all at once
+   const out=t=>s.units.filter(u=>{const p=DS.unitPose(plan,u.id,t);return p&&p.tau>0;}).length,mid=out((t0+s.at)/2),late=out(s.at-.3);ok(out(t0+.05)<=1&&mid>0&&mid<s.units.length&&late>=mid,s.key+' '+s.kind+': its '+s.units.length+' units come off one after another ('+out(t0+.05)+', '+mid+', '+late+')');streams++;
+   if(s.kind==='shuttle'){const gy=P.heightAt(k.site,s.flight.pad.x,s.flight.pad.z);for(const dt of [3,1.5,.2])ok(s.flight.pose(s.at-dt).y-gy>=6,s.key+': hovering 6 m up while it drops');
+    // a unit that has dropped stands on its own recorded spot until the moment
+    for(const u of s.units){const p=DS.unitPose(plan,u.id,s.at-1e-6);ok(p&&Math.hypot(p.x-u.x,p.z-u.z)<1e-3&&(u.k==='d'||Math.abs(p.y-plan.ground(u.x,u.z))<1e-3),s.key+': unit '+u.id+' is on its spot at the moment');}}}}
+ ok(streams>10,'streams checked: '+streams);
+ const spec={kind:'hauler',at:100,pad:{x:40,z:0},out:[1,0],ground:()=>0,seed:3,lane:2},F0=DS.flight(spec),hf={x:55,y:9,z:4,vx:-6,vy:-2,vz:0,yaw:1,pitch:.1,roll:0},F=DS.flight({...spec,hitAt:97.5,hitFrom:hf}),p=F.pose(97.5);
+ ok(F.hitAt===97.5&&Math.abs(p.x-55)<1e-9&&Math.abs(p.y-9)<1e-9&&Math.abs(p.z-4)<1e-9&&p.phase==='falling'&&p.flash===1,'a crash can start from the caller\'s own hull, at the exact time it was hit (hitFrom)');
+ ok(F.impactAt>97.5&&F.impactAt<99.5&&F.pose(F.impactAt+3).wreck===1&&Math.abs(F.pose(F.impactAt+3).y)<1e-6&&F.pose(F.impactAt+3).x<55,'it falls from there along the caller\'s velocity and lies as a wreck');
+ const pod=F.pose(97.5+.3).pod,pod2=F.pose(F.impactAt+4).pod;ok(pod&&pod.air===1&&pod.y>0&&pod2&&pod2.air===0&&Math.hypot(pod2.x-F.pose(F.impactAt+4).x,pod2.z-F.pose(F.impactAt+4).z)>4,'the crash throws an engine pod clear of the hull; it lies by the wreck');
+ ok(J(F0.pose(89.9))===J(DS.flight({...spec,hitAt:90}).pose(89.9))&&F0.pose(99).pod===null&&DS.flight({...spec,hitAt:97.5}).hitAt<F0.tDown,'an intact flight has no pod; without hitFrom a hit after touchdown is brought back to before it');
+ const q=DS.fxOf(F,F.pose(98),98,{rate:1});ok(q.fall&&q.trail&&q.trail.length>=3&&q.trail.every(Number.isFinite)&&q.torn&&q.noz.length===4,'the effects get the fall\'s trail, the torn mount and the nozzles');}
 console.log('PASS conquest-dropship: '+checks+' checks; '+CASES.length+' drills identical with the dropships on, '+riders+' units step off on their recorded spot at their recorded moment, '+ships+' ships ('+haulers+' haulers, '+shuttles+' shuttles)');
