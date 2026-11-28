@@ -30,6 +30,15 @@ for(const q of ['high','low']){const S=CS.create(T,{low:q==='low'}),low=q==='low
   ok(bad===0,q+' '+site+': the diorama uses only the Conquest style materials (no new shader programs)');
   ok(draws<=20,q+' '+site+': the diorama is '+draws+' draws (merged static part + instanced walls)');
   if(site==='ridge')console.log(' '+q+' CC10 diorama: '+draws+' draws, '+Math.round(tris/1000)+'k triangles');
+  // 5E-2d2 (owner, Nov 21: "hero pieces only: it is noise at phone size"): the model the world's pad draws (o.hero). The same
+  // town (its counts are the plan's), every standing wall cell still in its place as one plain block, no turret, home, lamp or
+  // rubble piece, the buildings drawn larger and never past the innermost wall; lighter than the whole model, style materials only.
+  {const hd=TK.diorama(S,p,{low,scale:.1,hero:true});let hdraws=0,hbad=0,htris=0,hwalls=0,merged=0;hd.traverse(o=>{if(!o.isMesh)return;hdraws++;if(o.material!==S.MAT.solid&&o.material!==S.MAT.fx&&!o.material?.userData?.conquestStyle)hbad++;const ix=o.geometry.index,t=(ix?ix.count:o.geometry.attributes.position.count)/3;htris+=t*(o.isInstancedMesh?Math.max(1,o.count):1);if(o.isInstancedMesh)hwalls+=o.count;if(o.userData.merged)merged+=t;});
+   ok(JSON.stringify(hd.userData.counts)===JSON.stringify(dc),q+' '+site+': the hero model is the same town (counts '+JSON.stringify(hd.userData.counts)+')');
+   ok(hbad===0&&hdraws<=draws,q+' '+site+': the hero model uses only the style materials, in no more draws ('+hdraws+' against '+draws+')');
+   ok(hwalls>=dc.walls&&hwalls<=dc.walls+dc.rubble+dc.posts,q+' '+site+': every standing wall cell is on the hero model ('+hwalls+' blocks for '+dc.walls+' cells)');
+   ok(htris<tris,q+' '+site+': the hero model is lighter than the whole one ('+Math.round(htris)+' against '+Math.round(tris)+' triangles)');
+   if(site==='ridge')console.log(' '+q+' CC10 hero model: '+hdraws+' draws, '+Math.round(htris/1000)+'k triangles ('+Math.round(merged/1000)+'k in the merged buildings and board)');}
   const dfx=TK.damageFx(R,p,new T.Group());ok(dfx&&dfx.src.length===5&&dfx.src.filter(x=>x.spark).length===1,q+' '+site+': damaged walls smoke and the ruined turret sparks ('+dfx?.src.length+' sources)');}
  // LOW is lighter than HIGH for every wall blend
  if(!low){const S2=CS.create(T,{low:true}),kh=TK.kit(S),kl=TK.kit(S2);let lighter=0,heavier=0,th=0,tl=0;for(let o=0;o<=6;o++)for(let l=o?1:0;l<=(o?3:0);l++){const code=P.wcode(o,l),a=kl.wallGeo(code,true).index.count,b=kh.wallGeo(code,false).index.count;th+=b;tl+=a;if(a<b)lighter++;if(a>b)heavier++;}ok(heavier===0&&lighter>=12&&tl<th*.8,'LOW walls are never heavier than HIGH, lighter for '+lighter+' of 19 blend looks, '+Math.round(100*tl/th)+'% of HIGH in all');
