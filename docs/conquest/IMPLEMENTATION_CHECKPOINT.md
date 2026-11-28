@@ -6793,6 +6793,45 @@ If your context was cleared, read docs/conquest/audit/SESSION_05E2D2_BRIEF.md fi
 - **Found by the lead in the same pictures:** the heavy hauler settled on top of a boulder of the town's scenery: no
   decorative rock is drawn on a lane's landing strip now (`townkit.js` terrain: the row to 37 m out, 11 m either side).
 
+### The Nov 28 merge of builders G and F, and the budgets on the merged tree
+- **Merged by the lead (Nov 28, 23:00 UTC), both without a conflict:** `g-ships` (8 commits) and `f2-leftovers` (10
+  commits). No builder was restarted: each had reached its last test run when the usage limit fell.
+- **Builder G, what the ships gained (decision 5 of round 2):** `FX3D.ship` / `FX3D.shipRider` draw every ship's engine
+  plumes, the dust ring at flare and touchdown, the lit hold and bay, each rider's lamps, headlights and dust, and a
+  shot-down ship's whole crash (a burst at the hit, the hull falling in its own paint with a fire ribbon, an engine pod
+  tumbling off, an impact ring, a fireball, a smoke column, a scorch mark), all from the flight's own pose, as quads in
+  the effects' one draw. The unload is long (the hauler is down 6.8 s before the wave's moment, the shuttle hovers 5.6 s
+  before it and drops its units one by one from 6 m or more). **The drill camera's assist** (`plotview.js` `drillFocus`):
+  when the first hauler of a drill comes down and the pilot has not touched anything for 3 s, the camera eases to that
+  lane and in (by a third, on to 95 m) for the unload and eases back; any press, drag, wheel or key ends it at once and
+  leaves the camera exactly where the pilot sees it; never with reduced motion. Reason: the owner's words are "you see
+  the Parasites getting off the ship", and from the drill's own camera (164 to 254 m out) a Hoard Fortress was 18 px wide
+  on a phone. It is an offset on top of the pilot's camera and a function of the replay clock alone: nothing the drill
+  simulates changes (`conquest-dropship.mjs`: 168,067 checks, 30 drills identical, 1,136 units on their recorded spot at
+  their recorded moment).
+- **Builder F, the ten reviewer notes of Checkpoint 44** (before / after pairs in the builders' scratch folders; the
+  verdicts are the builder's own, checked by critic round 3): 1 the see-through outline's cells are cut from the hull's
+  own box (behind a 2.4 m pillar at 320x568 the tank had no outline at all: 0 of 150 frames, now 148): FIXED; 2 an
+  atmosphere pylon's dome thins near the camera (it drew a bright cyan arc across a settler block): FIXED; 3 the map
+  opens on the pilot and its lettering is at least 8 px on a short phone: FIXED; 4 the objective beam is a light shaft
+  whose core fades in over its first 14 m and starts above a BUILD SITE sign: FIXED; 5 the Command Base wall (conduits,
+  marker lamps, vents, hazard bands) and tower (lit slits, an amber lamp on each parapet corner) on HIGH, LOW unchanged:
+  FIXED on HIGH; 6 bank strata read from the side: PARTLY (a bank seen from a camera pressed against it is still soft);
+  7 the town's pocks come in patches that never repeat: PARTLY (inside a patch the fine tile still shows its rows);
+  8 the pad's miniature is the board, one clean wall band with a lit rim and the hero buildings (275,834 triangles to
+  60,206 on HIGH, 39,953 on LOW): FIXED; 9 the town's drive view opens from a side with a clear line to the tank: FIXED;
+  10 the HUD at 320x568 (the left prompts end left of the tank, the POWER pill's two lines sit tight): FIXED.
+  The colony on LOW: `conquest-session6c.py` holds LOW at each phone size to its triangles before 5E-2d1 (197,849 at
+  390x844) and PASSES at 390x844, 390x700 and 320x568; the before / after pictures show the same buildings.
+- **Budgets on the merged tree (Nov 28, `d32bea3`):** the town raid view at CC10 with a wave's ships and the new raiders
+  (`conquest-base-builder.py` PASS): **79 draw calls and 11 programs on HIGH, 79 and 9 on LOW** (150 and 16 allowed); the
+  drill with every ship of a wave on screen (`conquest-dropship-browser.py`): 80 and 11 / 80 and 9. **The relay fight**
+  (`conquest-living-war.py --quality high` PASS): **at most 65 draw calls at 320x568 and 59 at 390x844, 14 programs** (80
+  allowed; 76 on Nov 21: `S.glowSync` draws every hostile's ground glow and every shot's glow in one draw).
+- **The Session 6 hooks of the addendum, inventoried:** the loot glow per rarity is `S.cache(wreck, rarity)` with
+  `ConquestLoot.COLORS` (Session 6); the hit flash is `MAT.parHit` (white, 80 ms); the kill burst is `FX3D.killBurst` (23
+  quads); the consumables' icons are this session's; the plate slabs belong to row 6B-V.
+
 ### Integration (Nov 25): the choices made while wiring the models in (each with its reason)
 - **Size on screen is unchanged.** Measured in the client before the change (HIGH, metres, width x height x length): raider
   2.67 x 1.39 x 4.53, breacher 4.01 x 2.18 x 5.32, sentinel 4.52 x 2.38 x 5.58, command 4.52 x 2.10 x 5.57, drone 4.59 x
