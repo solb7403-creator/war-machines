@@ -6550,7 +6550,29 @@ rail and dam (long repeating hard-surface pieces, which code builds well).
 
 ### Resume here (kept current after every slice)
 If your context was cleared, read docs/conquest/audit/SESSION_05E2D2_BRIEF.md first; it governs everything.
-- **NEWEST STATE: Nov 28, 07:15 UTC (resumed a fourth time after a `/clear`; the brief of Nov 28 is saved word for word and
+- **NEWEST STATE: Nov 28, 23:00 UTC (resumed a fifth time after a `/clear`; the saved brief is the Nov 28 prompt word for
+  word).** Branch `claude/conquest-models-addendum-yg3oj6`, head `b02a722` at the resume.
+  - **Merged and pushed since 07:15:** builder A's work (`a3-units`, merge `5117e5b`: the oxide red-brown faction, the
+    silhouettes, the generals' ring and sails, the drone's rotor discs, the charred wrecks, the town models) and builder
+    S's (`s-structures`, merge `e686014` and `1432381`: the portal's polish, the blue LDF posts with a hero module a site,
+    the cover walls, the raid spire on clear ground, the battery, the burnt stump).
+  - **Not merged yet (both builders had reached their last test run when the usage limit fell at 08:46 UTC; their
+    worktrees were still on the container at 23:00, and `wip/` holds each one's patch):** `g-ships` (7 commits to
+    `bb508f1`: the ships' effects, the long unload, the drill camera's assist, the crash; its last run of
+    `conquest-dropship-browser.py` and `conquest-citadel-ship.py` PASSED at 3 sizes on HIGH and LOW, 79 to 81 draw calls
+    and 9 to 11 programs in the raid view; one uncommitted edit to `conquest-citadel-ship.py`) and `f2-leftovers` (10
+    commits to `c71095b`: notes 1, 3, 4, 5, 8, 9, 10 built with a before / after pair and a verdict each;
+    `conquest-session5c.py`, `conquest-session6c.py` at the three phone sizes and `conquest-occluder.py` PASS; LEFT: the
+    pairs and verdicts of notes 2, 6 and 7, `conquest-seethrough-town.py`). **The lead merges both itself** (no builder
+    is restarted: nothing is left to build in either), then finishes those three verdicts.
+  - **Next, in order:** (1) merge `g-ships` and `f2-leftovers`, the node tests, re-capture what changed; (2) the
+    raid-view budget at CC10 and the relay fight at 320 wide on the merged tree; (3) critic round 3; (4) the whole test
+    list; (5) two independent reviewers; (6) merge current main (Session 8 edits `js/core.js`, `js/net.js`, `js/ui.js`:
+    both sides kept), `dev/bump.sh`, the draft PR, ready + `auto-release`, the deploy verified, ROADMAP row, release
+    record.
+  - The lead's scratch tools are copied from the Nov 28 morning scratchpad (`wipsnap.sh`, `nodelist2.py`,
+    `builder-common.md`, `critic-prompt.md`, `tools/`); rebuilt from this file if the container is new.
+- **State on Nov 28, 07:15 UTC (resumed a fourth time after a `/clear`; the brief of Nov 28 is saved word for word and
   supersedes every earlier one).** Branch `claude/conquest-models-addendum-yg3oj6`; main `25c83d6` is merged in (`a9a434f`).
   Before release: merge current main again, both sides kept (Session 8, Payments, also edits `js/core.js`, `js/net.js`,
   `js/ui.js`).
