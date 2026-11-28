@@ -39,7 +39,10 @@ const TL=Object.freeze({
  *   kind 'hauler' | 'shuttle'; at = the wave's moment; pad {x,z} = where the ship stands (hauler) or hovers over (shuttle);
  *   out [x,z] = unit vector from the defended place out along the approach lane (the ship's bow faces -out, toward the town);
  *   ground(x,z) -> height; seed + lane give every lane its own approach path, side and exit;
- *   hitAt (optional) = the time it is shot down: it flashes, falls burning and ends as a wreck (its wave never unloads). */
+ *   hitAt (optional) = the time it is shot down: it flashes, falls burning and ends as a wreck (its wave never unloads).
+ *   hitFrom (optional, with hitAt; 5E-2d2 critic round 2) = {x,y,z, vx,vy,vz, yaw,pitch,roll} where the caller's own ship is
+ *   at that instant (the Citadel's fight flies its ship on its own path: the crash starts from the hull the pilot hit, at the
+ *   exact time he hit it, and everything after it, the fall, the pod, the impact and the wreck, is this flight's). */
 function flight(spec){
  const kind=spec.kind==='shuttle'?'shuttle':'hauler',T=spec.T||TL[kind],D=dims(kind),at=+spec.at||0,pad=spec.pad,ox=spec.out[0],oz=spec.out[1],gnd=spec.ground||(()=>0),seed=spec.seed|0,lane=spec.lane|0;
  const h=k=>hash3(seed,lane,k),side=h(1)<.5?-1:1,sx=-oz*side,sz=ox*side;   // the lane's own side: which way the approach bends in
@@ -65,7 +68,8 @@ function flight(spec){
   return o;}
  // shot down: the pose at the hit carries on ballistically, rolling and burning, to the ground; then it skids and lies as a wreck
  let crash=null;
- if(spec.hitAt!==undefined&&spec.hitAt!==null){const th=Math.max(tIn+.5,Math.min(+spec.hitAt,tDown-.2)),a=intact(th),b=intact(th-.1),vx=(a.x-b.x)/.1*.75,vz=(a.z-b.z)/.1*.75,vy0=Math.min(2,(a.y-b.y)/.1),g=17;
+ if(spec.hitAt!==undefined&&spec.hitAt!==null){const hf=spec.hitFrom||null,th=hf?+spec.hitAt:Math.max(tIn+.5,Math.min(+spec.hitAt,tDown-.2)),a=intact(th),b=intact(th-.1),g=17;let vx=(a.x-b.x)/.1*.75,vz=(a.z-b.z)/.1*.75,vy0=Math.min(2,(a.y-b.y)/.1);
+  if(hf){a.vis=true;for(const k of ['x','y','z','yaw','pitch','roll'])if(Number.isFinite(hf[k]))a[k]=hf[k];if(Number.isFinite(hf.vx)&&Number.isFinite(hf.vz)){vx=hf.vx*.75;vz=hf.vz*.75;}if(Number.isFinite(hf.vy))vy0=Math.min(2,hf.vy);}
   // the fall ends on the ground under it (a few steps settle the height as it travels)
   let tf=1;for(let i=0;i<6;i++){const gx=a.x+vx*tf,gz=a.z+vz*tf,dy=a.y-(gnd(gx,gz)+1.1);tf=(vy0+Math.sqrt(vy0*vy0+2*g*Math.max(.2,dy)))/g;}
   const ix=a.x+vx*tf,iz=a.z+vz*tf,sp=Math.hypot(vx,vz),skid=Math.min(26,sp*.55),ux=sp?vx/sp:0,uz=sp?vz/sp:0,spin=(h(7)<.5?-1:1)*(1.7+h(8));
@@ -85,9 +89,10 @@ function flight(spec){
 /* What FX3D.ship() needs for one ship this frame (the drill and the Citadel both call it, so a ship looks the same in both):
  * the pose plus the ship's own measures, the ground under it, and where it was a moment ago (the burning trail of a fall).
  * F = its flight, P = the pose drawn (a view may have moved it: the Citadel carries the flight's fall to the fight's ship),
- * t = the flight's clock, o: gy (ground under the hull), rate (clock seconds per real second: the drill plays 1.6), low. */
+ * t = the flight's clock, o: gy (ground under the hull), gnd(x,z) (the ground's height in the caller's frame: the dust rolls over
+ * the terrain), rate (clock seconds per real second: the drill plays 1.6), low. */
 function fxOf(F,P,t,o={}){const D=F.dims,low=!!o.low,n=low?6:12,q={kind:P.kind,x:P.x,y:P.y,z:P.z,yaw:P.yaw,pitch:P.pitch,roll:P.roll,gy:o.gy??F.pad.y,W:D.size[0],L:D.size[2],H:D.size[1],thrust:P.thrust,dust:P.dust,ramp:P.ramp||0,bay:P.bay||0,
-  noz:D.noz,low,seed:(F.seed|0)*31+(F.lane|0)+1,rate:o.rate||1,downK:P.wreck||P.phase==='falling'?-1:P.downK,hitK:P.hitK,impK:P.impK,fall:P.phase==='falling',wreck:!!P.wreck,fire:P.fire,pod:P.pod,ix:P.ix,iz:P.iz,trail:null,
+  noz:D.noz,low,seed:(F.seed|0)*31+(F.lane|0)+1,rate:o.rate||1,downK:P.wreck||P.phase==='falling'?-1:P.downK,hitK:P.hitK,impK:P.impK,fall:P.phase==='falling',wreck:!!P.wreck,fire:P.fire,pod:P.pod,ix:P.ix,iz:P.iz,trail:null,gnd:o.gnd||null,
   foot:P.kind==='hauler'?D.hinge[2]+D.rampLen*Math.cos(D.openAngle):0,rampW:D.rampW||0,deckY:D.deckY||0,hinge:D.hinge,bayAt:D.bay,bayW:D.bayW,bayL:D.bayL};
  if(P.hitK>=0&&P.impK<1.2&&F.hitAt!==null){const tr=[],dx=P.x-F.pose(t).x,dy=P.y-F.pose(t).y,dz=P.z-F.pose(t).z,step=.075;for(let i=1;i<=n;i++){const u=t-i*step*(low?2:1);if(u<F.hitAt)break;const p=F.pose(u);tr.push(p.x+dx,p.y+dy,p.z+dz);}q.trail=tr;q.step=step*(low?2:1);}
  return q;}

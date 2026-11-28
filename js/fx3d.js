@@ -844,12 +844,96 @@ function create(T,host){
  // The kill burst (5E addendum, a Session 6 hook): the infection bursting out of a destroyed Parasite machine. One pooled effect
  // of at most 24 quads (a ground flash, two core sprites, a 16-step ring and four star rays = 23) in the Parasite accent colour, plus at
  // most 14 pooled sparks; the white core is the short light flash (0.26 s).
- function killBurst(x,y,z,r,hex){const h=hex||'#ff2030';spawn(fxKill,.26,x,y,z,rnd()*TAU,r||2,0,1,'',1).P={a:h};sparks(x,y+.3,z,Math.min(14,6+(r||2)*3),4+(r||2)*2,col(h),.24,.5,1.6,y-(r||2));}
- // Session 5E-2d2: a dropship's effects (js/conquest/dropship.js; the town raid and the Citadel call them). thrustDust and
- // hullSmoke spawn pooled particles: call them a few times a second while they last. hullFlame is immediate: every frame.
- function thrustDust(x,y,z,r,k){if(!(k>.03))return;smoke(x,y+.2,z,2+3*k,r,col('#8b8275'),.9+.7*k,1.1,.5);}
- function hullSmoke(x,y,z,r){smoke(x,y+r*.3,z,2,r*.4,col('#1d1a18'),1+.25*r,1.8,2.4);sparks(x,y+r*.2,z,2,3,col('#ffb35a'),.16,.5,1.6,y-r);}
- function hullFlame(x,y,z,r,k){if(!(k>.02))return;const f=.75+.25*rnd();sprite(x,y+r*.35,z,r*(.8+.2*rnd()),col('#c9300f'),.55*k*f);sprite(x+(rnd()-.5)*r*.3,y+r*.45,z+(rnd()-.5)*r*.3,r*.5*f,col('#ff8a2a'),.8*k*f);sprite(x,y+r*.5,z,r*.24*f,col('#fff1c4'),.8*k);}
+ function killBurst(x,y,z,r,hex){const h=hex||'#ff3a1c';   /* 5E-2d2 critic round 2: the one Parasite red (ConquestWorldKit.PAR; this default was still the first red, #ff2030) */spawn(fxKill,.26,x,y,z,rnd()*TAU,r||2,0,1,'',1).P={a:h};sparks(x,y+.3,z,Math.min(14,6+(r||2)*3),4+(r||2)*2,col(h),.24,.5,1.6,y-(r||2));}
+ // ======================= THE PARASITE DROPSHIPS (Session 5E-2d2) =======================
+ // js/conquest/dropship.js flies them; the town's Defense Drill and the Citadel draw them and call ship() once a ship a frame
+ // (ConquestDropship.fxOf builds `o` from the flight's pose, so a ship looks the same in both).
+ // Critic round 2 ("no thrust plume or dust at flare and touchdown", "no downwash, no bay light", "the fall is a black box with
+ // one small red ball and no smoke or fire trail", "the drill wreck is a faint glow"): everything here is IMMEDIATE, drawn every
+ // frame from the ship's own pose and clock into the one glow batch (no draw call, no shader program added). The first version
+ // spawned a few pooled dust particles a tick: they were dark sand-coloured smoke on sand, two or three of them (none at all
+ // with reduced motion or on LOW, where the particle count is cut), so nothing read. An immediate effect also shows in a frame
+ // held still, with reduced motion and on LOW (LOW draws fewer quads of the same design, never a different one).
+ const PARC=rgbOf('#ff3a1c'),PARH=rgbOf('#ff8a4a'),FIRW=rgbOf('#fff1c4'),FIRO=rgbOf('#ff8a2a'),FIRD=rgbOf('#c9300f'),DUSTC=rgbOf('#ead9b6'),SOOT=[.05,.045,.04],S3=[0,0,0],S4=[0,0,0];
+ const fr=v=>v-Math.floor(v),eo=v=>{v=clamp(v,0,1);return 1-(1-v)*(1-v);};
+ // a point of the hull's own frame in the world (the pose's Euler order is YXZ: yaw, then pitch, then roll)
+ function shipAt(o,lx,ly,lz,out){const cy=Math.cos(o.yaw),sy=Math.sin(o.yaw),cp=Math.cos(o.pitch||0),sp=Math.sin(o.pitch||0),cr=Math.cos(o.roll||0),sr=Math.sin(o.roll||0),x1=lx*cr-ly*sr,y1=lx*sr+ly*cr,y2=y1*cp-lz*sp,z2=y1*sp+lz*cp;
+  out=out||S3;out[0]=o.x+x1*cy+z2*sy;out[1]=o.y+y2;out[2]=o.z-x1*sy+z2*cy;return out;}
+ // light dust that reads on sand: pale and a little opaque (the old puffs were darker than the ground). y = the ground under
+ // it: a puff is a billboard, lifted by its own radius so the ground never cuts it (seen from the drill's high camera a puff
+ // at the ground's height was sliced into a hard-edged trapezoid); dustFlat is the dust lying on the ground itself.
+ function dust(x,y,z,r,a,up){sprite(x,y+r*.95+(up||0),z,r,DUSTC,a*.42,a*.5);}
+ function dustFlat(x,y,z,r,a){disc(x,y+.1,z,r,DUSTC,a*.36,a*.42);}
+ // black smoke: it hides what is behind it and adds almost no light
+ function soot(x,y,z,r,a){sprite(x,y,z,r,SOOT,.5,a);}
+ // thrustDust(x, ground y, z, r, k): a ring of dust rolling outward over the ground from under a ship (r = the ship's half
+ // width, k 0..1 how hard it blows). IMMEDIATE: call it every frame while it lasts.
+ // gnd(x,z) -> the ground's height there (the ring rolls over the terrain, not through it); without it, y everywhere.
+ function thrustDust(x,y,z,r,k,seed,gnd){if(!(k>.03))return;const n=lowQ?8:14,sd=seed||0;
+  for(let i=0;i<n;i++){const f=fr(time*.55+i*.618+hsh(sd+i)*.3),a=i/n*TAU+hsh(sd+i*7)*.5+time*.12,rr=r*.8+f*(6+r*.9),px=x+Math.cos(a)*rr,pz=z+Math.sin(a)*rr,py=gnd?gnd(px,pz):y,al=k*(1-f)*Math.min(1,f*5),sz=(1.6+3*f)*(.7+r*.05);
+   dustFlat(px,py,pz,sz*1.5,al);if(!lowQ||i%2)dust(px,py,pz,sz*.8,al*.9,f*1.2);}}
+ // a hull on fire (immediate) and its black smoke rising (immediate: three puffs cycling upward)
+ function hullFlame(x,y,z,r,k){if(!(k>.02))return;const f=quiet()?.9:.75+.25*rnd();sprite(x,y+r*.35,z,r*(.8+.2*f),FIRD,.55*k*f);sprite(x+(f-.87)*r*.6,y+r*.45,z+(.87-f)*r*.6,r*.5*f,FIRO,.8*k*f);sprite(x,y+r*.5,z,r*.24*f,FIRW,.8*k);}
+ function hullSmoke(x,y,z,r,k,seed){const n=lowQ?2:3;for(let i=0;i<n;i++){const f=fr(time*.5+i/n+hsh((seed||0)+i)*.2);soot(x+f*f*r*.5,y+r*.3+f*r*1.6,z,r*(.35+.5*f),(k===undefined?1:k)*.6*(1-f)*Math.min(1,f*6));}}
+ // one rider coming off a ship (the drill draws the wave's own units riding it before the wave's moment): from the drill's
+ // high camera a unit was about 20 px of yellow on sand. Each gets the red light of its lamps on the ground under it, its
+ // headlights, the dust it kicks up while it moves, and a dust ring where one dropped from a shuttle lands.
+ // s = the unit's size (m), move = it is rolling or falling now, land = real seconds since it touched down (-1: it did not)
+ // bare = the dust only (the world's units carry their own lamps and red pools: the Citadel's wave)
+ function shipRider(x,y,z,yaw,s,move,land,air,k,bare){k=k===undefined?1:k;if(!(k>0))return;const sx=Math.sin(yaw),cz=Math.cos(yaw);
+  if(!bare){if(!air){disc(x,y+.14,z,s*2.5,PARC,.8*k);seg(x+sx*s*.9,y+.2,z+cz*s*.9,x+sx*s*3.4,y+.2,z+cz*s*3.4,s*.45,s*1.1,PARH,.5*k);}   // its red pool, and its headlights' beam on the ground ahead of it
+   sprite(x+sx*s*.75,y+s*.7,z+cz*s*.75,s*.55,PARH,.95*k);if(!lowQ)sprite(x+sx*s*.75,y+s*.7,z+cz*s*.75,s*1.2,PARC,.45*k);}
+  if(move&&!air){dust(x-sx*s*1.2,y,z-cz*s*1.2,s*.9,.8*k);if(!lowQ){dust(x-sx*s*2.5,y,z-cz*s*2.5,s*1.25,.5*k,.3);dustFlat(x-sx*s*1.8,y,z-cz*s*1.8,s*1.6,.6*k);}}
+  if(land>=0&&land<.8){const e=eo(land/.8),f=1-land/.8;if(lowQ)dustFlat(x,y,z,s*(1.2+2.6*e),f);else{ring(x,y+.12,z,s*(.7+2.4*e),.3+.5*f,DUSTC,.7*f,10,0,0,0,TAU,.35*f);dust(x,y,z,s*(.8+1.2*e),.8*f,e);}}}
+ // ship(o): one dropship's effects this frame (see ConquestDropship.fxOf for `o`). In flight: the lift engines' plumes in the
+ // one Parasite red with a hot core, their light on the ground, the dust ring of the flare and the touchdown; landed: the red
+ // light spilling from the hold down the ramp and onto the ground at its foot (the hauler); hovering: the bay's light cone and
+ // the drop circle (the shuttle). Shot down: a burst at the hit (0.12 s, about 1.5 x the ship's width, with sparks), a ribbon
+ // of fire and black smoke trailing the fall, the pod it lost burning, the impact (a ground ring, dust, a 2 s fireball), then
+ // about 20 s of smoke over the burning wreck and the scorch it lies in.
+ function ship(o){const hv=o.kind==='hauler',W=o.W,L=o.L,gy=o.gy,rate=o.rate||1,h=o.y-gy,sd=o.seed|0,q=quiet(),fl=q?.92:.84+.16*Math.sin(time*37+sd),th=Math.min(1.2,o.thrust||0);
+  const dead=o.wreck||o.fall;
+  // ---- the engines ----
+  if(th>.05&&!o.wreck&&o.noz){const sc=hv?1:.8,near=clamp(1-h/22,0,1);
+   for(let i=0;i<o.noz.length;i++){const nz=o.noz[i],p=shipAt(o,nz[0],nz[1],nz[2]),d=shipAt(o,nz[0],nz[1]-1,nz[2],S4),dx=d[0]-p[0],dy=d[1]-p[1],dz=d[2]-p[2],px=p[0],py=p[1],pz=p[2];
+    const len=Math.min((2+7.5*th)*sc,Math.max(.5,(py-gy)/Math.max(.25,-dy))),f2=fl*(.9+.1*Math.sin(time*29+i*2.3));
+    seg(px,py,pz,px+dx*len,py+dy*len,pz+dz*len,1.5*sc,.45*sc,PARC,.7*th*f2);seg(px,py,pz,px+dx*len*.6,py+dy*len*.6,pz+dz*len*.6,.7*sc,.14*sc,PARH,.9*th*f2);if(!lowQ)seg(px,py,pz,px+dx*len*.3,py+dy*len*.3,pz+dz*len*.3,.3*sc,.06*sc,FIRW,.7*th*f2);
+    sprite(px,py,pz,2*sc,PARC,.55*th*f2);if(near>.02)disc(px+dx*(py-gy),gy+.1,pz+dz*(py-gy),(2.6+h*.25)*sc,PARC,.6*near*th);}}
+  // ---- dust: the flare and the hover blow a ring out over the ground; the touchdown throws one ----
+  if(!dead&&o.dust>.03&&h<20)thrustDust(o.x,gy,o.z,W*.5,o.dust*clamp(1.15-h/20,0,1),sd,o.gnd);
+  if(!dead&&hv&&o.downK>=0&&o.downK<1.5*rate){const k=o.downK/rate/1.5,e=eo(k),f=1-k;ring(o.x,gy+.12,o.z,W*.5+e*W*.95,.5+1.1*f,DUSTC,.75*f,lowQ?14:22,0,0,0,TAU,.4*f);
+   if(!lowQ)for(let i=0;i<6;i++){const a=i/6*TAU+hsh(sd+i)*1;dust(o.x+Math.cos(a)*(W*.5+e*W*.8),gy,o.z+Math.sin(a)*(W*.5+e*W*.8),2.2+3*e,f,e*1.4);}}
+  // ---- the hauler's ramp: the hold's red light down the ramp and onto the ground at its foot ----
+  if(hv&&!dead&&o.ramp>.05){const k=o.ramp,hw=o.rampW*.5,z0=o.foot-1.2,z1=o.foot+8,a=shipAt(o,-hw,0,z0,S4),ax=a[0],az=a[2],b=shipAt(o,-hw*1.9,0,z1,S4),bx=b[0],bz=b[2],c=shipAt(o,hw*1.9,0,z1,S4),cx=c[0],cz=c[2],d=shipAt(o,hw,0,z0,S4),y=gy+.12;
+   quad(ax,y,az,bx,y,bz,cx,y,cz,d[0],y,d[2],0,-1,1,-1,1,1,0,1,PARC[0],PARC[1],PARC[2],.62*k,0);
+   const m=shipAt(o,0,o.deckY+1.5,o.hinge[2]-1.5);sprite(m[0],m[1],m[2],o.rampW*.62,PARC,.42*k*fl);const ft=shipAt(o,0,0,o.foot+.6);disc(ft[0],y,ft[2],hw*1.5,PARC,.4*k);}
+  // ---- the shuttle's bay: a cone of red light onto the drop circle ----
+  if(!hv&&!dead&&o.bay>.05&&o.bayAt){const k=o.bay,p=shipAt(o,o.bayAt[0],o.bayAt[1]+.6,o.bayAt[2]),px=p[0],py=p[1],pz=p[2],r=o.bayW*1.5;
+   seg(px,py,pz,px,gy+.2,pz,o.bayW*.5,r*1.05,PARC,.3*k*fl);seg(px,py,pz,px,gy+.2,pz,o.bayW*.3,r*.5,PARC,.26*k);sprite(px,py-.3,pz,o.bayW*.9,PARH,.55*k*fl);
+   disc(px,gy+.1,pz,r*1.25,PARC,.6*k);ring(px,gy+.13,pz,r,.22,PARH,.9*k,lowQ?14:22);if(!lowQ)disc(px,gy+.11,pz,r*.45,PARH,.35*k);}
+  // ---- the hit: a burst at the hit point, with sparks ----
+  if(o.hitK>=0){const t=o.hitK/rate,p=shipAt(o,W*.18,(o.H||6)*.45,L*.08),px=p[0],py=p[1],pz=p[2],R=W*.75;
+   if(t<.12){const k=t/.12,f=1-k;sprite(px,py,pz,R*(.6+.4*k),FIRW,.95*f+.05);sprite(px,py,pz,R*(.85+.4*k),FIRO,.7*f);sprite(px,py,pz,R*(1.1+.5*k),PARC,.4*f);star(px,py,pz,R*(1.1+k),2,sd,FIRW,f,.12);}
+   if(t<.5){const k=t/.5,f=1-k,n=lowQ?8:12;for(let i=0;i<n;i++){const a=hsh(sd+i*13)*TAU,up=hsh(sd+i*29)*1.6-.5,cs=Math.cos(a),sn=Math.sin(a),r0=R*(.2+1.5*k),r1=R*(.55+2*k),dr=-9*t*t;
+     seg(px+cs*r0,py+up*r0+dr,pz+sn*r0,px+cs*r1,py+up*r1+dr,pz+sn*r1,.2,.05,i%3?PARH:FIRW,f);}}}
+  // ---- the fall: fire on the hull, a ribbon of fire and black smoke behind it ----
+  if(o.fall||o.wreck&&o.impK>=0&&o.impK<1.2*rate){const tr=o.trail,n=tr?tr.length/3:0,nf=lowQ?2:5;
+   for(let i=n-1;i>=0;i--){const u=(i+1)/Math.max(n,1),x=tr[i*3],y=Math.max(gy+.5,tr[i*3+1]),z=tr[i*3+2],j=hsh(sd+i*5)-.5;
+    if(i>=(lowQ?2:3))soot(x+j*W*.1,y+W*.08+u*W*.3,z-j*W*.1,W*(.2+.34*u),.85*(1-u*.55));
+    if(i<nf)sprite(x+j*W*.06,y+W*.1,z,W*(.2+.16*u),i<2?FIRO:FIRD,(i<2?.9:.7)*(1-u*.5)*fl);}
+   if(o.fall){const c=shipAt(o,0,(o.H||6)*.4,0);hullFlame(c[0],c[1]-W*.12,c[2],W*.42,1);}}
+  // ---- the pod it lost ----
+  if(o.pod){const p=o.pod,r=hv?2.2:1.7;sprite(p.x,p.y+.4,p.z,r*1.5,FIRD,.6*fl);sprite(p.x,p.y+.6,p.z,r*.8,FIRO,.8*fl);if(p.air)soot(p.x,p.y+r*1.6,p.z,r*1.3,.6);else hullSmoke(p.x,p.y,p.z,r*1.5,.8,sd+90);}
+  // ---- the impact and the wreck ----
+  if(o.wreck){const t=o.impK>=0?o.impK/rate:99,x=o.x,z=o.z,ix=o.ix===undefined?x:o.ix,iz=o.iz===undefined?z:o.iz,sm=Math.min(1,t/.4),life=clamp((24-t)/7,0,1);
+   // the scorch it lies in: about 1.5 x the hull's length across, drawn out along the skid from where it struck
+   disc(x,gy+.05,z,L*.75,BLK,.02,.62*sm);disc((x+ix)/2,gy+.045,(z+iz)/2,L*.5,BLK,.02,.5*sm);disc(ix,gy+.04,iz,L*.36,BLK,.02,.45*sm);
+   if(t<.7){const e=eo(t/.7),f=1-t/.7;shock(ix,gy+.1,iz,L*(.3+1.5*e),1+2*f,FIRW,f,lowQ?18:30);disc(ix,gy+.09,iz,L*(.5+.8*e),FIRO,.6*f);}
+   if(t<1.9){const e=eo(t/1.9),f=1-t/1.9,n=lowQ?5:8;for(let i=0;i<n;i++){const a=i/n*TAU+hsh(sd+i)*.8,r=L*(.25+.75*e);dust(ix+Math.cos(a)*r,gy,iz+Math.sin(a)*r,3+5.5*e,f,e*2.5);}}
+   if(t<2){const e=eo(t/.45),f=1-t/2,y=gy+L*.1+t*L*.14;sprite(x,y,z,L*.44*(.45+.55*e),FIRD,.85*f);sprite(x,y+L*.02,z,L*.32*(.4+.6*e),FIRO,.95*f*fl);if(t<1.1)sprite(x,y+L*.03,z,L*.17*(.4+.6*e),FIRW,1-t/1.1);disc(x,gy+.1,z,L*.9,PARC,.45*f);}
+   // about 20 s of black smoke standing over it, the fire dying down to embers
+   if(life>0){const n=lowQ?4:7,H=14+L*.35,up=Math.min(1,t/1.5);for(let i=0;i<n;i++){const f=fr(time*.17+i/n+hsh(sd+i*3)*.13);soot(x+f*f*L*.22+(hsh(sd+i)-.5)*2,gy+2+f*H*up,z+(hsh(sd+i*11)-.5)*2,(L*.1+L*.2*f)*(.6+.4*up),.7*life*(1-f*.75)*Math.min(1,f*7));}}
+   const fk=(o.fire||.4)*(.35+.65*life);hullFlame(x,gy+L*.02,z,L*.2,fk);if(!lowQ)hullFlame(x+L*.16,gy,z-L*.1,L*.11,fk*.8);}}
  function fxKill(e){const k=e.t/e.d,f=1-k,c=col(e.P.a),w=col('#ffffff'),R=e.a;disc(e.x,e.y-R*.45,e.z,R*(1.4+1.2*k),c,.5*f);sprite(e.x,e.y,e.z,R*(.5+1.3*k),c,.9*f*f);sprite(e.x,e.y,e.z,R*.5*(1-.6*k),w,.85*f*f);ring(e.x,e.y-R*.4,e.z,R*(.5+1.9*k),.12*R*f+.03,c,f,16);star(e.x,e.y,e.z,R*(.9+k),2,e.ang,w,f*.8,.05);}
  function fxGlowBurst(e){const k=e.t/e.d,f=1-k,c=col(e.P.a),w=col('#ffffff');disc(e.x,e.y-.3,e.z,e.a*(1+k),c,.6*f);sprite(e.x,e.y,e.z,e.a*(.4+.7*k),c,.9*f*f);ring(e.x,e.y-.3,e.z,e.a*(.3+1.6*k),.1,w,f,30);if(e.b)star(e.x,e.y,e.z,e.a*(.8+k),4,e.ang,w,f,.06);}
  // damage stages on a box-shaped object (called every frame it is damaged; frac = health left 0..1).
@@ -894,7 +978,7 @@ function create(T,host){
  function dispose(){host.scene.remove(qMesh);host.scene.remove(dMesh);qg.dispose();dg.dispose();}
  const stats=()=>({quads:qn,debrisVerts:dn,particles:pn,chunks:cn,effects:E.filter(e=>e.on).length,marks:S.filter(s=>s.on).length,caps:{quads:QMAX,verts:VMAX,particles:pcap(),chunks:dcap()}});
  const SUP_API=CQO?{superCharge:superChargeO,superLock:superLockO,superBeam:superBeamO,superNova:superNovaO,superShell:superShellO,superBlast:superBlastO,superImpact:superImpactO}:{superCharge,superLock,superBeam,superNova,superShell,superBlast,superImpact};
- return {begin,end,clear,dispose,stats,shift,...SUP_API,blast,shatter,killBurst,thrustDust,hullSmoke,hullFlame,wear,
+ return {begin,end,clear,dispose,stats,shift,...SUP_API,blast,shatter,killBurst,thrustDust,hullSmoke,hullFlame,ship,shipRider,wear,
   quad,seg,segc,cap,flow,disc,sprite,puff,churn,shock,ring,bolt:CQO?boltO:bolt,star,crack,part,sparks,smoke,chunk,mark,glow:qMesh,debris:dMesh};
 }
 root.FX3D={create,PAL,KIND,MATS};
