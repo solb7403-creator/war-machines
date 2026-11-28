@@ -47,6 +47,7 @@ SHOTS=[
  ('note05-base-wall',BASE,0,30,.28,24,'fort'),
  ('note05-base-tower','[ConquestCombat.baseDefinition.x+15,ConquestCombat.baseDefinition.z-13]',300,14,.25,16,'fort'),
  ('note05-base-tower-west','[ConquestCombat.baseDefinition.x-15,ConquestCombat.baseDefinition.z-13]',240,15,.5,19,'fort'),   # the other corner tower from higher up (a colony pole stands in the first one's line)
+ ('note05-base-tower-low','[ConquestCombat.baseDefinition.x-15,ConquestCombat.baseDefinition.z-13]',240,15,.2,25,'fort'),   # from low behind the tank: the whole tower against the sky
  ('note05-base-tower-high','[ConquestCombat.baseDefinition.x+15,ConquestCombat.baseDefinition.z-13]',270,16,.62,20,'fort'),
  ('note06-bank-steepest',STEEP,90,16,.3,22,''),
  ('note06-bank-terminal','[F.terminal.x,F.terminal.z]',90,9,.8,24,''),
