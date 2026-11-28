@@ -121,7 +121,7 @@ root.ConquestSlots={version:1,items:{
  'par-brute':S('parasite','Wrecker (wall breaker)',[5.4,4.6,8],'none (moving; the sim owns the hitbox)'),
  'par-drone':S('parasite','Stolen drone',[2.8,1.2,3],'none (flying)'),
  // ---- Parasite dropships (o.part: hull | ramp; o.wreck: the shot-down hulk; o.seed patches each raid's ships differently) ----
- 'par-shuttle':S('parasite','Scavenger shuttle (light dropship)',[10.2,4.6,11.8],'none (flying)'),
+ 'par-shuttle':S('parasite','Scavenger shuttle (light dropship)',[14.3,6.5,16.5],'none (flying)'),   // 5E-2d2 critic round 2: 1.4 x its first size (it was about 65 px on a phone and got lost among the boulders)
  'par-hauler':S('parasite','Heavy hauler (dropship with a ramp; the box holds it with the ramp raised)',[16.2,10.3,26],'none (flying)'),
  // ---- the Lunar Defense Force post (scenery until Session 7; o.seed varies each post) ----
  'ldf-post':S('military','LDF post',[8,12,8],'none (scenery until Session 7)'),   // 5E-2d2 critic round 2: 12 m tall (it was 7): every post carries the tall signature mast with the searchlight lantern; the footprint is unchanged
