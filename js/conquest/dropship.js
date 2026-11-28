@@ -20,8 +20,8 @@ function hash(n){let h=Math.imul(n|0,374761393)^0x5bd1e995;h=Math.imul(h^(h>>>13
 const hash3=(a,b,c)=>hash(Math.imul((a|0)+1,73856093)^Math.imul((b|0)+7,19349663)^Math.imul((c|0)+13,83492791));
 const wrap=a=>{a=(a+Math.PI)%TAU;if(a<0)a+=TAU;return a-Math.PI;},turn=(a,b,t)=>a+wrap(b-a)*t;
 // The ships' own measures. kit/warmodels.js exports the real ones (ConquestWarModels); these stand in until it has loaded.
-const DIMS={hauler:{size:[16,9,26],hinge:[0,1.2,11],rampLen:7,rampW:9,closedAngle:-1.25,openAngle:.17,deckY:1.2,noz:[[6.4,1.1,6.4],[-6.4,1.1,6.4],[6.4,1.1,-7.3],[-6.4,1.1,-7.3]],pod:[9.4,1.5,7.6]},
- shuttle:{size:[14,6.4,16.4],hoverY:7.5,bay:[0,.7,-.5],bayW:3,bayL:7,noz:[[5.5,1.8,-1],[-5.5,1.8,-1]],door:{hinge:[1.5,1.8,-.5],open:1.9},pod:[-7.6,1.4,4]}};
+const DIMS={hauler:{size:[16,9,26],hinge:[0,1.2,11],rampLen:7,rampW:9,closedAngle:-1.25,openAngle:.17,deckY:1.2,noz:[[6.4,1.1,6.4],[-6.4,1.1,6.4],[6.4,1.1,-7.3],[-6.4,1.1,-7.3]],pod:[9.4,1.5,7.6],torn:[6.1,3.2,6.4]},
+ shuttle:{size:[14,6.4,16.4],hoverY:7.5,bay:[0,.7,-.5],bayW:3,bayL:7,noz:[[5.5,1.8,-1],[-5.5,1.8,-1]],door:{hinge:[1.5,1.8,-.5],open:1.9},pod:[-7.6,1.4,4],torn:[-4.9,4.2,-1.05]}};   // torn: where the engine pod a shot-down ship loses was mounted (the fire and the smoke ribbon leave the hull there)
 // the model's own measures win: ConquestWarModels[kind], and what its slot registered beside its builder (kit/warmodels.js `ship`)
 function dims(kind){const W=root.ConquestWarModels,d=W&&W[kind],m=root.ConquestWorldKit?.MODELS?.['par-'+kind]?.o?.ship;return Object.assign({},DIMS[kind],d||{},m||{});}
 // Seconds from the wave's moment (0 = the moment its units appear). The clock is the caller's (the drill plays 1.6 x real time).
@@ -58,7 +58,7 @@ function flight(spec){
   if(t<tFlare){const u=easeOut((t-tIn)/(tFlare-tIn));o.x=bez(u,0);o.y=bez(u,1);o.z=bez(u,2);const dx=dbez(u,0),dz=dbez(u,2),u2=Math.min(1,u+.04),ddx=dbez(u2,0),ddz=dbez(u2,2);
    o.yaw=Math.atan2(dx,dz);o.roll=Math.max(-.5,Math.min(.5,wrap(Math.atan2(ddx,ddz)-o.yaw)*-9))*(1-u*u);o.pitch=.1*(1-u);o.thrust=.55+.25*u;o.phase='approach';}
   else if(t<tDown){const u=(t-tFlare)/(tDown-tFlare),e=smooth(u);o.x=lerp(P3[0],pad.x,e);o.z=lerp(P3[2],pad.z,e);o.y=lerp(P3[1],gy+rest,easeOut(u));
-   o.pitch=-.24*Math.sin(Math.PI*Math.min(1,u*1.25));o.thrust=1+.3*Math.sin(Math.PI*u);o.dust=kind==='shuttle'?.7*u:u*u;o.phase='flare';}
+   o.pitch=-.24*Math.sin(Math.PI*Math.min(1,u*1.25));o.thrust=1+.3*Math.sin(Math.PI*u);o.dust=kind==='shuttle'?.7*u:easeOut(u);o.phase='flare';}   // 5E-2d2 critic round 2: the hauler's downwash raises dust from the start of its flare (u*u: none until it was nearly down)
   else if(t<tLift){const k=t-tDown;o.down=1;
    if(kind==='hauler'){o.y=gy+.22*Math.exp(-k*3.2)*Math.cos(k*9);o.thrust=.18+.5*Math.exp(-k*2.5);o.dust=Math.exp(-k*1.4);   // the suspension settles
     o.ramp=t<at+T.rampUp?smooth((t-(at+T.rampOpen))/(T.rampDown-T.rampOpen)):1-smooth((t-(at+T.rampUp))/(T.rampShut-T.rampUp));o.phase=t<at+T.roll?'landed':t<at?'unload':'landed';}
@@ -72,7 +72,7 @@ function flight(spec){
   if(hf){a.vis=true;for(const k of ['x','y','z','yaw','pitch','roll'])if(Number.isFinite(hf[k]))a[k]=hf[k];if(Number.isFinite(hf.vx)&&Number.isFinite(hf.vz)){vx=hf.vx*.75;vz=hf.vz*.75;}if(Number.isFinite(hf.vy))vy0=Math.min(2,hf.vy);}
   // the fall ends on the ground under it (a few steps settle the height as it travels)
   let tf=1;for(let i=0;i<6;i++){const gx=a.x+vx*tf,gz=a.z+vz*tf,dy=a.y-(gnd(gx,gz)+1.1);tf=(vy0+Math.sqrt(vy0*vy0+2*g*Math.max(.2,dy)))/g;}
-  const ix=a.x+vx*tf,iz=a.z+vz*tf,sp=Math.hypot(vx,vz),skid=Math.min(26,sp*.55),ux=sp?vx/sp:0,uz=sp?vz/sp:0,spin=(h(7)<.5?-1:1)*(1.7+h(8));
+  const ix=a.x+vx*tf,iz=a.z+vz*tf,sp=Math.hypot(vx,vz),skid=Math.min(26,sp*.55),ux=sp?vx/sp:0,uz=sp?vz/sp:0,spin=(h(7)<.5?-1:1)*(.5+.5*h(8));   // 5E-2d2 critic round 2: a slow roll (it was 1.7 to 2.7 rad/s: within a second the hull showed its unlit belly, "a black box falling")
   // 5E-2d2 critic round 2 (a real crash): the hit tears one engine pod off; it tumbles down on its own, thrown to one side,
   // and lies burning where it lands (the views draw it: stage() below, citadelview.js)
   const ps=h(11)<.5?-1:1,lx=-uz*ps||ps,lz=ux*ps,pv=[vx*.8+lx*9,vy0+6,vz*.8+lz*9],p0=[a.x+lx*D.size[0]*.4,a.y+2,a.z+lz*D.size[0]*.4];
@@ -91,10 +91,10 @@ function flight(spec){
  * F = its flight, P = the pose drawn (a view may have moved it: the Citadel carries the flight's fall to the fight's ship),
  * t = the flight's clock, o: gy (ground under the hull), gnd(x,z) (the ground's height in the caller's frame: the dust rolls over
  * the terrain), rate (clock seconds per real second: the drill plays 1.6), low. */
-function fxOf(F,P,t,o={}){const D=F.dims,low=!!o.low,n=low?6:12,q={kind:P.kind,x:P.x,y:P.y,z:P.z,yaw:P.yaw,pitch:P.pitch,roll:P.roll,gy:o.gy??F.pad.y,W:D.size[0],L:D.size[2],H:D.size[1],thrust:P.thrust,dust:P.dust,ramp:P.ramp||0,bay:P.bay||0,
-  noz:D.noz,low,seed:(F.seed|0)*31+(F.lane|0)+1,rate:o.rate||1,downK:P.wreck||P.phase==='falling'?-1:P.downK,hitK:P.hitK,impK:P.impK,fall:P.phase==='falling',wreck:!!P.wreck,fire:P.fire,pod:P.pod,ix:P.ix,iz:P.iz,trail:null,gnd:o.gnd||null,
+function fxOf(F,P,t,o={}){const D=F.dims,low=!!o.low,n=low?7:14,q={kind:P.kind,x:P.x,y:P.y,z:P.z,yaw:P.yaw,pitch:P.pitch,roll:P.roll,gy:o.gy??F.pad.y,W:D.size[0],L:D.size[2],H:D.size[1],thrust:P.thrust,dust:P.dust,ramp:P.ramp||0,bay:P.bay||0,
+  noz:D.noz,low,seed:(F.seed|0)*31+(F.lane|0)+1,rate:o.rate||1,downK:P.wreck||P.phase==='falling'?-1:P.downK,hitK:P.hitK,impK:P.impK,fall:P.phase==='falling',wreck:!!P.wreck,fire:P.fire,pod:P.pod,ix:P.ix,iz:P.iz,trail:null,gnd:o.gnd||null,torn:D.torn||null,
   foot:P.kind==='hauler'?D.hinge[2]+D.rampLen*Math.cos(D.openAngle):0,rampW:D.rampW||0,deckY:D.deckY||0,hinge:D.hinge,bayAt:D.bay,bayW:D.bayW,bayL:D.bayL};
- if(P.hitK>=0&&P.impK<1.2&&F.hitAt!==null){const tr=[],dx=P.x-F.pose(t).x,dy=P.y-F.pose(t).y,dz=P.z-F.pose(t).z,step=.075;for(let i=1;i<=n;i++){const u=t-i*step*(low?2:1);if(u<F.hitAt)break;const p=F.pose(u);tr.push(p.x+dx,p.y+dy,p.z+dz);}q.trail=tr;q.step=step*(low?2:1);}
+ if(P.hitK>=0&&P.impK<1.2&&F.hitAt!==null){const tr=[],dx=P.x-F.pose(t).x,dy=P.y-F.pose(t).y,dz=P.z-F.pose(t).z,step=.11;for(let i=1;i<=n;i++){const u=t-i*step*(low?2:1);if(u<F.hitAt)break;const p=F.pose(u);tr.push(p.x+dx,p.y+dy,p.z+dz);}q.trail=tr;q.step=step*(low?2:1);}
  return q;}
 
 /* The drill's ships. r = a recorded drill (ConquestPlot.drill: frames of [id, kind, x, z]); the first wave enters as it always

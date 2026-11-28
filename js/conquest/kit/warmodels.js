@@ -68,8 +68,9 @@ function parPal(b,wreck,fall){const K=b.k,P=Object.assign({},K.pal.par,{blue:K.m
  // red: under the shader's 2.3x glow gain it burned out to orange).
  {const c=K.col(WK.PAR.red),g=(k,a)=>({c:[c[0]*k,c[1]*k,c[2]*k],a,j:0});Object.assign(P,{hullR:[0x8a2e1e,0x74241a,0x9a3a22].map(h=>K.mat(h,'paint',.55,.1)),cap:K.mat(0xa02c1c,'paint',.4),keel:K.mat(0x8c3020,'paint',.7),
    hold:g(.5,.3),holdHi:g(.62,.6),holdLo:g(.4,.1),spill:g(.52,.5),spill0:g(.3,.06)});}
- // a ship shot down keeps its paint in the fall, darkened about 40% (it was drawn lit, belly up: a black box); its glows gutter
- if(fall&&!wreck){const dim=m=>m.a>0?{c:[m.c[0]*.6,m.c[1]*.6,m.c[2]*.6],a:m.a,j:0}:{c:[m.c[0]*.6,m.c[1]*.6,m.c[2]*.6],a:m.a,j:m.j};for(const k in P)P[k]=Array.isArray(P[k])?P[k].map(dim):dim(P[k]);}
+ // a ship shot down keeps its paint in the fall, darkened about 20% (it was drawn lit, belly up: a black box; at 40% it still
+ // read as one from the drill's camera); its glows gutter
+ if(fall&&!wreck){const dim=m=>m.a>0?{c:[m.c[0]*.6,m.c[1]*.6,m.c[2]*.6],a:m.a,j:0}:{c:[m.c[0]*.8,m.c[1]*.8,m.c[2]*.8],a:m.a,j:m.j};for(const k in P)P[k]=Array.isArray(P[k])?P[k].map(dim):dim(P[k]);}
  if(wreck){const soot=m=>m.a>0?{c:[.006,.005,.005],a:K.surfA(K.SURF.metal,.9),j:0}:{c:[m.c[0]*.3+.007,m.c[1]*.3+.006,m.c[2]*.3+.005],a:m.a,j:m.j};for(const k in P)P[k]=Array.isArray(P[k])?P[k].map(soot):soot(P[k]);P.glassDead={c:[.012,.011,.011],a:K.surfA(K.SURF.metal,.9),j:0};}
  P.fire=K.glow(0xff5a1c,1.9);P.ember=K.glow(0xff3410,1);P.wreck=!!wreck;return P;}
 // what one raid stole: the seed picks the paint of the plundered plates, the stripe, the trophies and the loot
@@ -134,7 +135,7 @@ function haulRamp(q,P,LV,sd){const hi=q.hi,L=HAUL.rampLen,hw=HAUL.rampW/2,wreck=
 const HAUL_PL=[[-9.85,2.2,2.3,2.7],[-9.9,5,2.2,1],[-7.3,4.75,2.3,1.3],[-4.5,3.9,1.9,2.1],[-1.95,3.55,2.1,1.75],[.4,3.6,2.2,1.7],[2.75,3.5,2,1.8],[5.35,4.8,1.6,1.5],[7.2,4.7,1.8,1.6],[9.25,2.2,1.45,2.3],[9.3,4.7,1.4,1.55]];
 // 5E-2d2 critic round 2. o.part: hull | ramp, and for a ship shot down: `hit` (the few plates that take the 0.12 s white hit
 // flash: the whole hull flat white read as a missing texture) and `pod` (the engine it loses, tumbling on its own);
-// o.fall = the burning hull on its way down (its paint darkened 40%, one pod gone, fires on board); o.wreck = the hulk.
+// o.fall = the burning hull on its way down (its paint darkened 20%, one pod gone, fires on board); o.wreck = the hulk.
 function hauler(b,o){const K=b.k,{tint}=K,hi=b.hi,wreck=!!o.wreck,fall=!!o.fall&&!wreck,sd=(o.seed|0)||1,part=wreck||fall?null:o.part,P=parPal(b,wreck||part==='pod',fall),LV=livery(P,sd,tint),H=HAUL,dY=H.deckY,zH=H.zH,ZB=-1.2,L=LV.L;
  if(part==='ramp'){haulRamp(b,P,LV,sd);return;}
  // one silhouette-level patch per look (critic round 2: "differences are paint only"): 0 a signal mast on the bow, 1 a flank

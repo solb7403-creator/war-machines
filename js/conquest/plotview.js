@@ -526,7 +526,7 @@ function placeCam(dt){const R=X.R,T=R.T,c=X.cam,p=plotOf(),pos=R._cpos||(R._cpos
  if(X.tour&&X.drive){const t=(X.tour.t+=dt),C0=TK.ccCenter(p),rad=(P.townH(p.cc)+4)*P.GRID.cell*.75,a=-Math.PI/2+t/X.tour.dur*Math.PI*1.6;pos.set(C0.x+Math.cos(a)*rad,18+rad*.14+6*Math.sin(t*.5),C0.z+Math.sin(a)*rad);look.set(C0.x,6,C0.z);
   if(t>=X.tour.dur){X.tour=null;X.camFrom={p:pos.clone(),t:look.clone()};X.camT=0;if(X.coachStep&&X.ctx)coachUi(X.coachStep);}}   // Session 7T-P: the coach pill shows as the first-visit tour ends (it waited for the next render)
  else if(X.view==='drive'&&X.drive){const D=X.drive,y=P.heightAt(p.site,D.x,D.z),cy=X.chase.yaw,d=chaseDist(D,cy,dt);const hf=.36+.16*Math.max(0,Math.min(1,(p.cc-4)/5))+(X.chase.lift||0);pos.set(D.x+Math.sin(cy)*d,y+d*hf+3.5,D.z+Math.cos(cy)*d);{const L=(P.GRID.n/2-.5)*P.GRID.cell,out=Math.abs(pos.x)>L+2||Math.abs(pos.z)>L+2;pos.y=Math.max(pos.y,P.heightAt(p.site,Math.max(-L,Math.min(L,pos.x)),Math.max(-L,Math.min(L,pos.z)))+(out?(p.site==='canyon'?9.5:3.5):0)+2.5);}/* the rendered ground rises past the grid edge */look.set(D.x-Math.sin(cy)*16,y+4,D.z-Math.cos(cy)*16);}
- else{const tilt=X.place||X.mode==='walls'?1.38:Math.min(c.tilt,1.2),fo=X.drill?drillFocus(X.drill):null,cx=fo?c.x+(fo.x-c.x)*fo.k*FOCUS.near:c.x,cz=fo?c.z+(fo.z-c.z)*fo.k*FOCUS.near:c.z,dist=fo?Math.max(45,c.dist*(1-fo.k*FOCUS.zoom)):c.dist;   /* fo: 5E-2d2 critic round 2, the drill camera's assist (drillFocus): toward the first hauler's lane and in by a third while it unloads */pos.set(cx+Math.sin(c.yaw)*Math.cos(tilt)*dist,Math.sin(tilt)*dist,cz+Math.cos(c.yaw)*Math.cos(tilt)*dist);look.set(cx,0,cz);}
+ else{const tilt=X.place||X.mode==='walls'?1.38:Math.min(c.tilt,1.2),fo=X.drill?drillFocus(X.drill):null,cx=fo?c.x+(fo.x-c.x)*fo.k*FOCUS.near:c.x,cz=fo?c.z+(fo.z-c.z)*fo.k*FOCUS.near:c.z,dist=fo?focusDist(c.dist,fo.k):c.dist;   /* fo: 5E-2d2 critic round 2, the drill camera's assist (drillFocus): toward the first hauler's lane and in by a third while it unloads */pos.set(cx+Math.sin(c.yaw)*Math.cos(tilt)*dist,Math.sin(tilt)*dist,cz+Math.cos(c.yaw)*Math.cos(tilt)*dist);look.set(cx,0,cz);}
  // ease from the last pose after a view change (0.6 s; instant with reduced motion)
  if(X.camFrom&&X.camT<1){X.camT=reduced()?1:Math.min(1,X.camT+dt/.6);const e=X.camT<.5?2*X.camT*X.camT:1-Math.pow(-2*X.camT+2,2)/2;pos.lerpVectors(X.camFrom.p,pos,e);look.lerpVectors(X.camFrom.t,look,e);if(X.camT>=1)X.camFrom=null;}
  R.cam.position.copy(pos);R.cam.lookAt(look);X.camLook=(X.camLook||new T.Vector3()).copy(look);}
@@ -599,24 +599,28 @@ const RIDER={r:1.5,s:2.4,b:2.4,w:1,d:1.3};
 function drillShipsFx(D,F,dt){const DS=root.ConquestDropship,pl=D.ships,rate=X.drillRate||1.6,low=!!X.R?.S.low,p=plotOf();if(!F.ship||!DS.fxOf)return;
  for(const e of D.shipEv.splice(0)){const big=e.kind==='hauler'?1:.6;if(e.k==='hit')F.killBurst(e.x,e.y+3,e.z,5*big);else if(e.k==='crash'){F.blast(e.x,e.y+.5,e.z,7*big,1);F.shatter('parasite',e.x,e.y,e.z,5*big,5*big,0,0);}}   // pooled extras: the flying plates, the shake
  for(const it of D.shipNow||[]){const q=it.pose;F.ship(DS.fxOf(it.ship.flight,q,D.t,{gy:pl.ground(q.x,q.z),gnd:pl.ground,rate,low}));}
- for(const o of D.riders||[])F.shipRider(o.x,o.y,o.z,o.yaw,RIDER[o.k]||1.5,o.move,o.land>=0?o.land/rate:-1,o.air,1);
+ for(const o of D.riders||[])F.shipRider(o.x,o.y,o.z,o.yaw,RIDER[o.k]||1.5,o.move,o.land>=0?o.land/rate:-1,o.air,1,o.ramp||o.tau<=0&&!o.air&&o.land<0?2:0);   // waiting in the hold, on the ramp or in the bay: its headlights only
  const w=pl.waves.find(at=>D.t>=at&&D.t<at+1.6);if(w!==undefined&&p){const k=1-(D.t-w)/1.6;for(const [id,kind,x,z] of D.now||[]){const e=pl.byUnit.get(id);if(!e||e.ship.at!==w||e.ship.flight.hitAt!==null)continue;F.shipRider(x,P.heightAt(p.site,x,z)+(kind==='d'?7:0),z,Math.atan2(-x,-z),RIDER[kind]||1.5,true,-1,kind==='d',k);}}}
 // The drill camera's assist (5E-2d2 critic round 2; the owner: "you see the Parasites getting off the ship"; from the drill's
-// default camera they were 20 px). When the FIRST hauler of a drill comes down (on the lane nearest the camera when several
-// land at once) and the pilot has not touched anything for 3 s, the build camera eases toward that landing lane and in by a
-// third for the unload, then eases back. It never writes X.cam: it is an offset on top of the pilot's camera (placeCam), a
+// default camera they were 20 px). When the FIRST hauler of a drill comes down and the pilot has not touched anything for
+// 3 s, the build camera eases toward that landing lane and in for the unload, then eases back. When several haulers land at
+// once it is the one on the far side of the town from the camera: its bow ramp faces the camera, so the wave rolls down it
+// toward the pilot, headlights first (on the near lane he saw the ship's stern and the units' backs). In: by a third, and on
+// to 95 m when a third is still farther than that (the drill's own camera stands 164 to 254 m out to show the whole town;
+// a third in from 254 m left a Hoard Fortress 18 px wide on a phone; 95 m is the build view's own distance, 95 to 120 m:
+// about 35 px), never closer than 30% of where the pilot had it. It looks at the foot of the ramp (8 m out from the row). It never writes X.cam: it is an offset on top of the pilot's camera (placeCam), a
 // function of the replay clock alone, so it changes nothing the drill simulates and nothing the pilot can do. Any press,
 // drag, pinch, wheel or key ends it at once for the rest of the drill: camTouch leaves the camera exactly where the pilot
 // sees it (the offset is written into X.cam at that instant), so nothing jumps and nothing fights him. Never with reduced
 // motion. X.drillFocus=false switches it off (the capture tool frames its own pictures).
-const FOCUS={near:.8,zoom:1/3,lead:1.4,in:2,after:.5,out:2.4};
+const FOCUS={near:1,zoom:1/3,dist:95,lead:1.4,in:2,after:.5,out:2.4},focusDist=(d,k)=>Math.max(45,d+(Math.min(d*(1-FOCUS.zoom),Math.max(FOCUS.dist,d*.3))-d)*k);
 function drillFocus(D){const pl=D.ships;if(!pl||X.drillFocus===false||D.focusOff)return null;
- let f=D.focus;if(f===undefined){const c=X.cam,hs=pl.ships.filter(s=>s.kind==='hauler'&&s.flight.hitAt===null),t1=Math.min(...hs.map(s=>s.at)),near=s=>s.row.x*Math.sin(c.yaw)+s.row.z*Math.cos(c.yaw),s=hs.filter(s=>s.at===t1).sort((a,b)=>near(b)-near(a))[0],lim=(P.townH(plotOf()?.cc||1)+6)*P.GRID.cell,cl=v=>Math.max(-lim,Math.min(lim,v));
-  f=D.focus=s?{key:s.key,x:cl(s.row.x+s.out[0]*7),z:cl(s.row.z+s.out[1]*7),t0:s.at+s.flight.T.down-FOCUS.lead,t1:s.at+FOCUS.after}:null;}
+ let f=D.focus;if(f===undefined){const c=X.cam,hs=pl.ships.filter(s=>s.kind==='hauler'&&s.flight.hitAt===null),t1=Math.min(...hs.map(s=>s.at)),near=s=>s.row.x*Math.sin(c.yaw)+s.row.z*Math.cos(c.yaw),s=hs.filter(s=>s.at===t1).sort((a,b)=>near(a)-near(b))[0],lim=(P.townH(plotOf()?.cc||1)+6)*P.GRID.cell,cl=v=>Math.max(-lim,Math.min(lim,v));
+  f=D.focus=s?{key:s.key,x:cl(s.row.x+s.out[0]*8),z:cl(s.row.z+s.out[1]*8),t0:s.at+s.flight.T.down-FOCUS.lead,t1:s.at+FOCUS.after}:null;}
  if(!f||D.t<f.t0||D.t>f.t1+FOCUS.out)return null;
  if(!f.on){if(reduced()||performance.now()-(X.camAt||0)<3000||X.view==='drive'||X.mode!=='defend'||X.place||X.visit||X.tour){D.focusOff=true;return null;}f.on=true;}
  const sm=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);},k=sm((D.t-f.t0)/FOCUS.in)*(1-sm((D.t-f.t1)/FOCUS.out));return k>0?{x:f.x,z:f.z,k}:null;}
-function camTouch(){if(!X)return;const D=X.drill,f=D&&X.R&&X.view!=='drive'?drillFocus(D):null;if(f){const c=X.cam;c.x+=(f.x-c.x)*f.k*FOCUS.near;c.z+=(f.z-c.z)*f.k*FOCUS.near;c.dist=Math.max(45,c.dist*(1-f.k*FOCUS.zoom));}if(D)D.focusOff=true;X.camAt=performance.now();}
+function camTouch(){if(!X)return;const D=X.drill,f=D&&X.R&&X.view!=='drive'?drillFocus(D):null;if(f){const c=X.cam;c.x+=(f.x-c.x)*f.k*FOCUS.near;c.z+=(f.z-c.z)*f.k*FOCUS.near;c.dist=focusDist(c.dist,f.k);}if(D)D.focusOff=true;X.camAt=performance.now();}
 function drillStep(dt){const D=X.drill,R=X.R,p=plotOf();D.t+=dt*(X.drillRate??1.6);if(R&&D.ships===undefined)drillShips(D,R,p);   /* X.drillRate: the replay's speed (1.6; the capture tool holds a moment with 0) */const fr=D.r.frames;while(D.fi<fr.length-1&&fr[D.fi+1].t<=D.t)D.fi++;const a=fr[D.fi]||{f:[],s:[]},b=fr[Math.min(fr.length-1,D.fi+1)]||a,f=b.t>a.t?Math.max(0,Math.min(1,(D.t-a.t)/(b.t-a.t))):0;
  const bm=new Map(b.f.map(q=>[q[0],q]));D.now=a.f.map(q=>{const n=bm.get(q[0]);return n?[q[0],q[1],q[2]+(n[2]-q[2])*f,q[3]+(n[3]-q[3])*f]:q;});
  const ev=D.r.events;while(D.ei<ev.length&&ev[D.ei].t<=D.t){const e=ev[D.ei++];if(e.k==='shot')D.shots.push({...e,life:e.ty==='flame'?.35:.25});else if(e.k==='destroyed'){D.gone.add(e.id);const F=R&&townFx(R),b=F&&(R.dbox?.m.get(e.id)||structBox(e.id,p,R));if(b){F.shatter(b.mat,b.x,b.y,b.z,b.size,b.hh*2,0,0);if(b.hot)F.blast(b.x,b.y,b.z,b.size,1);}hideStruct(e.id,p);}}D.shots=D.shots.filter(x=>(x.life-=dt)>0);
