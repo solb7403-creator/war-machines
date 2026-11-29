@@ -120,8 +120,7 @@ function mass(b,c,r,sd,o={}){const P=b.k.pal.par,na=o.na||(b.hi?18:10),nr=o.nr||
  const cc=[c[0]+lx*.25,c[1],c[2]+lz*.25];skin(b,G,M[1],{c:cc});
  if(B){const g=(gi,gj,k)=>at(gi/na*TAU,(t0+(t1-t0)*gj/nr)*Math.PI,k),rm=(r[0]+r[2])/2;
   // bolted plates (a bent plundered plate, one facet a cell), straps down the flanks (a metric width), hoops over both
-  for(const q of PL){const k=pr+eps*.8,km=q.kind==='haz'?null:typeof q.kind==='object'?q.kind:plateMat(b,q.kind,q.i0);for(let j=q.j0;j<q.j1;j++)for(let i=q.i0;i<q.i1;i++)b.quad(g(i,j,k),g(i+1,j,k),g(i+1,j+1,k),g(i,j+1,k),km?(j===q.j1-1&&q.kind==='mil'&&q.j1-q.j0>2?P.tankBand:km):((i-q.i0)%2?P.hazardD:P.hazard),cc);
-   if(b.hi&&B.bolts!==false)for(const [gi,gj] of [[q.i0+.14,q.j1-.16],[q.i1-.14,q.j0+.16]]){const a=g(gi,gj,k+.012);gem8(b,a[0],a[1],a[2],rm*.04,rm*.04,rm*.04,P.gold,gi,3);}}   // two gold bolt heads
+  for(const q of PL){const k=pr+eps*.8,km=q.kind==='haz'?null:typeof q.kind==='object'?q.kind:plateMat(b,q.kind,q.i0);for(let j=q.j0;j<q.j1;j++)for(let i=q.i0;i<q.i1;i++)b.quad(g(i,j,k),g(i+1,j,k),g(i+1,j+1,k),g(i,j+1,k),km?(j===q.j1-1&&q.kind==='mil'&&q.j1-q.j0>2?P.tankBand:km):((i-q.i0)%2?P.hazardD:P.hazard),cc);}
   for(const q of CO){const k=pr+eps*.6,hw=j=>Math.min(.46,q.hw/(TAU/na*rm*Math.max(.12,Math.sin((t0+(t1-t0)*j/nr)*Math.PI))));for(let j=q.ja;j<q.jb;j++){const a=hw(j),d=hw(j+1);b.quad(g(q.i-a,j,k),g(q.i+a,j,k),g(q.i+d,j+1,k),g(q.i-d,j+1,k),q.m,cc);}}
   for(const h of HO){const k=pr+eps,hh=.38;for(let i=0;i<na;i++)b.quad(g(i,h.j-hh,k),g(i+1,h.j-hh,k),g(i+1,h.j+hh,k),g(i,h.j+hh,k),typeof h.m==='function'?h.m(i):h.m,cc);}}
  return surf;}
@@ -251,7 +250,7 @@ WK.model('cover-wall',(b,o)=>{const {pal,tint}=b.k,P=pal.par,hi=b.hi,long=o.w>=o
    // paint on a steel wall): bulbs split by glowing fissures sit on the bulkhead behind the parapet and show over every plate that
    // stops short. Inside the box: under its top, within the bulkhead's width.
    {const nb=hi&&L>=14?2:1,rb=Math.min((T-2*REC)/2-.14,(lip-.1)/1.45,.95);for(let k=0;k<nb;k++){const x=(L/2-PW-1.4)*(nb===1?(hz(sd,180)-.5)*1.2:(k?1:-1)*(.3+.5*hz(sd,181+k))),z=(T-2*REC-2*rb*1.16)*(hz(sd,184+k)-.5)*.8;
-     bulb(b,x,top-.1,z,rb*(k?.86:1),sd+k*5+2,{sy:1.25,na:hi?8:5,nr:hi?4:3,lob:.14,pole:.6,band:hi?null:false,core:hi?3:1});}}
+     bulb(b,x,top-.1,z,rb*(k?.86:1),sd+k*5+2,{sy:1.25,na:hi?8:5,nr:hi?4:3,lob:.14,pole:.6,band:false,core:hi?3:1});   /* no band here: the swellings sit behind the parapet and the wall is at its budget */}}
    // trophies: a looted flag on a rail over one long face, a captured LDF shield hung askew on the other
    const sg=hz(sd,160)<.5?-1:1,fx=(L/2-PW-1.5)*sg*(.3+.5*hz(sd,161)),fz=T/2-.05,ldf=hz(sd,162)<.5,fm=ldf?P.flagLDF:P.flagSet[(hz(sd,163)*5)|0],fw=Math.min(2.2,L*.16),fy=HT-.04;
    flag(b,[fx-fw/2,fy,fz],[fx+fw/2,fy,fz],h*.46,fm,ldf?P.flagLDF2:P.strap);
@@ -388,7 +387,7 @@ WK.model('raid-spire',(b,o)=>{const {pal,tint}=b.k,P=pal.par,hi=b.hi,sd=o.seed|0
   // steel hoops, three straps and a bolted pale plate, and sits lower inside the rig; the rig grew round it (taller plundered plates on
   // two sides, a stolen pump set with its stack and hose in the open third, two hazard girders across that side, a second winch
   // drum); one small swelling instead of two big ones, a smaller root mound. The sac is clearly less than half of what is seen.
-  const ST=steelM(b),SC=[0,2.6,0],S=mass(b,SC,[1.2,1.42,1.14],sd+3,{na:hi?12:8,nr:hi?7:4,lob:.2,bind:{p:.88,eps:.07,hoops:[[.36,ST],[.7,P.rust]],cols:[[.08,.36,.7,P.hazard,.13],[.42,.1,.7,ST,.13],[.75,.36,.95,ST,.13]],plates:[[.1,.27,.36,.7,P.plateSet[3]]],bolts:false}});
+  const ST=steelM(b),SC=[0,2.6,0],S=mass(b,SC,[1.2,1.42,1.14],sd+3,{na:hi?12:8,nr:hi?7:4,lob:.2,bind:{p:.88,eps:.07,hoops:[[.36,ST],[.7,P.rust]],cols:[[.08,.36,.7,P.hazard,.13],[.42,.1,.7,ST,.13],[.75,.36,.95,ST,.13]],plates:[[.1,.27,.36,.7,P.plateSet[3]]]}});
   mass(b,[0,-.1,0],[1.2,.72,1.12],sd+5,{na:hi?10:8,nr:hi?3:2,t0:.5,lob:.22});
   const up=p=>{const x=p[0]-SC[0],y=(p[1]-SC[1])*.7,z=p[2]-SC[2],l=Math.hypot(x,y,z)||1;return [x/l,y/l,z/l];};
   {const ph=2.2,r=.4,p=S(ph,.8,.7);bulb(b,p[0],p[1]-r*.5,p[2],r,sd,{lx:Math.cos(ph)*r*.8,lz:Math.sin(ph)*r*.8,sy:1.4,core:hi?2:1});}
@@ -433,7 +432,7 @@ WK.model('hive-mast',(b,o)=>{const {pal,tint}=b.k,P=pal.par,hi=b.hi,sd=o.seed|0,
   {const RB=hi?[[1.34,Y1+.1],[1.86,17.95],[1.93,18.85],[1.6,19.75],[.2,20.28]]:[[1.34,Y1+.1],[1.93,18.6],[.2,20.28]],nr=hi?5:4;
    for(let k=0;k<nr;k++){const a=k*TAU/nr+.26,c=Math.cos(a),s=Math.sin(a);for(let j=1;j<RB.length;j++)b.tube([c*RB[j-1][0],RB[j-1][1],s*RB[j-1][0]],[c*RB[j][0],RB[j][1],s*RB[j][0]],.065,k%2?P.ironL:P.iron,{n:3});}
    if(hi){const pts=[];for(let i=0;i<10;i++){const a=i/10*TAU+.26;pts.push([Math.cos(a)*1.95,18.85,Math.sin(a)*1.95]);}sweep(b,pts,.06,3,P.gold,{closed:true,ref:[0,1,0]});b.tube([0,20.2,0],[0,20.38,0],.04,P.gold,{n:3});}}
-  const SC=[0,18.72,0],S=mass(b,SC,[1.42,1.28,1.42],sd+2,{na:hi?12:7,nr:hi?7:4,lob:.15,bind:{bolts:false,hoops:[[.38,steelM(b)]],plates:[[.05,.3,.5,.85,'rust'],[.55,.8,.5,.85,'haz']]}}),   /* 5E-2d2 critic round 3: a steel band and two bolted plates on the sac inside its cage */
+  const SC=[0,18.72,0],S=mass(b,SC,[1.42,1.28,1.42],sd+2,{na:hi?12:7,nr:hi?7:4,lob:.15,bind:{hoops:[[.38,steelM(b)]],plates:[[.05,.3,.5,.85,'rust'],[.55,.8,.5,.85,'haz']]}}),   /* 5E-2d2 critic round 3: a steel band and two bolted plates on the sac inside its cage */
    up=p=>{const x=p[0],y=p[1]-SC[1],z=p[2],l=Math.hypot(x,y,z)||1;return [x/l,y/l,z/l];};
   for(let k=0;k<(hi?3:2);k++){const ph=k*TAU/(hi?3:2)+.5,n=hi?3:2,pts=[];for(let j=0;j<=n;j++)pts.push(S(ph+.5*Math.sin(j*1.9+k),.9-.78*j/n,1.05));vein(b,pts,.1,.055,{seg:hi?2:1,open:true,up});}
   if(hi)for(let k=0;k<3;k++){const ph=k*TAU/3+1.6,pts=[];for(let j=0;j<=3;j++)pts.push(S(ph+.3*Math.sin(j*2+k),.62-.1*j+(j===3?-.02:0),1.06));vein(b,pts,.12,.03,{raw:true,m:P.redHot,swell:0});}
@@ -531,7 +530,7 @@ WK.model('hive',(b,o)=>{const {pal,tint,rect}=b.k,P=pal.par,hi=b.hi,sd=o.seed|0,
   for(let k=0;k<(hi?5:3);k++){const ph=k*TAU/(hi?5:3)+.7,n=hi?7:4,pts=[];for(let j=0;j<=n;j++)pts.push(SM(ph+.4*Math.sin(j*1.05+k),.992-.4*j/n,1));vein(b,pts,t=>(.03+.1*(1-t))*(hi?1:1.4),0,{raw:true,up:upM,rise:1.1,m:P.redHot});}
   for(let k=0;k<(hi?7:4);k++){const ph=k*TAU/(hi?7:4)+.25,n=hi?7:3,pts=[];for(let j=0;j<=n;j++)pts.push(SM(ph+.4*Math.sin(j*1.1+k*2),.62-.52*j/n,1));vein(b,pts,t=>(.055+.035*t)*(hi?1:1.5),0,{raw:true,open:true,up:upM,rise:1.2});}
   // the swelling that climbs the tower
-  const M2=[-3.5,6.7,-3.4],S2=mass(b,M2,[2.5,3.1,2.3],sd+2,{na:hi?14:8,nr:hi?8:4,t0:.25,lob:.18,lx:-.5,pole:.55,bind:{hoops:[[.62,ST]],cols:[[.1,.2,.62,P.rust,.26],[.45,.2,.62,ST,.26],[.78,.2,.62,ST,.26]],plates:[[.1,.45,.2,.62,'haz']],bolts:false}});
+  const M2=[-3.5,6.7,-3.4],S2=mass(b,M2,[2.5,3.1,2.3],sd+2,{na:hi?14:8,nr:hi?8:4,t0:.25,lob:.18,lx:-.5,pole:.55,bind:{hoops:[[.62,ST]],cols:[[.1,.2,.62,P.rust,.26],[.45,.2,.62,ST,.26],[.78,.2,.62,ST,.26]],plates:[[.1,.45,.2,.62,'haz']]}});
   if(hi){const p=S2(.9,.6,.7);bulb(b,p[0],p[1]-.4,p[2],.8,sd+60,{lx:.4,lz:.5,sy:1.5,pole:.6,core:2});const up2=upOf(M2);
    for(let k=0;k<3;k++){const ph=k*TAU/3+.6,pts=[];for(let j=0;j<=3;j++)pts.push(S2(ph+.4*Math.sin(j*1.9+k),.9-.7*j/3,1.04));vein(b,pts,.07,.045,{seg:2,open:true,up:up2,rise:1.2});}}
   vein(b,[S2(2.2,.55,.95),[-4.5,8.3,-1.05],[-6,7.5,-1.07],[-7.2,6.5,-.92],[-8.2,5.2,-.66],[-8.9,3.5,-.66]],.17,.06,{seg:hi?2:1});
