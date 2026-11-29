@@ -565,7 +565,7 @@ function swarmHull(b,o){const sd=o.seed|0,hi=b.hi,vi=((sd%3)+3)%3,V=SWARM_V[vi],
  else if(vi===1){lootSack(b,-.14,.5,-.82,.34,.84,{rot:1.3,lz:.04,m:P.sack});b.cyl(.27,.5,-.94,.16,.5,P.rust,{n:hi?7:5,topMat:P.ironD});}
  else{lootSack(b,-.13,.5,-.84,.31,.72,{rot:.9,lx:.03,m:P.sackL});sack(b,.22,.5,-.9,.25,.56,{rot:2.2,lx:.03,m:tint(P.sack,.8)});}
  // the whip aerial (critic round 3; variants 1 and 2, HIGH and LOW): raked up from a rear corner of the rack, a conquered colony's pennant at its tip
- if(V.whip){const w=V.whip,m=pick(P.flagSet,sd+1);b.tube([w*.36,.5,-1.1],[w*.42,1.385,-1.17],.026,st,{n:3,r2:.014});
+ if(V.whip){const w=V.whip,m=pick([P.flagSet[3],P.flagSet[1],P.flagSet[4]],sd);   /* orange, gold or pale: the conquered blue vanished against the Moon's ground */b.tube([w*.36,.5,-1.1],[w*.42,1.385,-1.17],.026,st,{n:3,r2:.014});
   b.at(w*.42,1.385,-1.165,w>0?PI+.22:-.22,q=>{for(const z of [-9,9]){q.quad([0,0,0],[.34,-.03,0],[.34,-.21,0],[0,-.27,0],m,[0,0,z]);q.tri([.34,-.03,0],[.6,-.12,0],[.34,-.21,0],m,[0,0,z]);}});}
  if(hi&&vi!==2)net(b,0,.5,-.82,.7,.5,.5,2,{r:.018});
 }
@@ -691,7 +691,13 @@ function bruteTown(b,o){const sd=o.seed|0,H=P.hullSet,R=K.rect,CZ=-2.15;
 // 5E-2d2 critic round 2 ("rotors are static solid discs and the glow washes out the body"; the repaint): the fuselage is
 // oxide red-brown patchwork with ONE pale stolen panel and a small scorched flag panel; the rotor guards are thin HOOPS
 // now (they were ducts 0.17 m deep: side on, four solid slabs) round thin dark blades, and the style draws a faint blurred
-// disc in each (S.drone); the HEART is the dead sensor canopy: the nose and the collar behind it glow red.
+// disc in each (S.drone); the HEART was the dead sensor canopy: the nose and the collar behind it glowed red.
+// 5E-2d2 critic round 3 ("its nose is one round glowing red lamp: still a cyclops eye"; the owner's list of what goes names
+// "a drone with an eye"): NO lamp in the nose. The nose is a dead, dark canopy under a patch plate, and slung under it on
+// a yoke hangs a stolen CAMERA: a rectangular dark housing with TWO small pale lenses side by side under a visor (a
+// machine's stereo camera: two lenses in a box never read as an eye). The infection glows where it has got in: the
+// SEAMS (the collar behind the nose and two panel joints round the fuselage, the spine and flank roots, the belly's
+// edges) and the four ROTOR HUBS (each motor's cap and a band under it). The town model the same.
 const DRONE_PIVOT=[0,.42,.66];
 const ring8=(w,h,ch,yc,z)=>{const x=w/2,y=h/2,c=Math.min(ch,x*.9,y*.9);return [[-x+c,yc-y,z],[x-c,yc-y,z],[x,yc-y+c,z],[x,yc+y-c,z],[x-c,yc+y,z],[-x+c,yc+y,z],[-x,yc+y-c,z],[-x,yc-y+c,z]];};
 // a rotor guard: a short open duct (outside, inside and both rims), n sides
@@ -704,9 +710,15 @@ const DRONE_ROTORS=[[1,1],[-1,1],[1,-1],[-1,-1]].map(([sx,sz])=>[sx*.94,.865,sz*
 function droneHull(b,o){const sd=o.seed|0,hi=b.hi,hull=P.hull,hl=P.hullL,st=P.iron,H=P.hullSet;
  // the fuselage: oxide patchwork over a dark belly, ONE pale stolen panel on the right flank; the HEART is the dead sensor canopy
  const RG=[ring8(.36,.2,.06,.66,-.96),ring8(.66,.42,.1,.65,-.7),ring8(.74,.46,.11,.63,.32),ring8(.6,.36,.1,.6,.68),ring8(.58,.34,.1,.6,.74),ring8(.3,.16,.05,.54,1.0)];
- skin(b,RG,(r,i)=>{if(i===0||i===1||i===7)return r===4?tint(P.ironD,1.3):P.ironD;if(r===0)return i===4?tint(st,1.2):st;if(r===3)return P.redHot;if(r===4)return i>=3&&i<=5?P.red:P.glassDead;
+ skin(b,RG,(r,i)=>{if(i===0||i===1||i===7)return r===4?tint(P.ironD,1.3):P.ironD;if(r===0)return i===4?tint(st,1.2):st;if(r===3)return P.red;if(r===4)return i===4?pick(H,sd+3):P.glassDead;
    if(r===1)return i===4?hull:i===3||i===5?hl:i===2?pick(H,sd):pick(H,sd+2);return i===4?hull:i===3||i===5?hl:i===2?P.plateMil:pick(H,sd+1);},[0,.63,0]);
- fan(b,RG[0],P.ironD,[0,.66,0]);fan(b,RG[5],P.redHot,[0,.54,0]);
+ fan(b,RG[0],P.ironD,[0,.66,0]);fan(b,RG[5],P.ironD,[0,.54,0]);
+ // the seams: two panel joints round the fuselage (top and flanks) where the growth glows through
+ for(const [w,h,ch,z] of [[.75,.47,.11,.3],[.67,.43,.1,-.69]])skin(b,[ring8(w,h,ch,.635,z-.022),ring8(w,h,ch,.635,z+.022)],(r,i)=>i===0||i===1||i===7?null:P.redDim,[0,.63,z]);
+ // the camera: a dark rectangular housing on a yoke under the nose, two pale lenses in dark rims under a visor
+ b.at(0,.425,.99,0,q=>{cb(q,0,-.085,0,.36,.17,.2,P.ironD,{bot:1});for(const s of [-1,1]){zdisc(q,s*.088,0,.1004,.068,hi?8:6,P.weld);zdisc(q,s*.088,0,.103,.046,hi?8:6,tint(P.plateMil,1.18,.02));}
+  if(hi){q.quad([-.2,.09,.06],[.2,.09,.06],[.2,.072,.17],[-.2,.072,.17],P.iron,[0,-1,0]);cb(q,0,-.05,-.13,.1,.1,.08,P.goldD);}});
+ for(const s of [-1,1])b.tube([s*.2,.58,.88],[s*.2,.47,.96],.022,st,{n:3});
  stern(b,0,.595,-.965,q=>vent(q,0,0,.24,.13,2,{low:1,f:0}));
  side(b,1,.34,.52,-.3,q=>trophy(q,0,0,.4,.24,sd));
  if(hi){side(b,-1,.372,.5,-.3,q=>plate(q,0,0,.36,.26,P.rust,{t:.025,joint:.02}));deck(b,0,.862,-.2,q=>plate(q,.13,-.22,.3,.44,P.ironL,{t:.025,joint:.02}));
@@ -716,7 +728,7 @@ function droneHull(b,o){const sd=o.seed|0,hi=b.hi,hull=P.hull,hl=P.hullL,st=P.ir
  const RT=[P.goldD,pick(H,sd),null,P.ironL];
  DRONE_ROTORS.forEach(([hx,ry,hz2,rr],k)=>{const gm=RT[k],sx=Math.sign(hx),sz=Math.sign(hz2),ax=sx*.3,az=sz>0?.24:-.52;
   if(!gm)girder(b,[ax,.68,az],[hx,.68,hz2],.055,P.rust);else b.tube([ax,.68,az],[hx,.68,hz2],.055,st,{n:hi?5:3});
-  b.cyl(hx,.54,hz2,.1,.34,P.ironD,{n:hi?7:5,bot:true,topMat:P.goldD});
+  b.cyl(hx,.54,hz2,.1,.34,P.ironD,{n:hi?7:5,bot:true,topMat:P.red});b.cyl(hx,.79,hz2,.114,.05,P.red,{n:hi?7:5,top:false});   // the hub glows (critic round 3)
   rotor(b,hx,ry,hz2,rr-.03,.5+sx+sz*.3,P.ironD,2);
   if(gm){duct(b,hx,.8,hz2,.45,.05,gm,{w:.04,n:hi?10:6});if(hi)for(const a of [.8,2.9,5.0])b.tube([hx+Math.cos(a)*.1,.76,hz2+Math.sin(a)*.1],[hx+Math.cos(a)*.42,.81,hz2+Math.sin(a)*.42],.016,st,{n:3});}
   else if(hi){b.tube([hx,.7,hz2],[hx+.3,.72,hz2-.26],.025,P.rust,{n:3});b.tube([hx+.3,.72,hz2-.26],[hx+.36,.86,hz2-.2],.025,P.rust,{n:3});b.tube([hx,.7,hz2],[hx-.1,.72,hz2-.4],.025,P.rust,{n:3});}});
@@ -725,8 +737,8 @@ function droneHull(b,o){const sd=o.seed|0,hi=b.hi,hull=P.hull,hl=P.hullL,st=P.ir
  if(hi){net(b,0,.09,-.12,.62,.36,.56,3);for(const [x,z] of [[-.3,.14],[.3,.14],[-.3,-.38],[.3,-.38]])b.tube([x*.8,.38,z],[x,.5,z],.016,P.strap,{n:3});sack(b,.04,.14,-.62,.14,.3,{rot:1,m:P.sackL});}
  // a whip aerial with a stolen pennant; the growth: a root from the canopy down the spine, two down the flanks
  pole(b,[-.16,.86,-.56],[-.22,1.18,-.72],.014,st,0);b.at(-.21,1.14,-.7,PI+.3,q=>{const m=pick(P.flagSet,sd+1);for(const z of [-9,9])q.tri([0,0,0],[.3,-.06,0],[0,-.15,0],m,[0,0,z]);});
- vein(b,[.06,.865,.62],[-.1,.865,-.5],[0,1,0],{seed:sd+2,n:3,r:.05,amp:.07,low:1});
- if(hi){vein(b,[.22,.86,.6],[.385,.66,.1],[1,.7,0],{seed:sd+3,n:2,r:.04,amp:.04});vein(b,[-.2,.86,-.3],[-.345,.66,-.72],[-1,.7,0],{seed:sd+4,n:2,r:.04,amp:.04});}
+ vein(b,[.06,.865,.62],[-.1,.865,-.5],[0,1,0],{seed:sd+2,r:.05,amp:.07,sp:.15,low:1});
+ if(hi){vein(b,[.22,.86,.6],[.385,.66,.1],[1,.7,0],{seed:sd+3,r:.04,amp:.04,sp:.08});vein(b,[-.2,.86,-.3],[-.345,.66,-.72],[-1,.7,0],{seed:sd+4,r:.04,amp:.04,sp:.08});}
  // red that survives shade: a glowing strip along both edges of the belly
  for(const s of [-1,1])skirt(b,[[s*.37,.44,-.66],[s*.37,.44,.3]],.07,[0,.6,0],{lean:.02});
 }
@@ -734,15 +746,19 @@ function droneGun(b,o){const hi=b.hi;b.cyl(0,-.1,0,.1,.1,P.ironD,{n:hi?7:5,bot:t
  for(const s of [-1,1]){b.tube([s*.05,-.12,.1],[s*.05,-.12,.46],.022,P.ironD,{n:hi?5:3});if(hi)b.tube([s*.05,-.12,.42],[s*.05,-.12,.475],.032,P.goldD,{n:5,caps:true});}
  if(hi)b.quad([-.03,-.13,.152],[.03,-.13,.152],[.03,-.17,.152],[-.03,-.17,.152],P.red,[0,-.15,0]);
 }
-// the town drone (one piece, at most the 116 triangles it had): the oxide fuselage, the glowing nose, dark rotor discs in thin coloured rims
+// the town drone (one piece; 136 triangles: critic round 3 took the glowing nose off and added the camera box and the four
+// glowing hubs, it had 116): the oxide fuselage with a dark nose, the camera under it, a glowing spine seam and stern,
+// dark rotor discs in thin coloured rims with a red hub
 function droneTown(b,o){const sd=o.seed|0,H=P.hullSet,pf=[[-.96,.5],[.74,.42],[1.0,.52],[.72,.84],[-.7,.86],[-.96,.72]];
- xpr(b,pf,-.37,.37,i=>i===0?P.ironD:i===1?P.hullD:i===2?P.red:i===3?P.hull:i===4?P.hullL:P.red,{capA:false,capB:false});
+ xpr(b,pf,-.37,.37,i=>i===0?P.ironD:i===1?P.hullD:i===2?P.glassDead:i===3?P.hull:i===4?P.hullL:P.red,{capA:false,capB:false});
  fan(b,pf.map(p=>[-.37,p[1],p[0]]),pick(H,sd),[0,.64,0]);fan(b,pf.map(p=>[.37,p[1],p[0]]),P.plateMil,[0,.64,0]);
- b.quad([-.3,.846,.5],[.3,.846,.5],[.3,.846,.68],[-.3,.846,.68],P.redHot,[0,0,0]);b.quad([-.12,.868,-.6],[.12,.868,-.6],[.12,.865,.4],[-.12,.865,.4],P.red,[0,0,0]);
+ b.quad([-.12,.868,-.6],[.12,.868,-.6],[.12,.865,.5],[-.12,.865,.5],P.red,[0,0,0]);
+ cb(b,0,.26,.88,.42,.17,.2,P.ironD,{bot:1});for(const s of [-1,1])b.quad([s*.04,.3,.982],[s*.17,.3,.982],[s*.17,.4,.982],[s*.04,.4,.982],P.plateMil,[0,.35,0]);
  const HX=(x,y,z,r,rot)=>Array.from({length:6},(_,i)=>{const a=i/6*TAU+rot;return [x+Math.cos(a)*r,y,z+Math.sin(a)*r];});
  [P.goldD,pick(H,sd),P.rust,P.ironL].forEach((gm,k)=>{const [hx,,hz2]=DRONE_ROTORS[k],sx=Math.sign(hx),sz=Math.sign(hz2);b.tube([sx*.3,.66,sz>0?.24:-.52],[hx,.7,hz2],.07,P.iron,{n:3});
   fan(b,HX(hx,.86,hz2,.46,.3),gm,[hx,-9,hz2]);fan(b,HX(hx,.875,hz2,.4,.3),P.ironD,[hx,-9,hz2]);fan(b,HX(hx,.8,hz2,.46,.3),P.ironD,[hx,9,hz2]);
-  const a=.5+sx+sz*.3,c=Math.cos(a)*.36,s=Math.sin(a)*.36,u=.045;b.quad([hx-c+s*u,.89,hz2-s-c*u],[hx+c+s*u,.89,hz2+s-c*u],[hx+c-s*u,.89,hz2+s+c*u],[hx-c-s*u,.89,hz2-s+c*u],P.ironL,[hx,-9,hz2]);});
+  const a=.5+sx+sz*.3,c=Math.cos(a)*.36,s=Math.sin(a)*.36,u=.045;b.quad([hx-c+s*u,.89,hz2-s-c*u],[hx+c+s*u,.89,hz2+s-c*u],[hx+c-s*u,.89,hz2+s+c*u],[hx-c-s*u,.89,hz2-s+c*u],P.ironL,[hx,-9,hz2]);
+  b.quad([hx-.1,.895,hz2-.1],[hx+.1,.895,hz2-.1],[hx+.1,.895,hz2+.1],[hx-.1,.895,hz2+.1],P.red,[hx,-9,hz2]);});
  cb(b,0,.09,-.12,.52,.33,.46,P.crate,{bot:1});
 }
 
@@ -789,9 +805,15 @@ const EMBLEM={
  shield(q,D){const hx=(r,z)=>Array.from({length:6},(_,i)=>{const a=i/6*TAU+HP;return [Math.cos(a)*r,Math.sin(a)*r*1.1,z];});
   for(const ry of [0,HP])q.at(0,0,0,ry,f=>{const A=hx(.58,-.06),B=hx(.58,.06);skin(f,[A,B],P.gold,[0,0,0]);fan(f,B,P.goldD,[0,0,-1]);fan(f,A,P.goldD,[0,0,1]);
    for(const s of [-1,1]){fan(f,hx(.47,s*.075),D.glow,[0,0,-s]);fan(f,hx(.15,s*.1),P.gold,[0,0,-s]);}});},
- // ambush: crossed blades (two pairs at right angles): glowing blades, gold guards
- ambush(q,D){for(const ry of [0,HP])q.at(0,0,0,ry,f=>{for(const s of [-1,1])f.at(0,-.04,s*.014,0,g=>{poly2(g,[[-.085,-.26],[.085,-.26],[.07,.44],[0,.64],[-.07,.44]],0,0,0,D.glow);poly2(g,[[-.22,-.33],[.22,-.33],[.22,-.25],[-.22,-.25]],0,0,s*.004,P.gold);
-     poly2(g,[[-.04,-.56],[.04,-.56],[.04,-.33],[-.04,-.33]],0,0,0,P.ironD);poly2(g,[[-.07,-.64],[.07,-.64],[.07,-.55],[-.07,-.55]],0,0,s*.004,P.gold);},0,s*.72);});},
+ // ambush: crossed blades (two pairs at right angles): glowing blades, gold guards. 5E-2d2 critic round 3 ("the crossed
+ // blades are thin and vanish at 1366x768"): the blades are 1.8 times as wide (0.3 m), the guards and pommels to match, and
+ // each pair lies on a DARK BACKING DISC in a thin gold rim (drawn on both of its faces), so the amber X has something to
+ // stand against from every side
+ ambush(q,D){const dn=q.hi?10:7,dk=(r,z)=>Array.from({length:dn},(_,i)=>{const a=i/dn*TAU+.3;return [Math.cos(a)*r,Math.sin(a)*r-.03,z];});
+  for(const ry of [0,HP])q.at(0,0,0,ry,f=>{for(const e of [-1,1]){fan(f,dk(.74,e*.008),P.gold,[0,0,-e*9]);fan(f,dk(.66,e*.02),P.ironD,[0,0,-e*9]);
+    for(const s of [-1,1])f.at(0,-.04,e*(.04+s*.008),0,g=>{const one=(pts,m,dz=0)=>fan(g,pts.map(p=>[p[0],p[1],dz]),m,[0,0,-e*9]);
+     one([[-.15,-.2],[.15,-.2],[.125,.42],[0,.63],[-.125,.42]],D.glow);one([[-.28,-.31],[.28,-.31],[.28,-.19],[-.28,-.19]],P.gold,e*.005);
+     one([[-.07,-.5],[.07,-.5],[.07,-.31],[-.07,-.31]],P.ironL);one([[-.11,-.6],[.11,-.6],[.11,-.49],[-.11,-.49]],P.gold,e*.005);},0,s*.72);}});},
  // artillery: a trio of shells standing nose up: gold cases, glowing warheads
  artillery(q,D){const n=q.hi?7:5;for(const [x,z,y] of [[0,-.2,.12],[-.27,.14,-.04],[.27,.14,-.04]]){q.cyl(x,y-.58,z,.17,.07,P.goldD,{n,bot:true,top:false});q.cyl(x,y-.52,z,.15,.36,P.gold,{n,top:false});q.cyl(x,y-.16,z,.15,.3,D.glow,{n,top:false});q.cyl(x,y+.14,z,.15,.34,D.glow,{n,r2:.035,topMat:P.gold});}},
  // carrier: a winged drone. 5E-2d2 critic round 2 ("the carrier's emblem a filled shape": two thin raised wings read as a
@@ -857,6 +879,19 @@ function paint(b,y0,H){let top=0;if(!(H>0)){for(const B of [b.buf.main,b.buf.det
    r=(r+(DUST[0]-r)*d)*m;g=(g+(DUST[1]-g)*d)*m;c=(c+(DUST[2]-c)*d)*m;
    const t=Math.max(0,1-Math.max(r,g,c)/(2*TOE[0])),t2=t*t;A[k]=r+TOE[0]*t2;A[k+1]=g+TOE[1]*t2;A[k+2]=c+TOE[2]*t2;}}}
 
+// ------------------------------------------------------------------ what a wreck spills ---------------------------------
+// 5E-2d2 critic round 3 ("three to five spilled crates or jars beside each wreck"): the loot a dead machine drops, lying on
+// the ground round its footprint (w x d; the unit's own frame, the ground at y = 0): crates tipped on an edge, stolen oxygen
+// bottles on their sides, a slumped sack, by seed. o.free(x, z) says where the fallen hull does not lie. The style merges
+// it into the wreck's gun mesh (S.unitPose), so it costs no draw; it is charred with the wreck (the wreck's material).
+function spill(b,o){use(b);const sd=o.seed|0,w=o.w,d=o.d,n=3+((hz(sd,1)*3)|0),free=o.free||(()=>true),k=Math.min(1.1,Math.max(.62,Math.max(w,d)/6.4));let put=0;
+ for(let i=0;i<28&&put<n;i++){const a=hz(sd,10+i)*TAU,rr=1+.34*hz(sd,40+i),x=Math.sin(a)*(w/2+.55)*rr,z=Math.cos(a)*(d/2+.55)*rr,ry=hz(sd,70+i)*TAU,t=(sd+put)%4;if(!free(x,z))continue;put++;
+  if(t===0)b.at(x,-.04*k,z,ry,q=>cb(q,0,0,0,.74*k,.5*k,.6*k,P.crate,{top:P.crateD,bot:1}),0,.3);            // a crate tipped on an edge
+  else if(t===1)b.at(x,0,z,ry,q=>{q.tube([-.4*k,.19*k,0],[.4*k,.19*k,0],.19*k,P.tank,{n:6,caps:true});q.tube([.12*k,.19*k,0],[.24*k,.19*k,0],.2*k,P.strapR,{n:6});});   // a stolen oxygen bottle on its side
+  else if(t===2)b.at(x,0,z,ry,q=>sack(q,0,0,0,.36*k,.5*k,{m:P.sackL,lx:.12*k,k:1.2}));                      // a sack, slumped
+  else b.at(x,0,z,ry,q=>{cb(q,0,0,0,.56*k,.36*k,.46*k,P.plateMil,{top:tint(P.plateMil,.8)});cb(q,.5*k,0,.1*k,.5*k,.05*k,.4*k,P.crateD);});}   // a pale stolen case, its lid beside it
+ paint(b,0,4);return b;}
+
 // ------------------------------------------------------------------ registration ----------------------------------------
 // one slot = hull + gun: o.part picks a half (the gun in its own frame); with no o.part the gun stands at its pivot
 function unit(hull,gun,pivot,town,cmd,size){return (b,o)=>{use(b);if(o.cmd&&!(cmd&&typeof DOCTRINE[o.cmd]==='number'))o=Object.assign({},o,{cmd:null});   // not a doctrine, or a unit that is never a general
@@ -877,6 +912,6 @@ WK.model('par-drone',unit(droneHull,droneGun,DRONE_PIVOT,droneTown,null,TOWN.dro
 // drone's is centred on y = 0); how high a general's standard reaches.
 const U=(slot,pivot,town,cmd)=>({slot,pivot,town,cmd});
 root.ConquestParUnits={raider:U('par-raider',RAIDER_PIVOT,true,true),breacher:U('par-breacher',BREACHER_PIVOT,false,false),sentinel:U('par-sentinel',SENTINEL_PIVOT,true,true),command:U('par-command',COMMAND_PIVOT,false,true),
- swarm:U('par-swarm',SWARM_PIVOT,true,false),brute:U('par-brute',BRUTE_PIVOT,true,false),drone:U('par-drone',DRONE_PIVOT,true,false),droneRotors:DRONE_ROTORS,
+ swarm:U('par-swarm',SWARM_PIVOT,true,false),brute:U('par-brute',BRUTE_PIVOT,true,false),drone:U('par-drone',DRONE_PIVOT,true,false),droneRotors:DRONE_ROTORS,spill,
  doctrines:DOCTRINE,townSize:TOWN,standardTop:{raider:RAIDER_CMD.top+.66*RAIDER_CMD.s,sentinel:SENTINEL_PIVOT[1]+SENTINEL_CMD.gun.top+.66*SENTINEL_CMD.gun.s,command:COMMAND_CMD.top+.66*COMMAND_CMD.s}};
 })(typeof globalThis!=='undefined'?globalThis:window);

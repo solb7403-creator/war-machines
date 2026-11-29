@@ -1087,10 +1087,38 @@ function create(T,opts={}){
  // 5E-2d2 critic round 1 (wrecks read as tilted live units; the Hoard Fortress barely moved): every pose is a wreck at phone
  // size: the Scavenger lies on its flank, the Siphon rears up on its tanks, the Hoard Fortress breaks down on one side with its
  // turret blown off the ring, the Warlord topples backward, a Grabber lands on its back, the Wrecker buries its ram.
- const DEATH={raider:{roll:1.3,pitch:.1,yaw:.5,hop:.9,sink:.1,dig:.12,gun:.7,gz:.5},breacher:{roll:.3,pitch:-.5,yaw:-.22,hop:.45,sink:.25,dig:.45,gun:.8,gz:.3},
-  sentinel:{roll:.26,pitch:.14,yaw:.18,hop:.25,sink:.3,dig:.6,gun:.55,gz:.9,throw:[1.5,-.8,-1.2]},command:{roll:-.36,pitch:-.36,yaw:-.3,hop:.3,sink:.25,dig:.5,gun:.85,gz:.4},
-  swarm:{roll:2.75,pitch:.25,yaw:.9,hop:1.1,sink:.04,dig:.1,gun:.3,gz:.2},brute:{roll:.18,pitch:.4,yaw:.22,hop:.25,sink:.3,dig:.6,gun:.6,gz:.35},
+ // 5E-2d2 critic round 3 ("every death pose rests on two edges; the Siphon's wreck balances on one edge and looks as if it
+ // floats"). Two causes. (1) The wreck was stood on the lowest corner of its slot BOX, but a unit does not fill its box (the
+ // Siphon's is 4.3 m tall for the tank stack alone): the corner was in thin air and the hull hung over the ground. A unit
+ // is settled on its own GEOMETRY now (settle(), below). (2) A pose that both rolls and pitches comes down on one corner,
+ // and a hull pitched back on its stern edge has nothing under its nose. Every pose turns about ONE axis now, so two edges
+ // of the hull come down together: the Scavenger lies on its flank (the track and the engine head on the ground), the
+ // Siphon keels over onto its tank stack (its skirt and the gantry's top bar), the Hoard Fortress lists with one track
+ // sunk and its turret blown off the ring, the Warlord topples onto its show panels (the track and the cupola's rim), a
+ // Grabber lands on its back (the cage's two top bars), the Wrecker noses down, its plough dug in and its stern tracks on
+ // the ground. sink = how far the regolith gives under it. The battery keeps the box rule (it is a box).
+ const DEATH={raider:{roll:1.5,pitch:0,yaw:.5,hop:.9,sink:.06,gun:.7,gz:.5},breacher:{roll:1.14,pitch:0,yaw:-.22,hop:.6,sink:.08,gun:.8,gz:.3},
+  sentinel:{roll:.16,pitch:0,yaw:.18,hop:.25,sink:.1,gun:.55,gz:.9,throw:[1.5,-.8,-1.2]},command:{roll:-1.42,pitch:0,yaw:-.3,hop:.5,sink:.08,gun:.85,gz:.4},
+  swarm:{roll:3.0,pitch:0,yaw:.9,hop:1.1,sink:.03,gun:.3,gz:.2},brute:{roll:0,pitch:.22,yaw:.22,hop:.25,sink:.1,gun:.6,gz:.35},
   battery:{roll:.06,pitch:.05,yaw:0,hop:0,sink:0,dig:1,gun:.78,gz:.3}};
+ // where a hull comes to rest as it lies (m = the body's rotation): its lowest point A goes into the dirt and the lowest
+ // point on the FAR side of its middle (B) touches the ground, so two edges are down and nothing hangs in the air; at
+ // most 30% of the unit's height is ever buried. Returns the body's height over the ground.
+ const settle=(c,m)=>{const p=c.hull.attributes.position.array,st=Math.max(1,Math.floor(p.length/9000))*3;let ya=1e9,ax=0,az=0,cx=0,cz=0,n=0;
+  for(let i=0;i<p.length;i+=st){const x=m[0]*p[i]+m[4]*p[i+1]+m[8]*p[i+2],y=m[1]*p[i]+m[5]*p[i+1]+m[9]*p[i+2],z=m[2]*p[i]+m[6]*p[i+1]+m[10]*p[i+2];cx+=x;cz+=z;n++;if(y<ya){ya=y;ax=x;az=z;}}
+  cx/=n;cz/=n;const dx=cx-ax,dz=cz-az,l2=dx*dx+dz*dz;let yb=1e9;if(l2<.04)return -ya;
+  for(let i=0;i<p.length;i+=st){const x=m[0]*p[i]+m[4]*p[i+1]+m[8]*p[i+2],z=m[2]*p[i]+m[6]*p[i+1]+m[10]*p[i+2];if((x-cx)*dx+(z-cz)*dz<.2*l2)continue;const y=m[1]*p[i]+m[5]*p[i+1]+m[9]*p[i+2];if(y<yb)yb=y;}
+  return -(yb<1e9?Math.min(yb,ya+c.box[1]*.3):ya);};
+ // what a wreck spills (critic round 3): three to five crates, jars and sacks on the ground beside it (the kit's
+ // ConquestParUnits.spill), merged into the wreck's own GUN mesh as it lies (M = that mesh's matrix in the unit's frame), so
+ // a wreck is still two draws; never under the hull (the cells of half a metre the fallen hull covers are taken). Built
+ // once for each unit look and the side it fell on.
+ const wreckGun=(u,c,M)=>{const Kk=KW(),B=new Bld(),PU=root.ConquestParUnits||{},inv=M.clone().invert(),occ=new Set(),hp=c.hull.attributes.position.array,bm=u.body.matrix.elements;
+  Kk.place(u.slot,{main:B},new T.Matrix4(),c.go);
+  for(let i=0;i<hp.length;i+=6){const y=bm[1]*hp[i]+bm[5]*hp[i+1]+bm[9]*hp[i+2]+bm[13];if(y<1.4)occ.add(Math.round((bm[0]*hp[i]+bm[4]*hp[i+1]+bm[8]*hp[i+2]+bm[12])*2)+':'+Math.round((bm[2]*hp[i]+bm[6]*hp[i+1]+bm[10]*hp[i+2]+bm[14])*2));}
+  const free=(x,z)=>{const a=Math.round(x*2),q=Math.round(z*2);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)if(occ.has((a+i)+':'+(q+j)))return false;return true;};
+  if(PU.spill){const sp=Kk.part({seed:c.seed});PU.spill(sp,{seed:c.seed*5+(u.side>0?0:3),w:c.box[0],d:c.box[2],free});Kk.emit({main:B},sp,inv);}
+  return keep(B.geometry());};
  // A wreck is dark (5E-2d2 critic round 1: veins, vents and cupola bands stayed lit on the dead). The same solid program with
  // its own light values (uniforms only, like MAT.par): no emission at all (uGlow 0: every vein, vent, band and lamp goes
  // black) and well under half the light, grey in place of the Parasites' red rim, so the hull reads as char.
@@ -1109,14 +1137,15 @@ function create(T,opts={}){
    // general's pool is a little smaller and hotter, so it ends inside the ring: where the two overlapped, red under a
    // violet or a white ring made magenta and pink, which the Parasites never show.
    if(cmd)X.flat(0,.07,0,box[0]*.86,box[2]*.76,AT.RING,E(PATTERN[cmd],.4),0);
-   c={hull:Kk.geometry(slot,Object.assign({part:'hull'},o)),gun:Kk.geometry(slot,Object.assign({part:'gun'},o)),fx:keep(X.geometry()),pivot:PU.pivot||[0,box[1]*.6,0],box};
+   if(kind==='breacher')X.bill(0,1.08,3.02,.34,AT.BLOB,E(PAR.hot,.42));   // the Siphon's lance has a bright tip (critic round 3): one small hot glow on it, a quad in the same batched draw
+   c={hull:Kk.geometry(slot,Object.assign({part:'hull'},o)),gun:Kk.geometry(slot,Object.assign({part:'gun'},o)),go:Object.assign({part:'gun'},o),seed,fx:keep(X.geometry()),pivot:PU.pivot||[0,box[1]*.6,0],box};
    for(const q of [c.hull,c.gun])if(!q.boundingBox)q.computeBoundingBox();c.top=Math.max(c.hull.boundingBox.max.y,c.pivot[1]+c.gun.boundingBox.max.y);unitCache.set(key,c);}   // top: the highest point of the model as built (a general's emblem included)
   const g=new T.Group(),body=new T.Group(),gun=new T.Group(),mk=markers(),hm=new T.Mesh(c.hull,MAT.par),gm=new T.Mesh(c.gun,MAT.par);body.add(hm);gun.position.set(c.pivot[0],c.pivot[1],c.pivot[2]);gun.add(gm);body.add(gun);g.add(body);
   // the marker (5E-2d2 critic round 1): a general's floats a clear gap above the top of its standard's emblem, measured on the
   // model itself (it sat on the emblem); a Grabber's is half size and close over the buggy (it was as big as the buggy and
   // brighter, and a pack is seven of them). Presentation only: what can be targeted is the hull, as before.
   mk.position.y=cmd?Math.max(c.top,c.box[1])+1.15:kind==='swarm'?c.box[1]+.75:c.box[1]+1.3;if(kind==='swarm')mk.scale.setScalar(.5);g.add(mk);
-  Object.assign(g.userData,{gun,body,marker:mk,glowFx:c.fx,glowK:1,solids:[hm,gm],unit:kind,slot,general:cmd,death:DEATH[kind],half:c.box[0]/2,box:c.box,pivot:c.pivot,side:(e.id|0)%2?-1:1});return g;};
+  Object.assign(g.userData,{gun,body,marker:mk,glowFx:c.fx,glowK:1,solids:[hm,gm],unit:kind,slot,general:cmd,death:DEATH[kind],half:c.box[0]/2,box:c.box,pivot:c.pivot,side:(e.id|0)%2?-1:1,cache:c});return g;};
  // the death animation: dead = seconds since the unit died (0 or less = alive). The blast hops the hull and slews it round,
  // it rolls and pitches into its wreck pose and comes to rest on the lowest corner of its box as it now lies; the gun slumps
  // (a Hoard Fortress's turret is blown off its ring and lands canted on the flank); after the killing blow's white flash the
@@ -1124,12 +1153,16 @@ function create(T,opts={}){
  // wreck). Two draws, as alive. The kill burst and the flying plates are FX3D's (killBurst, shatter). The scorch mark under
  // the wreck, its smoke and its embers are quads in the glow batch (S.glowSync): nothing new in draw calls.
  S.unitPose=(g,dead)=>{const u=g?.userData,b=u?.body,D=u?.death;if(!b||!D)return;const gun=u.gun,pv=u.pivot||[0,0,0];
-  if(!(dead>0)){if(u.posed){b.rotation.set(0,0,0);b.position.y=0;gun.rotation.x=0;gun.rotation.z=0;gun.position.set(pv[0],pv[1],pv[2]);u.glowK=1;u.wreck=0;if(u.marker)u.marker.visible=true;for(const m of u.solids||[])if(m.material===MAT.parDead)m.material=MAT.par;u.posed=false;}return;}
+  const c=u.cache;
+  if(!(dead>0)){if(u.posed){b.rotation.set(0,0,0);b.position.y=0;gun.rotation.x=0;gun.rotation.z=0;gun.position.set(pv[0],pv[1],pv[2]);u.glowK=1;u.wreck=0;if(u.marker)u.marker.visible=true;for(const m of u.solids||[])if(m.material===MAT.parDead)m.material=MAT.par;if(c&&u.solids[1].geometry!==c.gun)u.solids[1].geometry=c.gun;u.posed=false;}return;}
   const k=Math.min(1,dead/.7),e=1-(1-k)*(1-k)*(1-k),hop=Math.sin(Math.min(1,dead/.4)*Math.PI)*D.hop,sd=u.side||1;
+  if(c&&u.rest==null){b.rotation.set(D.pitch,sd*(D.yaw||0),sd*D.roll);b.updateMatrix();u.rest=settle(c,b.matrix.elements)-(D.sink||0);}   // where this hull comes to rest (critic round 3: on its own geometry, two edges down)
   b.rotation.set(D.pitch*e,sd*(D.yaw||0)*e,sd*D.roll*e);b.updateMatrix();
   const m=b.matrix.elements,bx=u.box||[u.half*2,2,u.half*2],dip=Math.abs(m[1])*bx[0]/2+Math.abs(m[9])*bx[2]/2-Math.min(0,m[5]*bx[1]*.8);   // how far the box's lowest corner now reaches under the body's origin
-  b.position.y=hop+dip*(1-(D.dig??.3))-D.sink*e;gun.rotation.x=D.gun*e;gun.rotation.z=-sd*(D.gz??.22)*e;
+  b.position.y=c?hop+dip*.7*(1-e)+u.rest*e:hop+dip*(1-(D.dig??.3))-D.sink*e;gun.rotation.x=D.gun*e;gun.rotation.z=-sd*(D.gz??.22)*e;
   if(D.throw)gun.position.set(pv[0]+sd*D.throw[0]*e,pv[1]+D.throw[1]*e+Math.sin(k*Math.PI)*1.5,pv[2]+D.throw[2]*e);
+  // once it lies still the gun mesh is the one with the spill beside the wreck (critic round 3)
+  if(c){const q=u.solids[1],i=sd>0?1:0;if(k>=1){let dg=(c.dead||(c.dead=[]))[i];if(!dg){b.updateMatrix();gun.updateMatrix();dg=c.dead[i]=wreckGun(u,c,new T.Matrix4().multiplyMatrices(b.matrix,gun.matrix));}if(q.geometry!==dg)q.geometry=dg;}else if(q.geometry!==c.gun)q.geometry=c.gun;}
   u.glowK=Math.max(0,1-k*1.7);if(dead>.09)for(const q of u.solids||[])if(q.material!==MAT.parDead)q.material=MAT.parDead;u.posed=true;
   u.wreck=dead;if(u.marker)u.marker.visible=false;};   // 5E-2d2 critic round 2: a wreck carries no marker (whoever poses it), and S.glowSync draws its scorch, smoke and embers from its age
  // ---------- one draw for every hostile's ground glow and every shot's glow (5E-2d2) ----------
@@ -1140,7 +1173,7 @@ function create(T,opts={}){
  // quad per shot ([x, y, z, half size, 0 pilot cyan | 1 Parasite red] five numbers a shot, emptied here), into ONE mesh on the
  // fx material: the plain fx program, no instancing, the same quads, colours and mask as before, on HIGH and on LOW. It runs
  // right before the world's frame, once the scene's matrices are current. Models are found among the scene's own children.
- const GQ=320,shotCol=[E(0x5fe6ff,1),E(PAR.red,1)],emberCol=E(PAR.hot,1),hsh=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v);};   // 320 quads (was 224): a wreck adds up to ten
+ const GQ=400,shotCol=[E(0x5fe6ff,1),E(PAR.red,1)],emberCol=E(PAR.hot,1),hsh=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v);};   // 400 quads (224 before round 2, 320 before round 3): a wreck adds up to sixteen
  const glowMesh=scene=>{const g=new T.BufferGeometry(),I=new Uint16Array(GQ*6);for(let q=0;q<GQ;q++)I.set([q*4,q*4+1,q*4+2,q*4,q*4+2,q*4+3],q*6);
   for(const [n,k] of [['position',3],['uv',2],['aCol',4],['aBill',3]]){const a=new T.BufferAttribute(new Float32Array(GQ*4*k),k);a.usage=35048;g.setAttribute(n,a);}   // 35048: DYNAMIC_DRAW
   g.setIndex(new T.BufferAttribute(I,1));g.setDrawRange(0,0);const m=fxMesh(keep(g),3);m.frustumCulled=false;m.visible=false;m.name='cq-glows';m.userData.noOutline=true;scene.add(m);return scene.userData.cqGlows=m;};
@@ -1161,7 +1194,17 @@ function create(T,opts={}){
      q4=(x,y,z,hw,hd,bb,cr,cg,cb,al)=>{if(n>=GQ)return;for(let v=0;v<4;v++){const o=n*4+v,sx=v===1||v===2?1:-1,sy=v>1?1:-1;
        if(put(P,o*3,bb?x:x+sx*hw)|put(P,o*3+1,y)|put(P,o*3+2,bb?z:z+sy*hd))dP=true;
        if(put(Uv,o*2,sx>0?r[2]:r[0])|put(Uv,o*2+1,sy>0?r[3]:r[1])|put(A,o*4,cr)|put(A,o*4+1,cg)|put(A,o*4+2,cb)|put(A,o*4+3,al)|put(B,o*3,bb?sx*hw:0)|put(B,o*3+1,bb?sy*hd:0)|put(B,o*3+2,bb))dO=true;}n++;};
-    q4(wx,wy+.08,wz,R*.82,R*.82,0,0,0,0,.66*Math.min(1,wk/.5));   // the scorch mark
+    // the scorch mark. Critic round 3 ("a ground scorch about 1.3 times the unit's footprint, near-black, about 60% opaque"):
+    // it was one round blob whose mask is at a third by half its radius, so the dark part ended under the hull. It is laid
+    // along the wreck's own footprint now (its width and length, turned with it): a wide blot and a core (together about
+    // 70% at the footprint's edge and 45% at 1.3 times it, gone by twice it) and two lobes off to the sides by seed, so
+    // no two scorches have one outline.
+    {const fw=bx[0]*bs,fd=bx[2]*bs,ux=e[0]/bs,uz=e[2]/bs,vx=e[8]/bs,vz=e[10]/bs,al=Math.min(1,wk/.5),r4=AT.BLOB,
+      qo=(ox,oz,hw,hd,a)=>{if(n>=GQ)return;const X0=wx+ux*ox+vx*oz,Z0=wz+uz*ox+vz*oz;for(let v=0;v<4;v++){const o=n*4+v,sx=v===1||v===2?1:-1,sy=v>1?1:-1;
+        if(put(P,o*3,X0+ux*sx*hw+vx*sy*hd)|put(P,o*3+1,wy+.08)|put(P,o*3+2,Z0+uz*sx*hw+vz*sy*hd))dP=true;
+        if(put(Uv,o*2,sx>0?r4[2]:r4[0])|put(Uv,o*2+1,sy>0?r4[3]:r4[1])|put(A,o*4,0)|put(A,o*4+1,0)|put(A,o*4+2,0)|put(A,o*4+3,a)|put(B,o*3,0)|put(B,o*3+1,0)|put(B,o*3+2,0))dO=true;}n++;};
+     qo(0,0,fw*1.45,fd*1.45,al);qo(0,0,fw,fd,.8*al);
+     for(let i=0;i<2;i++){const an=hsh(sd,50+i)*6.283,rr=.3+.25*hsh(sd,60+i),sz=.55+.3*hsh(sd,70+i);qo(Math.cos(an)*fw*rr,Math.sin(an)*fd*rr,Math.max(fw,fd)*sz,Math.max(fw,fd)*sz*.8,.55*al);}}
     const hot=Math.max(0,1-wk/12)*Math.min(1,wk/.3);if(hot>.01){const fl=.7+.3*Math.sin(now*7.3+sd);q4(wx,wy+H*.22,wz,R*.15,R*.15,1,emberCol[0]*.32*hot*fl,emberCol[1]*.32*hot*fl,emberCol[2]*.32*hot*fl,0);}   // the fire dying inside it
     const NS=low?3:6,thick=wk<20?1:Math.max(.4,1-(wk-20)/10),TS=3.4;
     for(let i=0;i<NS;i++){const ph=(now/TS+i/NS+hsh(sd,i)*.13)%1,born=wk-ph*TS;if(born<.25)continue;   // (a puff that would have left before the unit died is not there yet)
@@ -1185,8 +1228,11 @@ function create(T,opts={}){
  // 5E-2d2 critic round 2 ("rotors are static, the glow washes out the body"): the glow at the dead canopy is half the size it
  // was (0.36: the nose, not the whole airframe), and each rotor is a BLURRED DISC: a faint grey-blue wash filling its guard
  // hoop over the thin blades (the kit's ConquestParUnits.droneRotors lists the hubs), additive, in the batched glow draw.
- S.drone=()=>{const Kk=KW();if(!droneFx){const X=new Fx(),RT=(root.ConquestParUnits||{}).droneRotors||[];X.bill(0,1.34,.9,.36,AT.BLOB,E(PAR.red,.8));X.flat(0,-1.2,0,1.6,1.7,AT.BLOB,E(PAR.red,.35),0);
-   for(const [hx,ry,hz,rr] of RT){X.flat(hx,.75+ry+.012,hz,rr*1.5,rr*1.5,AT.BLOB,E(0xa9bccf,.3),0);X.flat(hx,.75+ry+.014,hz,rr*1.24,rr*1.24,AT.RING,E(0xa9bccf,.16),0);}droneFx=keep(X.geometry());}
+ // 5E-2d2 critic round 3 ("its nose is one round glowing red lamp: still a cyclops eye"): the glow blob at the nose is gone
+ // (the model's nose is dark and carries a two-lens camera under it); a small red glow sits on each of the four rotor hubs
+ // instead (four quads where there was one, in the same batched draw), so the drone is still red from every side.
+ S.drone=()=>{const Kk=KW();if(!droneFx){const X=new Fx(),RT=(root.ConquestParUnits||{}).droneRotors||[];X.flat(0,-1.2,0,1.6,1.7,AT.BLOB,E(PAR.red,.35),0);
+   for(const [hx,ry,hz,rr] of RT){X.flat(hx,.75+ry+.012,hz,rr*1.5,rr*1.5,AT.BLOB,E(0xa9bccf,.3),0);X.flat(hx,.75+ry+.014,hz,rr*1.24,rr*1.24,AT.RING,E(0xa9bccf,.16),0);X.bill(hx,.75+ry+.03,hz,.17,AT.BLOB,E(PAR.red,.5));}droneFx=keep(X.geometry());}
   const g=new T.Group(),body=new T.Group();body.position.y=.75;body.add(new T.Mesh(Kk.geometry('par-drone',{}),MAT.par));g.add(body);
   const gun=new T.Group();g.add(gun);const mk=markers();mk.position.y=3;g.add(mk);g.userData.gun=gun;g.userData.marker=mk;g.userData.slot='par-drone';g.userData.glowFx=droneFx;g.userData.glowK=1;g.scale.setScalar(1.65);return g;};   // 1.65: today's drone footprint (4.6 x 4.9 m)
 
