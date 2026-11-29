@@ -1,0 +1,308 @@
+diff --git a/js/conquest/dropship.js b/js/conquest/dropship.js
+index 7e8734b..0b7ae2e 100644
+--- a/js/conquest/dropship.js
++++ b/js/conquest/dropship.js
+@@ -46,7 +46,10 @@ const TL=Object.freeze({
+ function flight(spec){
+  const kind=spec.kind==='shuttle'?'shuttle':'hauler',T=spec.T||TL[kind],D=dims(kind),at=+spec.at||0,pad=spec.pad,ox=spec.out[0],oz=spec.out[1],gnd=spec.ground||(()=>0),seed=spec.seed|0,lane=spec.lane|0;
+  const h=k=>hash3(seed,lane,k),side=h(1)<.5?-1:1,sx=-oz*side,sz=ox*side;   // the lane's own side: which way the approach bends in
+- const gy=gnd(pad.x,pad.z),rest=kind==='shuttle'?(spec.hoverY??D.hoverY):0,yawLand=Math.atan2(-ox,-oz);
++ // 5E-2d2 critic round 3: spec.padY (optional) = the height the hull rests at when the ground under its whole footprint is
++ // not the ground at its middle; spec.rampOpen / spec.footY (optional) = the angle its ramp lowers to and the height of its
++ // foot (planDrill works them out from the ground as drawn; without them the model's own angle on level ground).
++ const gy=Number.isFinite(spec.padY)?spec.padY:gnd(pad.x,pad.z),rest=kind==='shuttle'?(spec.hoverY??D.hoverY):0,yawLand=Math.atan2(-ox,-oz);
+  // the approach: a cubic Bezier from far out and high (off the lane's axis, its own distance and bend) onto the lane's axis
+  const R0=300+90*h(2),S0=140+110*h(3),H0=78+40*h(4),Rm=110+40*h(5),Rf=kind==='shuttle'?30:44,Hf=kind==='shuttle'?rest+9:15;
+  const P0=[pad.x+ox*R0+sx*S0,gy+H0,pad.z+oz*R0+sz*S0],P1=[pad.x+ox*(R0*.62)+sx*S0*.9,gy+H0*.72,pad.z+oz*(R0*.62)+sz*S0*.9],P2=[pad.x+ox*Rm+sx*S0*.12,gy+H0*.3,pad.z+oz*Rm+sz*S0*.12],P3=[pad.x+ox*Rf,gy+Hf,pad.z+oz*Rf];
+@@ -85,7 +88,7 @@ function flight(spec){
+   if(!crash||t<crash.th)return intact(t);const c=crash,k=t-c.th,o=Object.assign({},c.a);o.vis=true;o.ramp=0;o.bay=0;o.flash=k<.12?1:0;o.dust=0;o.hitK=k;o.impK=k-c.tf;o.pod=c.pod(k);o.downK=-1;o.ix=c.ix;o.iz=c.iz;
+   if(k<c.tf){o.x=c.a.x+c.vx*k;o.z=c.a.z+c.vz*k;o.y=c.a.y+c.vy0*k-.5*c.g*k*k;o.roll=c.a.roll+c.spin*k;o.pitch=c.a.pitch+.5*easeIn(k/c.tf);o.yaw=c.a.yaw+c.spin*.2*k;o.thrust=.3*Math.max(0,1-k*1.5);o.fire=1;o.phase='falling';return o;}
+   const s=k-c.tf,e=1-Math.exp(-s*2.4),x=c.ix+c.ux*c.skid*e,z=c.iz+c.uz*c.skid*e;o.x=x;o.z=z;o.y=gnd(x,z);o.yaw=c.yawEnd+.25*e;o.pitch=.05;o.roll=c.rollEnd;o.thrust=0;o.wreck=1;o.fire=Math.max(.35,1-s*.12);o.dust=Math.exp(-s*1.2);o.phase='wreck';o.down=1;return o;}
+- return {kind,at,pad:{x:pad.x,y:gy,z:pad.z},out:[ox,oz],side,seed,lane,dims:D,T,tIn,tDown,tLift,tOut,yawLand,hitAt:crash?crash.th:null,impactAt:crash?crash.th+crash.tf:null,pose};}
++ return {kind,at,pad:{x:pad.x,y:gy,z:pad.z},out:[ox,oz],side,seed,lane,dims:D,T,tIn,tDown,tLift,tOut,yawLand,hitAt:crash?crash.th:null,impactAt:crash?crash.th+crash.tf:null,rampOpen:kind==='hauler'?(Number.isFinite(spec.rampOpen)?spec.rampOpen:D.openAngle):0,footY:Number.isFinite(spec.footY)?spec.footY:gy,pose};}
+ /* What FX3D.ship() needs for one ship this frame (the drill and the Citadel both call it, so a ship looks the same in both):
+  * the pose plus the ship's own measures, the ground under it, and where it was a moment ago (the burning trail of a fall).
+  * F = its flight, P = the pose drawn (a view may have moved it: the Citadel carries the flight's fall to the fight's ship),
+@@ -93,7 +96,7 @@ function flight(spec){
+  * the terrain), rate (clock seconds per real second: the drill plays 1.6), low. */
+ function fxOf(F,P,t,o={}){const D=F.dims,low=!!o.low,n=low?7:14,q={kind:P.kind,x:P.x,y:P.y,z:P.z,yaw:P.yaw,pitch:P.pitch,roll:P.roll,gy:o.gy??F.pad.y,W:D.size[0],L:D.size[2],H:D.size[1],thrust:P.thrust,dust:P.dust,ramp:P.ramp||0,bay:P.bay||0,
+   noz:D.noz,low,seed:(F.seed|0)*31+(F.lane|0)+1,rate:o.rate||1,downK:P.wreck||P.phase==='falling'?-1:P.downK,hitK:P.hitK,impK:P.impK,fall:P.phase==='falling',wreck:!!P.wreck,fire:P.fire,pod:P.pod,ix:P.ix,iz:P.iz,trail:null,gnd:o.gnd||null,torn:D.torn||null,
+-  foot:P.kind==='hauler'?D.hinge[2]+D.rampLen*Math.cos(D.openAngle):0,rampW:D.rampW||0,deckY:D.deckY||0,hinge:D.hinge,bayAt:D.bay,bayW:D.bayW,bayL:D.bayL};
++  foot:P.kind==='hauler'?D.hinge[2]+D.rampLen*Math.cos(F.rampOpen??D.openAngle):0,rampW:D.rampW||0,rampLen:D.rampLen||0,rampA:P.kind==='hauler'?lerp(D.closedAngle,F.rampOpen??D.openAngle,P.ramp||0):0,deckY:D.deckY||0,hinge:D.hinge,bayAt:D.bay,bayW:D.bayW,bayL:D.bayL};   // rampA / rampLen (5E-2d2 critic round 3): the ramp's angle this frame and its length, for the lights along its edges
+  if(P.hitK>=0&&P.impK<1.2&&F.hitAt!==null){const tr=[],dx=P.x-F.pose(t).x,dy=P.y-F.pose(t).y,dz=P.z-F.pose(t).z,step=.11;for(let i=1;i<=n;i++){const u=t-i*step*(low?2:1);if(u<F.hitAt)break;const p=F.pose(u);tr.push(p.x+dx,p.y+dy,p.z+dz);}q.trail=tr;q.step=step*(low?2:1);}
+  return q;}
+ 
+@@ -103,6 +106,14 @@ function fxOf(F,P,t,o={}){const D=F.dims,low=!!o.low,n=low?7:14,q={kind:P.kind,x
+  * o.seed = the raid's seed (each raid's ships are patched and routed differently); o.hit = {shipKey: time} for a shot-down ship. */
+ function planDrill(P,plot,r,o={}){
+  const S=P.SITES[plot.site]||P.SITES.ridge,cc=P.clampCC(plot.cc),rows=P.spawnCells(S.id,cc),seed=(o.seed|0)||1,ground=(x,z)=>P.heightAt(S.id,x,z),first=new Map();
++ // 5E-2d2 critic round 3 ("the ramp is a red light spill, not a plate"; "the hauler's impact lacks the shockwave ring"): o.drawn
++ // (x,z) -> the height of the ground AS THE VIEW DRAWS IT. The simulation's height (ground, P.heightAt) is where the units
++ // stand and stays theirs; but past the plot's edge the town's drawn ground rises above it (0.5 to 3.5 m on a crater site;
++ // 2.1 to 2.8 m under the CC10 fixture's hauler, measured), so a hauler standing at the simulation's height was buried to its
++ // deck with its ramp under the sand, and a ship shot down fell through the far hills, its ring and its scorch mark under
++ // them. The ships, their ramps and their effects stand on the drawn ground; a unit still ends on its own recorded spot at
++ // the simulation's height. Without o.drawn (no view: the tests) both are the simulation's ground.
++ const drawn=typeof o.drawn==='function'?(x,z)=>{const y=o.drawn(x,z);return Number.isFinite(y)?y:ground(x,z);}:ground;
+  for(const fr of r.frames||[])for(const q of fr.f)if(!first.has(q[0]))first.set(q[0],{id:q[0],k:q[1],t:fr.t,x:q[2],z:q[3]});
+  const times=[...new Set([...first.values()].map(u=>u.t))].sort((a,b)=>a-b),lanes=rows.map(cells=>{let x=0,z=0;for(const [i,j] of cells){x+=P.cellX(i);z+=P.cellZ(j);}x/=cells.length||1;z/=cells.length||1;const l=Math.hypot(x,z)||1;
+   // a lane's row runs across it: the outward axis is the side of the square the row sits on
+@@ -113,10 +124,16 @@ function planDrill(P,plot,r,o={}){
+   per.forEach((units,li)=>{if(!units.length)return;const L=lanes[li],kind=units.some(u=>u.k==='s'||u.k==='b'||u.k==='d')?'hauler':'shuttle',D=dims(kind),key='w'+(wi+2)+'l'+li;
+    // the hauler stands outside the row with the foot of its lowered ramp on the row's outer edge; the shuttle hovers over the row
+    const reach=kind==='hauler'?D.hinge[2]+D.rampLen*Math.cos(D.openAngle)+2.6:.5,pad={x:L.x+L.out[0]*reach,z:L.z+L.out[1]*reach};
++   // the hauler stands on the drawn ground at its middle, and its ramp lowers until its foot is on the ground there: the
++   // model's angle on level ground, steeper where the hull stands on a rise above the row, flatter where the row is higher
++   // (never above level; at most 55 degrees: on a higher step the hull sits that much into it, so the foot always lands)
++   let padY,rampOpen,footY;if(kind==='hauler'){const fg=a=>{const k=D.hinge[2]+D.rampLen*Math.cos(a);return drawn(pad.x-L.out[0]*k,pad.z-L.out[1]*k);};padY=drawn(pad.x,pad.z);rampOpen=D.openAngle;
++    for(let i=0;i<4;i++){const sn=(padY+D.hinge[1]-fg(rampOpen))/D.rampLen;if(sn>.82){padY-=(sn-.82)*D.rampLen;rampOpen=Math.asin(.82);}else rampOpen=Math.asin(Math.max(.03,sn));}
++    footY=padY+D.hinge[1]-D.rampLen*Math.sin(rampOpen);}
+    const ship={key,wave:wi+2,at,lane:li,kind,row:{x:L.x,z:L.z,w:L.w},out:L.out,seed:Math.floor(hash3(seed,wi+2,li)*1e6),units:units.slice().sort((a,b)=>a.id-b.id),
+-    flight:flight({kind,at,pad,out:L.out,ground,seed,lane:li*7+wi*3,hitAt:o.hit&&o.hit[key]})};
++    flight:flight({kind,at,pad,out:L.out,ground:drawn,padY,rampOpen,footY,seed,lane:li*7+wi*3,hitAt:o.hit&&o.hit[key]})};
+    ships.push(ship);ship.units.forEach((u,n)=>byUnit.set(u.id,{ship,u,n}));});});
+- return {ships,byUnit,lanes,waves:times.slice(1),seed,variant:Math.floor(hash(seed)*6),ground};}
++ return {ships,byUnit,lanes,waves:times.slice(1),seed,variant:Math.floor(hash(seed)*6),ground,drawn};}
+ 
+ /* Where a unit is shown while it rides its ship (t before its wave's moment), ending exactly on its recorded spawn spot at the
+  * moment itself. Returns null when the unit is not on show (the ship has not reached the unload, the ship was shot down, or
+@@ -137,7 +154,9 @@ function unitPose(plan,id,t){
+   const lat=(u.x-ship.row.x)*px+(u.z-ship.row.z)*pz,along=(u.x-ship.row.x)*ox+(u.z-ship.row.z)*oz,squeeze=1-Math.min(1,d/6)*(1-Math.min(1,(D.rampW*.5-1.2)/Math.max(1,ship.row.w/2+1)));
+   const x=ship.row.x+px*lat*squeeze+ox*(along+d),z=ship.row.z+pz*lat*squeeze+oz*(along+d);
+   // the ramp's foot is `foot` out from the row; from there the floor climbs to the deck
+-  const foot=F.pad.x*ox+F.pad.z*oz-(ship.row.x*ox+ship.row.z*oz)-(D.hinge[2]+D.rampLen*Math.cos(D.openAngle)),run=along+d-foot,deck=F.pad.y+D.deckY,yd=run<=0?gy:lerp(plan.ground(x,z),deck,clamp01(run/(D.rampLen*Math.cos(D.openAngle))));
++  // 5E-2d2 critic round 3: the ramp's own angle and foot (planDrill); off the ramp a unit follows the ground as drawn to its
++  // own spot, where it stands at the simulation's height (gy: the same number at `at` as before)
++  const rr=D.rampLen*Math.cos(F.rampOpen),foot=F.pad.x*ox+F.pad.z*oz-(ship.row.x*ox+ship.row.z*oz)-(D.hinge[2]+rr),run=along+d-foot,deck=F.pad.y+D.deckY,yd=run<=0?plan.drawn(x,z)+(gy-plan.drawn(u.x,u.z))*tau:lerp(F.footY,deck,clamp01(run/rr));
+   return {x,y:air?lerp(yd+.4,gy+7,tau):yd,z,yaw:Math.atan2(-ox,-oz)+wrap(yaw-Math.atan2(-ox,-oz))*tau,air,tau,move:tau>0&&tau<1,land:-1,ramp:run>0?1:0};}
+  // the shuttle: a unit comes down into the open bay shortly before its turn, then falls onto its own spot; the drops are GAP
+  // apart (closer when the load is big), the last one landing exactly at `at`
+@@ -167,9 +186,11 @@ function stage(S,K,o={}){
+     // the engine pod it lost: tumbling on its own, then lying by the wreck (a ship that died on the ground: beside the hull)
+     if(P.pod){e.set(P.pod.rx,P.yaw,P.pod.rz,'YXZ');q.setFromEuler(e);put('pod'+X,m2.compose(p.set(P.pod.x,P.pod.y,P.pod.z),q,s));}
+     else if(P.wreck){e.set(1.6,.5,0,'YXZ');q.setFromEuler(e);put('pod'+X,m2.compose(p.set(d.pod[0],d.pod[1],d.pod[2]),q,s).premultiply(m));}}
+-   else if(hauler){put('hull',m);e.set(lerp(d.closedAngle,d.openAngle,P.ramp),0,0);q.setFromEuler(e);put('ramp',m2.compose(p.set(d.hinge[0],d.hinge[1],d.hinge[2]),q,s).premultiply(m));}
++   else if(hauler){put('hull',m);e.set(lerp(d.closedAngle,it.ship?.flight?.rampOpen??d.openAngle,P.ramp),0,0);   /* 5E-2d2 critic round 3: down to its own flight's angle (the ground as drawn at its foot) */q.setFromEuler(e);put('ramp',m2.compose(p.set(d.hinge[0],d.hinge[1],d.hinge[2]),q,s).premultiply(m));}
+    else{put('shuttle',m);   // the two bay doors: one panel, the other the same panel turned half round (the bay is symmetric)
+-    for(const sd of [0,1]){const hg=d.door.hinge;e.set(0,sd*Math.PI,-(P.bay||0)*d.door.open,'YXZ');q.setFromEuler(e);put('door',m2.compose(p.set(sd?-hg[0]:hg[0],hg[1],hg[2]),q,s).premultiply(m));}}
++    // 5E-2d2 critic round 3 ("the bay opening is not visible"): the flaps swing DOWN and hang under the hull (the sign was the
++    // other way: both turned up into the hull and vanished inside it, so an open bay looked like a shut one)
++    for(const sd of [0,1]){const hg=d.door.hinge;e.set(0,sd*Math.PI,(P.bay||0)*d.door.open,'YXZ');q.setFromEuler(e);put('door',m2.compose(p.set(sd?-hg[0]:hg[0],hg[1],hg[2]),q,s).premultiply(m));}}
+    // what a view may want to answer with dust, fire and sound
+    if(prev){if(!prev.down&&P.down&&!P.wreck)ev.push({k:'down',key,kind:P.kind,x:P.x,y:P.y,z:P.z});if(!prev.flash&&P.flash)ev.push({k:'hit',key,kind:P.kind,x:P.x,y:P.y,z:P.z});if(!prev.wreck&&P.wreck)ev.push({k:'crash',key,kind:P.kind,x:P.x,y:P.y,z:P.z});
+     if(prev.phase!=='leave'&&P.phase==='leave')ev.push({k:'lift',key,kind:P.kind,x:P.x,y:P.y,z:P.z});}
+diff --git a/js/conquest/kit/warmodels.js b/js/conquest/kit/warmodels.js
+index 0911e99..cc72128 100644
+--- a/js/conquest/kit/warmodels.js
++++ b/js/conquest/kit/warmodels.js
+@@ -60,7 +60,7 @@ function flag(b,h,w,fh,m,o={}){const n=b.hi?3:2,pm=o.pole,wv=k=>k?Math.sin(k*2.1
+ // ------------------------------------------------------------------ the Parasite look -----------------------------------
+ // the shared Parasite palette plus this file's paints; a wreck gets every surface sooted and every glow dead (fires stay)
+ function parPal(b,wreck,fall){const K=b.k,P=Object.assign({},K.pal.par,{blue:K.mat(0x1f5f8a,'paint',.6),white:K.mat(0xc9c2b0,'paint',.6),deck:K.mat(0x4d4c52,'metal',.75),tread:K.mat(0x5c5a5e,'metal',.8),
+-   growth:K.mat(0x5a141a,'flat',0,.1),growthD:K.mat(0x30090d,'flat',0,.1),glassTop:{c:K.col(0x1c0508),a:1.5,j:0},lamp:K.glow(WK.PAR.red,1)});
++   growth:K.mat(0x5a141a,'flat',0,.1),growthD:K.mat(0x30090d,'flat',0,.1),glassTop:{c:K.col(0x1c0508),a:1.5,j:0},lamp:K.glow(WK.PAR.red,1),rampDeck:{c:K.col(0xd6d0c2).map(v=>v*.8),a:.26,j:0}});   // rampDeck (5E-2d2 critic round 3): the pale plate of the hauler's ramp and of the shuttle's bay flaps, lit by its own edge lamps (a soft pale self-light: as plain paint it was the sand's own value from the drill's camera and vanished into the ground)
+  // 5E-2d2 critic round 2 (the ships read brown, cream and orange from the drill's high camera, and LOW lost the red: its shader
+  // draws no paint chips): the SHIPS' own paints. Oxide-red hull paint in the vertex colours (three shades), a red cap along
+  // every top edge, a keel in red lead, the hold floor and the ramp's tread lit red from inside (a soft glow of the one Parasite
+@@ -111,11 +111,17 @@ function splitter(wreck,ZB,F,P){const cutS=(S,z0,z1)=>{const at=z=>{for(let i=0;
+ // two stern thrusters, twin landing skids. Flanks carry plundered plates and lashed loot; flags fly from the bridge.
+ const HAUL={size:[16.2,10.3,26],deckY:1.3,zH:10.2,rampLen:5.6,rampW:7.9,closed:-1.33,open:Math.asin(1.3/5.6),rake:Math.cos(1.33)/Math.sin(1.33)};
+ function haulRamp(q,P,LV,sd){const hi=q.hi,L=HAUL.rampLen,hw=HAUL.rampW/2,wreck=P.wreck;
+- zloft(q,[[0,-.4],[4.6,-.4],[L,-.1]].map(([z,yb])=>({z,p:[[-hw,yb],[hw,yb],[hw,0],[-hw,0]]})),(z,i)=>i===2?P.tread:i===0?P.iron:P.ironD,{a:P.ironD,z:P.hazard});
++ // 5E-2d2 critic round 3 ("the ramp is a red light spill, not a plate"): the deck is a PALE plate (it was a dark tread under a
++ // red glow from the hinge to the foot: red on a red ship beside red light on the ground), with a hazard-striped band 1.3 m
++ // wide down both edges that reads from the drill's steep camera (the kerbs' own bands were 0.4 m wide: under 4 px there),
++ // on LOW too (wider stripes, the same design); the hold's red light now only falls on its first 1.3 m, at the hinge
++ zloft(q,[[0,-.4],[4.6,-.4],[L,-.1]].map(([z,yb])=>({z,p:[[-hw,yb],[hw,yb],[hw,0],[-hw,0]]})),(z,i)=>i===2?(wreck?P.tread:P.rampDeck):i===0?P.iron:P.ironD,{a:P.ironD,z:P.hazard});
+  // 5E-2d2 critic round 2 ("the ramp is dark on dark ground: give it yellow edges and red light from the hold"): both kerbs are
+- // hazard yellow (banded on HIGH), and the tread is lit red from the hold, strongest at the hinge, fading toward the foot
+- for(const s of [-1,1]){qb(q,s*(hw-.2),0,L/2+.15,.4,.3,L-.5,P.hazard,'b');if(hi&&!wreck)for(let k=0;k<4;k++)qb(q,s*(hw-.2),.3,.8+k*1.25,.42,.012,.5,P.hazardD,'b');}
+- if(!wreck)face(q,[[-hw+.42,.02,.05],[hw-.42,.02,.05],[hw-.42,.02,L-.6],[-hw+.42,.02,L-.6]],[P.spill,P.spill,P.spill0,P.spill0],[0,-9,0]);
++ // hazard yellow (banded on HIGH)
++ for(const s of [-1,1]){qb(q,s*(hw-.2),0,L/2+.15,.4,.3,L-.5,P.hazard,'b');if(hi&&!wreck)for(let k=0;k<4;k++)qb(q,s*(hw-.2),.3,.8+k*1.25,.42,.012,.5,P.hazardD,'b');
++  if(!wreck){const x0=s*(hw-.4),x1=s*(hw-1.3),n=hi?7:4,pz=(L-.75)/n;face(q,[[x0,.016,.1],[x1,.016,.1],[x1,.016,L-.6],[x0,.016,L-.6]],P.hazard,[0,-9,0]);   // the striped band: yellow, with dark chevrons raked toward the foot
++   for(let k=0;k<n;k++){const z0=.1+k*pz;face(q,[[x0,.024,z0],[x1,.024,z0+pz*.5],[x1,.024,z0+pz],[x0,.024,z0+pz*.5]],P.hazardD,[0,-9,0]);}}}
++ if(!wreck)face(q,[[-hw+1.3,.02,.05],[hw-1.3,.02,.05],[hw-1.3,.02,1.35],[-hw+1.3,.02,1.35]],[P.spill,P.spill,P.rampDeck,P.rampDeck],[0,-9,0]);
+  if(hi){for(let k=1;k<=7;k++)qb(q,0,0,k*.68,HAUL.rampW-.8,.05,.14,P.ironD,'b');for(const [x0,x1] of [[-3.7,-1.5],[-1.1,1.1],[1.5,3.7]])q.tube([x0,-.2,-.02],[x1,-.2,-.02],.3,P.ironD,{n:6,caps:true});}
+  else qb(q,0,-.42,-.02,7.4,.46,.5,P.ironD,'t');
+  for(let k=0;k<8;k++){const x0=-hw+.4+k*(HAUL.rampW-.8)/8;face(q,[[x0,.014,L-.55],[x0+(HAUL.rampW-.8)/8,.014,L-.55],[x0+(HAUL.rampW-.8)/8,.014,L-.12],[x0,.014,L-.12]],k%2?P.hazardD:P.hazard,[0,-9,0]);}
+@@ -271,8 +277,13 @@ WK.model('par-hauler',hauler,{aoH:3.2,aoMin:.6,ship:{noz:[[6.45,1.1,6.4],[-6.45,
+ // nozzles' mouths, the doors' hinge, where the pod a shot-down shuttle loses lies beside a wreck that died on the ground.
+ const SK=1.4,SHUT={size:[14.3,6.5,16.5],hoverY:7.5,k:SK,bay:[0,.5*SK,-.4*SK],bayW:2.2*SK,bayL:5.2*SK,noz:[[3.95*SK,1.26*SK,-.75*SK],[-3.95*SK,1.26*SK,-.75*SK]],door:{hinge:[1.1*SK,1.31*SK,-.4*SK],open:1.85},pod:[-5.6*SK,.98*SK,3*SK]};
+ // one bay door in its hinge's frame: the hinge runs along z through the origin, the panel reaches toward -x; its inside is lit red
+-function shutDoor(q,P,LV){const w=1.1,h=2.6;qb(q,-w/2,-.07,0,w,.07,h*2,LV.hullD,'t');face(q,[[-w,0,-h],[0,0,-h],[0,0,h],[-w,0,h]],P.spill,[0,-9,0]);
+- face(q,[[-w,-.075,-h],[-w+.3,-.075,-h],[-w+.3,-.075,h],[-w,-.075,h]],P.hazard,[0,9,0]);qb(q,-w+.04,-.13,0,.08,.14,h*2,P.hazard,'');}
++// 5E-2d2 critic round 3 ("the bay opening is not visible"): the flaps now swing DOWN (dropship.js stage) and hang under the hull
++// between the skids, so their OUTER face is what the drill's camera and a side view see: it is a pale plate (it was the
++// hull's dark red: a dark flap in the hull's shadow) with a hazard band along its free edge, chevrons on HIGH; the inside
++// is the hold's brightest red, facing the drop.
++function shutDoor(q,P,LV){const w=1.1,h=2.6,hi=q.hi;qb(q,-w/2,-.07,0,w,.07,h*2,P.rampDeck,'t');face(q,[[-w,0,-h],[0,0,-h],[0,0,h],[-w,0,h]],P.holdHi,[0,-9,0]);
++ face(q,[[-w,-.075,-h],[-w+.36,-.075,-h],[-w+.36,-.075,h],[-w,-.075,h]],P.hazard,[0,9,0]);qb(q,-w+.04,-.13,0,.08,.14,h*2,P.hazard,'');
++ if(hi)for(let k=0;k<6;k++){const z0=-h+k*h/3;face(q,[[-w,-.08,z0],[-w+.36,-.08,z0+h/6],[-w+.36,-.08,z0+h/3],[-w,-.08,z0+h/6]],P.hazardD,[0,9,0]);}}
+ function shuttle(b0,o){b0.at(0,0,0,0,b=>shuttleBody(b,o),0,0,SK);}
+ function shuttleBody(b,o){const K=b.k,hi=b.hi,wreck=!!o.wreck,fall=!!o.fall&&!wreck,sd=(o.seed|0)||1,part=wreck||fall?null:o.part,P=parPal(b,wreck||part==='pod',fall),LV=livery(P,sd,K.tint),ZB=-2.9,R=P.red,Rd=P.redDim,D=P.glassTop,L=LV.L,pale=P.plateSet[3];
+  if(part==='door'){shutDoor(b,P,LV);return;}
+diff --git a/js/conquest/plotview.js b/js/conquest/plotview.js
+index b359d65..edfa7de 100644
+--- a/js/conquest/plotview.js
++++ b/js/conquest/plotview.js
+@@ -582,8 +582,25 @@ function hideStruct(id,p){const R=X.R;if(!R)return;if(id.startsWith('w:')){const
+ // Session 5E-2d2 (owner, Nov 14 + Nov 21): the Parasite dropships of a recorded raid (js/conquest/dropship.js). The plan is made
+ // from the finished recording and never read back: every unit still appears at the time and the place the simulation gave it;
+ // before that moment it is only shown riding its ship to that exact place. Each raid's ships are patched from its seed.
++// 5E-2d2 critic round 3 ("the ramp is a red light spill, not a plate"; "the hauler's impact lacks the shockwave ring"): the
++// ground AS DRAWN, read from the town's own terrain meshes (townkit.js terrain: a square grid of P.heightAt at its corners,
++// raised 2 to 8 m past the plot's edge, then a ring of far hills). The ships stood at P.heightAt: past the plot's edge that
++// is under the drawn ground (the CC10 fixture's hauler was buried 2.1 to 2.8 m, its ramp under the sand; a ship shot down in
++// its approach lay inside a far hill with its ring, its scorch and most of its fire), and across a lane's cut through a
++// crater rim P.heightAt steps where the mesh slopes (a dust ring there was cut into hard shards). Presentation only: the
++// units' recorded places and the simulation's own heights are not touched (dropship.js planDrill, o.drawn).
++// -> (x,z) => height, or null where the meshes are not the ones this reads (the ships then keep P.heightAt).
++function drillDrawnGround(R){const ms=R.g.terrain.children,sq=m=>{const A=m.geometry?.attributes?.position,n=A?Math.round(Math.sqrt(A.count)):0;return n>1&&n*n===A.count&&A.array[0]===A.array[3]&&A.array[5]>A.array[2];},m=ms.find(sq);if(!m)return null;
++ const a=m.geometry.attributes.position.array,N=Math.round(Math.sqrt(a.length/3)),x0=a[0],z0=a[2],st=a[5]-a[2],lim=(N-1)*st,far=ms.find(o=>o.name==='cq-town-far'),f=far?.geometry?.attributes?.position?.array||null;
++ // the far hills: columns of RN vertices along rays from the middle, A2 rays round; a point lies between two rays, in one of the 2 (RN-1) triangles there
++ let RN=0,A2=0;if(f){const n=f.length/3;for(let i=1;i<n;i++)if(Math.abs(f[i*3+2])>1e-6){RN=i;break;}A2=RN>1&&n%RN===0?n/RN-1:0;}
++ const tri=(x,z,i,j,k)=>{const ax=f[i*3],az=f[i*3+2],bx=f[j*3]-ax,bz=f[j*3+2]-az,cx=f[k*3]-ax,cz=f[k*3+2]-az,d=bx*cz-bz*cx;if(!d)return null;const u=((x-ax)*cz-(z-az)*cx)/d,v=(bx*(z-az)-bz*(x-ax))/d;return u>=-1e-4&&v>=-1e-4&&u+v<=1.0001?f[i*3+1]+u*(f[j*3+1]-f[i*3+1])+v*(f[k*3+1]-f[i*3+1]):null;};
++ const hill=(x,z)=>{if(A2<1)return null;let th=Math.atan2(z,x);if(th<0)th+=Math.PI*2;const c=Math.min(A2-1,Math.floor(th/(Math.PI*2)*A2));for(let r=0;r<RN-1;r++){const v=c*RN+r,y=tri(x,z,v,v+RN,v+1)??tri(x,z,v+1,v+RN,v+RN+1);if(y!==null)return y;}return null;};
++ return (x,z)=>{const u=(x-x0)/st,v=(z-z0)/st;if(u<0||v<0||u>N-1||v>N-1){const y=hill(x,z);if(y!==null)return y;}
++  const i=Math.max(0,Math.min(N-2,Math.floor(u))),j=Math.max(0,Math.min(N-2,Math.floor(v))),fu=Math.max(0,Math.min(1,u-i)),fv=Math.max(0,Math.min(1,v-j)),h=(p,q)=>a[((i+p)*N+j+q)*3+1],h00=h(0,0),h11=h(1,1);   // each square is cut along the diagonal from its (0,0) corner
++  return fv>=fu?h00+(h(0,1)-h00)*fv+(h11-h(0,1))*fu:h00+(h(1,0)-h00)*fu+(h11-h(1,0))*fv;};}
+ function drillShips(D,R,p){D.ships=null;const DS=root.ConquestDropship,WK=root.ConquestWorldKit;if(!DS||!WK||!R||!p)return;
+- try{const plan=DS.planDrill(P,p,D.r,{seed:(D.log?.seed|0)||(D.r.seed|0)||1,hit:X.dropshipHit||null});   /* X.dropshipHit {shipKey: time}: nothing shoots a ship in the drill today; the capture tool (and a later session) shows one shot down with it */if(!plan.ships.length)return;
++ try{let drawn=null;try{drawn=drillDrawnGround(R);}catch(e){}const plan=DS.planDrill(P,p,D.r,{seed:(D.log?.seed|0)||(D.r.seed|0)||1,hit:X.dropshipHit||null,drawn});   /* X.dropshipHit {shipKey: time}: nothing shoots a ship in the drill today; the capture tool (and a later session) shows one shot down with it */if(!plan.ships.length)return;
+   if(!R.ships||R.ships.variant!==plan.variant){if(R.ships)R.ships.stage.dispose();R.ships={variant:plan.variant,stage:DS.stage(R.S,WK.kit(R.S),{variant:plan.variant,max:8})};R.g.actors.add(R.ships.stage.group);}
+   R.ships.stage.clear();D.ships=plan;D.shipEv=[];D.shipFx=0;}catch(e){D.ships=null;}}
+ function drillShipsDraw(D,R,cnt,m){const pl=D.ships,DS=root.ConquestDropship,list=[],rd=D.riders||(D.riders=[]);D.shipNow=list;rd.length=0;
+@@ -598,17 +615,17 @@ function drillShipsDraw(D,R,cnt,m){const pl=D.ships,DS=root.ConquestDropship,lis
+ const RIDER={r:1.5,s:2.4,b:2.4,w:1,d:1.3};
+ function drillShipsFx(D,F,dt){const DS=root.ConquestDropship,pl=D.ships,rate=X.drillRate||1.6,low=!!X.R?.S.low,p=plotOf();if(!F.ship||!DS.fxOf)return;
+  for(const e of D.shipEv.splice(0)){const big=e.kind==='hauler'?1:.6;if(e.k==='hit')F.killBurst(e.x,e.y+3,e.z,5*big);else if(e.k==='crash'){F.blast(e.x,e.y+.5,e.z,7*big,1);F.shatter('parasite',e.x,e.y,e.z,5*big,5*big,0,0);}}   // pooled extras: the flying plates, the shake
+- for(const it of D.shipNow||[]){const q=it.pose;F.ship(DS.fxOf(it.ship.flight,q,D.t,{gy:pl.ground(q.x,q.z),gnd:pl.ground,rate,low}));}
+- for(const o of D.riders||[])F.shipRider(o.x,o.y,o.z,o.yaw,RIDER[o.k]||1.5,o.move,o.land>=0?o.land/rate:-1,o.air,1,o.ramp||o.tau<=0&&!o.air&&o.land<0?2:0,pl.ground(o.x,o.z));   // waiting in the hold, on the ramp or in the bay: its headlights only
++ for(const it of D.shipNow||[]){const q=it.pose;F.ship(DS.fxOf(it.ship.flight,q,D.t,{gy:pl.drawn(q.x,q.z),gnd:pl.drawn,rate,low}));}   // 5E-2d2 critic round 3: on the ground as drawn (drillDrawnGround)
++ for(const o of D.riders||[])F.shipRider(o.x,o.y,o.z,o.yaw,RIDER[o.k]||1.5,o.move,o.land>=0?o.land/rate:-1,o.air,1,o.ramp||o.tau<=0&&!o.air&&o.land<0?2:0,pl.drawn(o.x,o.z));   // waiting in the hold, on the ramp or in the bay: its headlights only
+  const w=pl.waves.find(at=>D.t>=at&&D.t<at+1.6);if(w!==undefined&&p){const k=1-(D.t-w)/1.6;for(const [id,kind,x,z] of D.now||[]){const e=pl.byUnit.get(id);if(!e||e.ship.at!==w||e.ship.flight.hitAt!==null)continue;F.shipRider(x,P.heightAt(p.site,x,z)+(kind==='d'?7:0),z,Math.atan2(-x,-z),RIDER[kind]||1.5,true,-1,kind==='d',k);}}}
+ // The drill camera's assist (5E-2d2 critic round 2; the owner: "you see the Parasites getting off the ship"; from the drill's
+ // default camera they were 20 px). When the FIRST hauler of a drill comes down and the pilot has not touched anything for
+ // 3 s, the build camera eases toward that landing lane and in for the unload, then eases back. When several haulers land at
+ // once it is the one on the far side of the town from the camera: its bow ramp faces the camera, so the wave rolls down it
+ // toward the pilot, headlights first (on the near lane he saw the ship's stern and the units' backs).
+-// In: by a third, and on to 95 m when a third is still farther than that (the drill's own camera stands 164 to 254 m out to
+-// show the whole town; a third in from 254 m left a Hoard Fortress 18 px wide on a phone; 95 m is the build view's own
+-// distance, 95 to 120 m: about 35 px), never closer than 30% of where the pilot had it. It looks at the hold behind the bow
++// In: by a third, and on to FOCUS.dist when a third is still farther than that (the drill's own camera stands 164 to 254 m
++// out to show the whole town; a third in from 254 m left a Hoard Fortress 18 px wide on a phone; round 2 went on to 95 m,
++// the build view's own distance; round 3 to 66 m, below), never closer than 30% of where the pilot had it. It looks at the hold behind the bow
+ // (15 m out from the row: the ship above it, the row the units roll to below it).
+ // It never writes X.cam: it is an offset on top of the pilot's camera (placeCam), a function of the replay clock alone, so it
+ // changes nothing the drill simulates and nothing the pilot can do. Any press, drag, pinch, wheel or key while it runs ends
+@@ -616,10 +633,16 @@ function drillShipsFx(D,F,dt){const DS=root.ConquestDropship,pl=D.ships,rate=X.d
+ // into X.cam at that instant), so nothing jumps and nothing fights him. Whether it runs is decided once, when the hauler is
+ // about to touch down: not if anything was touched in the 3 s before. Never with reduced motion. X.drillFocus=false switches
+ // it off (the capture tool frames its own pictures).
+-const FOCUS={near:1,zoom:1/3,dist:95,lead:1.4,in:2,after:.5,out:2.4},focusDist=(d,k)=>Math.max(45,d+(Math.min(d*(1-FOCUS.zoom),Math.max(FOCUS.dist,d*.3))-d)*k);
++// 5E-2d2 critic round 3 (the lead's decision 7; "the ship is about 95 CSS px wide and units about 20 px with the assist"): in
++// to 66 m (it was 95 m), about 0.7 of the distance, so a unit is about 1.4 x as wide on screen. Everything else is kept: the
++// floor (never closer than 30% of the pilot's own distance: from the drill's own camera at a Command Center 10 town, 254 m
++// out, that floor is 76 m), the cancel rules, the 3 s rule, reduced motion, the ease in and out, the point it looks at. At
++// 66 to 76 m the whole hauler (26 m), its ramp and the row the wave rolls to stay inside the 3D view at 390x844, 320x568
++// and in the wide strip at 1366x768 (looked at: conquest-dropship-browser.py assist-on).
++const FOCUS={near:1,zoom:1/3,dist:66,lead:1.4,in:2,after:.5,out:2.4},focusDist=(d,k)=>Math.max(45,d+(Math.min(d*(1-FOCUS.zoom),Math.max(FOCUS.dist,d*.3))-d)*k);
+ function drillFocus(D){const pl=D.ships;if(!pl||X.drillFocus===false||D.focusOff)return null;
+  let f=D.focus;if(f===undefined){const c=X.cam,hs=pl.ships.filter(s=>s.kind==='hauler'&&s.flight.hitAt===null),t1=Math.min(...hs.map(s=>s.at)),near=s=>s.row.x*Math.sin(c.yaw)+s.row.z*Math.cos(c.yaw),s=hs.filter(s=>s.at===t1).sort((a,b)=>near(a)-near(b))[0];
+-  const fx=s?s.row.x+s.out[0]*15:0,fz=s?s.row.z+s.out[1]*15:0,up=s?pl.ground(fx,fz)/Math.tan(Math.min(c.tilt,1.2)):0;   // the camera looks at a point on the y = 0 plane: a lane on a rise is centred by looking that much past it
++  const fx=s?s.row.x+s.out[0]*15:0,fz=s?s.row.z+s.out[1]*15:0,up=s?pl.drawn(fx,fz)/Math.tan(Math.min(c.tilt,1.2)):0;   // the camera looks at a point on the y = 0 plane: a lane on a rise is centred by looking that much past it
+   f=D.focus=s?{key:s.key,x:fx-Math.sin(c.yaw)*up,z:fz-Math.cos(c.yaw)*up,t0:s.at+s.flight.T.down-FOCUS.lead,t1:s.at+FOCUS.after}:null;}
+  if(!f||D.t<f.t0||D.t>f.t1+FOCUS.out)return null;
+  if(!f.on){if(reduced()||performance.now()-(X.camAt||0)<3000||X.view==='drive'||X.mode!=='defend'||X.place||X.visit||X.tour){D.focusOff=true;return null;}f.on=true;}
+diff --git a/js/fx3d.js b/js/fx3d.js
+index cb59d7f..027eee0 100644
+--- a/js/fx3d.js
++++ b/js/fx3d.js
+@@ -870,12 +870,16 @@ function create(T,host){
+  // Everything that lies on the ground under a ship follows the ground (gnd(x,z) -> its height; the caller's own terrain): a
+  // flat ring or disc at one height was cut into hard-edged pieces by every rise of a crater's floor.
+  // gring: a soft ring lying on the terrain; gdisc: a soft disc on it (in four pieces when it is wide)
+- function gring(x,y,z,r,w,col,a,n,o,gnd){if(!gnd){ring(x,y+.12,z,r,w,col,a,n,0,0,0,TAU,o);return;}let ax=0,ay=0,az=0,bx=0,by=0,bz=0;
++ // rise (5E-2d2 critic round 3, "a hard faceted shard beside the ring" under a shuttle on LOW): dust does not climb a wall.
++ // Where the ground under a piece of the ring stands more than `rise` metres above or below the ground at its middle (y) the
++ // piece is gone, fading over that height: a dust wave ran up the facets of a crater rim beside the lane, each facet a
++ // hard-edged pale shard, and was cut along the rim's crest.
++ function gring(x,y,z,r,w,col,a,n,o,gnd,rise){if(!gnd){ring(x,y+.12,z,r,w,col,a,n,0,0,0,TAU,o);return;}let ax=0,ay=0,az=0,bx=0,by=0,bz=0;
+   for(let i=0;i<=n;i++){const t=i/n*TAU,c=Math.cos(t),sn=Math.sin(t),ix=x+c*(r-w),iz=z+sn*(r-w),ox=x+c*(r+w),oz=z+sn*(r+w),iy=gnd(ix,iz)+.22,oy=gnd(ox,oz)+.22;
+-   if(i)quad(ax,ay,az,ix,iy,iz,ox,oy,oz,bx,by,bz,0,-1,0,-1,0,1,0,1,col[0],col[1],col[2],a,o);ax=ix;ay=iy;az=iz;bx=ox;by=oy;bz=oz;}}
++   if(i){const k=rise?clamp(1.25-Math.max(Math.abs(ay-y),Math.abs(by-y),Math.abs(iy-y),Math.abs(oy-y))/rise,0,1):1;if(k>0)quad(ax,ay,az,ix,iy,iz,ox,oy,oz,bx,by,bz,0,-1,0,-1,0,1,0,1,col[0],col[1],col[2],a*k,(o||0)*k);}ax=ix;ay=iy;az=iz;bx=ox;by=oy;bz=oz;}}
+  function gdisc(x,y,z,r,col,a,o,gnd){if(!gnd){disc(x,y+.1,z,r,col,a,o);return;}const m=r>5?2:1,st=2/m,G=(u,v)=>gnd(x+u*r,z+v*r)+.12;
+   for(let i=0;i<m;i++)for(let j=0;j<m;j++){const u0=-1+i*st,u1=u0+st,v0=-1+j*st,v1=v0+st;quad(x+u0*r,G(u0,v0),z+v0*r,x+u1*r,G(u1,v0),z+v0*r,x+u1*r,G(u1,v1),z+v1*r,x+u0*r,G(u0,v1),z+v1*r,u0,v0,u1,v0,u1,v1,u0,v1,col[0],col[1],col[2],a,o);}}
+- function dustRing(x,y,z,r,w,a,gnd){gring(x,y,z,r,w,DUSTC,a*.34,lowQ?16:28,a*.6,gnd);}
++ function dustRing(x,y,z,r,w,a,gnd){gring(x,y,z,r,w,DUSTC,a*.34,lowQ?16:28,a*.6,gnd,2.4);}
+  // black smoke: it hides what is behind it and adds almost no light
+  function soot(x,y,z,r,a){sprite(x,y,z,r,SOOT,.5,a);}
+  // thrustDust(x, ground y, z, r, k): a ring of dust rolling outward over the ground from under a ship (r = the ship's half
+@@ -883,8 +887,8 @@ function create(T,host){
+  // gnd(x,z) -> the ground's height there (the ring rolls over the terrain, not through it); without it, y everywhere.
+  function thrustDust(x,y,z,r,k,seed,gnd){if(!(k>.03))return;const n=lowQ?8:16,sd=seed||0;
+   for(let j=0;j<2;j++){const f=fr(time*.5+j*.5+hsh(sd)*.5),al=k*(1-f)*Math.min(1,f*5);dustRing(x,y,z,r*.9+f*(6+r*.9),1.4+2.6*f,al*.8,gnd);}   // two waves rolling out, one behind the other
+-  for(let i=0;i<n;i++){const f=fr(time*.55+i*.618+hsh(sd+i)*.3),a=i/n*TAU+hsh(sd+i*7)*.5+time*.12,rr=r*.8+f*(6+r*.9),px=x+Math.cos(a)*rr,pz=z+Math.sin(a)*rr,py=gnd?gnd(px,pz):y,al=k*(1-f)*Math.min(1,f*5),sz=(2.6+3.4*f)*(.7+r*.05);
+-   dust(px,py,pz,sz,al,f*.6);}}
++  for(let i=0;i<n;i++){const f=fr(time*.55+i*.618+hsh(sd+i)*.3),a=i/n*TAU+hsh(sd+i*7)*.5+time*.12,rr=r*.8+f*(6+r*.9),px=x+Math.cos(a)*rr,pz=z+Math.sin(a)*rr,py=gnd?gnd(px,pz):y,al=k*(1-f)*Math.min(1,f*5)*clamp(1.25-Math.abs(py-y)/2.4,0,1),sz=(2.6+3.4*f)*(.7+r*.05);   // (5E-2d2 critic round 3: no puff up a wall either, gring)
++   if(al>0)dust(px,py,pz,sz,al,f*.6);}}
+  // a hull on fire (immediate) and its black smoke rising (immediate: three puffs cycling upward)
+  function hullFlame(x,y,z,r,k){if(!(k>.02))return;const f=quiet()?.9:.75+.25*rnd();sprite(x,y+r*.35,z,r*(.8+.2*f),FIRD,.55*k*f);sprite(x+(f-.87)*r*.6,y+r*.45,z+(.87-f)*r*.6,r*.5*f,FIRO,.8*k*f);sprite(x,y+r*.5,z,r*.24*f,FIRW,.8*k);}
+  function hullSmoke(x,y,z,r,k,seed){const n=lowQ?2:3;for(let i=0;i<n;i++){const f=fr(time*.5+i/n+hsh((seed||0)+i)*.2);soot(x+f*f*r*.5,y+r*.3+f*r*1.6,z,r*(.35+.5*f),(k===undefined?1:k)*.6*(1-f)*Math.min(1,f*6));}}
+@@ -920,12 +924,23 @@ function create(T,host){
+   if(!dead&&hv&&o.downK>=0&&o.downK<1.5*rate){const k=o.downK/rate/1.5,e=eo(k),f=1-k;dustRing(o.x,gy,o.z,W*.5+e*W*.95,1.2+2.6*e,f,o.gnd);
+    for(let i=0;i<(lowQ?5:10);i++){const a=i/(lowQ?5:10)*TAU+hsh(sd+i)*1;dust(o.x+Math.cos(a)*(W*.5+e*W*.8),gy,o.z+Math.sin(a)*(W*.5+e*W*.8),3+3.5*e,f*.9,e*1.2);}}
+   // ---- the hauler's ramp: the hold's red light down the ramp and onto the ground at its foot ----
+-  if(hv&&!dead&&o.ramp>.05){const k=o.ramp,hw=o.rampW*.5,z0=o.foot-1.2,z1=o.foot+8,a=shipAt(o,-hw,0,z0,S4),ax=a[0],az=a[2],b=shipAt(o,-hw*1.9,0,z1,S4),bx=b[0],bz=b[2],c=shipAt(o,hw*1.9,0,z1,S4),cx=c[0],cz=c[2],d=shipAt(o,hw,0,z0,S4),y=gy+.12;
+-   quad(ax,y,az,bx,y,bz,cx,y,cz,d[0],y,d[2],0,-1,1,-1,1,1,0,1,PARC[0],PARC[1],PARC[2],.62*k,0);
+-   const m=shipAt(o,0,o.deckY+1.5,o.hinge[2]-1.5);sprite(m[0],m[1],m[2],o.rampW*.62,PARC,.42*k*fl);const ft=shipAt(o,0,0,o.foot+.6);disc(ft[0],y,ft[2],hw*1.5,PARC,.4*k);}
++  // 5E-2d2 critic round 3 ("the ramp is a red light spill, not a plate"): the red light stays in the hold's mouth and on the
++  // ground past the ramp's foot (it lay over the whole ramp: a 4.9 m glow at the hinge and a pool round the foot, so the
++  // plate under them never showed), each piece at the ground's own height there; and while the ramp is down a row of
++  // white-hot lamps burns along both its edges from the hinge to the foot (a lit strip and 5 lamps a side, 3 on LOW)
++  if(hv&&!dead&&o.ramp>.05){const k=o.ramp,hw=o.rampW*.5,z0=o.foot+.5,z1=o.foot+8.5,G=(lx,lz)=>{const p=shipAt(o,lx,0,lz,S4);S4[1]=(o.gnd?o.gnd(p[0],p[2]):gy)+.14;return S4;};
++   const a=G(-hw,z0),ax=a[0],ay=a[1],az=a[2],b=G(-hw*1.9,z1),bx=b[0],by=b[1],bz=b[2],c=G(hw*1.9,z1),cx=c[0],cy=c[1],cz=c[2],d=G(hw,z0);
++   quad(ax,ay,az,bx,by,bz,cx,cy,cz,d[0],d[1],d[2],0,-1,1,-1,1,1,0,1,PARC[0],PARC[1],PARC[2],.58*k,0);
++   const m=shipAt(o,0,o.deckY+1.3,o.hinge[2]-3.4);sprite(m[0],m[1],m[2],o.rampW*.5,PARC,.42*k*fl);const ft=G(0,o.foot+3.6);disc(ft[0],ft[1],ft[2],hw*1.25,PARC,.36*k);
++   const on=clamp((k-.6)/.35,0,1);if(on>0&&o.rampLen){const ca=Math.cos(o.rampA||0),sa=Math.sin(o.rampA||0),n=lowQ?3:5,hy=o.hinge[1]+.5;
++    for(const s of [-1,1]){const A=shipAt(o,s*(hw-.2),hy,o.hinge[2]+.25,S4),x0=A[0],y0=A[1],w0=A[2],B=shipAt(o,s*(hw-.2),hy-o.rampLen*sa,o.hinge[2]+o.rampLen*ca,S4),x1=B[0],y1=B[1],w1=B[2];
++     seg(x0,y0,w0,x1,y1,w1,.22,.22,FIRW,.8*on);for(let i=0;i<n;i++){const u=i/(n-1);sprite(x0+(x1-x0)*u,y0+(y1-y0)*u,w0+(w1-w0)*u,.5,FIRW,.95*on*(q?1:.86+.14*Math.sin(time*9+i*1.7+s)));}}}}
+   // ---- the shuttle's bay: a cone of red light onto the drop circle ----
++  // 5E-2d2 critic round 3 ("the bay opening is not visible"): a floodlight. The cone from the open bay down to the ring is the
++  // Parasite red with a hot core and a lamp burning in the bay's mouth (it was two faint red ribbons, 0.2 and 0.14: not seen
++  // on lit sand); it follows the bay's own opening (o.bay), so it comes on as the flaps swing down and goes off as they shut
+   if(!hv&&!dead&&o.bay>.05&&o.bayAt){const k=o.bay,p=shipAt(o,o.bayAt[0],o.bayAt[1]+.6,o.bayAt[2]),px=p[0],py=p[1],pz=p[2],r=o.bayW*1.5;
+-   seg(px,py,pz,px,gy+.2,pz,o.bayW*.5,r*1.05,PARC,.2*k*fl);seg(px,py,pz,px,gy+.2,pz,o.bayW*.3,r*.5,PARC,.14*k);sprite(px,py-.3,pz,o.bayW*.9,PARH,.55*k*fl);
++   seg(px,py,pz,px,gy+.2,pz,o.bayW*.5,r*1.05,PARC,.44*k*fl);seg(px,py,pz,px,gy+.2,pz,o.bayW*.26,r*.5,PARH,.28*k*fl);sprite(px,py-.3,pz,o.bayW*.9,PARH,.7*k*fl);sprite(px,py-.5,pz,o.bayW*.36,FIRW,.85*k);
+    gdisc(px,gy,pz,r*1.3,PARC,.32*k,0,o.gnd);gring(px,gy,pz,r,.22,PARH,.9*k,lowQ?14:22,0,o.gnd);}   // the drop circle: a ring and a faint pool (a bright pool drowned the units landing in it)
+   // ---- the hit: a burst at the hit point, with sparks ----
+   if(o.hitK>=0){const t=o.hitK/rate,p=shipAt(o,W*.18,(o.H||6)*.45,L*.08),px=p[0],py=p[1],pz=p[2],R=W*.75;
+@@ -941,14 +956,25 @@ function create(T,host){
+   // ---- the pod it lost ----
+   if(o.pod){const p=o.pod,r=hv?2.2:1.7;sprite(p.x,p.y+.4,p.z,r*1.5,FIRD,.6*fl);sprite(p.x,p.y+.6,p.z,r*.8,FIRO,.8*fl);if(p.air)soot(p.x,p.y+r*1.6,p.z,r*1.3,.6);else hullSmoke(p.x,p.y,p.z,r*1.5,.8,sd+90);}
+   // ---- the impact and the wreck ----
+-  if(o.wreck){const t=o.impK>=0?o.impK/rate:99,x=o.x,z=o.z,ix=o.ix===undefined?x:o.ix,iz=o.iz===undefined?z:o.iz,sm=Math.min(1,t/.4),life=clamp((24-t)/7,0,1);
++  if(o.wreck){const t=o.impK>=0?o.impK/rate:99,x=o.x,z=o.z,ix=o.ix===undefined?x:o.ix,iz=o.iz===undefined?z:o.iz,sm=Math.min(1,t/.4),life=clamp((24-t)/7,0,1),rk=hv?1.5:1;
+    // the scorch it lies in: about 1.5 x the hull's length across, drawn out along the skid from where it struck
+    gdisc(x,gy,z,L*.75,BLK,.02,.7*sm,o.gnd);gdisc((x+ix)/2,gy,(z+iz)/2,L*.5,BLK,.02,.55*sm,o.gnd);gdisc(ix,gy,iz,L*.36,BLK,.02,.5*sm,o.gnd);
+-   if(t<.7){const e=eo(t/.7),f=1-t/.7,R=L*(.3+1.5*e);gring(ix,gy,iz,R,Math.min(.6+1.4*f,R*.12),FIRW,.5*f,lowQ?24:40,0,o.gnd);gdisc(ix,gy,iz,L*(.5+.8*e),FIRO,.4*f,0,o.gnd);}   // the impact ring runs out over the terrain (a flat shock front was cut by every slope, and on LOW it was a white-hot filled circle)
++   // 5E-2d2 critic round 3 ("the hauler's impact lacks the shockwave ring the shuttle's has"): the hauler's ring is the
++   // shuttle's at 1.5 x (its band 1.5 x as wide and half again as bright, over 1.5 x the time: the same 2 m band on a ring
++   // 1.6 x the radius was a hairline), with a second, fainter front behind it
++   if(t<.7*rk){const e=eo(t/(.7*rk)),f=1-t/(.7*rk),R=L*(.3+1.5*e),w=Math.min((.6+1.4*f)*rk,R*.12);gring(ix,gy,iz,R,w,FIRW,Math.min(.9,.5*rk*f),lowQ?24:40,0,o.gnd);if(hv)gring(ix,gy,iz,R*.72,w*.7,FIRO,.4*f,lowQ?20:32,0,o.gnd);gdisc(ix,gy,iz,L*(.5+.8*e),FIRO,.4*f,0,o.gnd);}   // the impact ring runs out over the terrain (a flat shock front was cut by every slope, and on LOW it was a white-hot filled circle)
+    if(t<1.9){const e=eo(t/1.9),f=1-t/1.9,n=lowQ?6:10;dustRing(ix,gy,iz,L*(.3+.8*e),2+4*e,f,o.gnd);for(let i=0;i<n;i++){const a=i/n*TAU+hsh(sd+i)*.8,r=L*(.25+.75*e);dust(ix+Math.cos(a)*r,gy,iz+Math.sin(a)*r,3.2+4*e,f*.9,e*2);}}
+    if(t<2){const e=eo(t/.45),f=1-t/2,y=gy+L*.1+t*L*.14;sprite(x,y,z,L*.44*(.45+.55*e),FIRD,.85*f);sprite(x,y+L*.02,z,L*.3*(.4+.6*e),FIRO,.8*f*fl);if(t<.6)sprite(x,y+L*.03,z,L*.13*(.4+.6*e),FIRW,.8*(1-t/.6));gdisc(x,gy,z,L*.9,PARC,.45*f,0,o.gnd);}
+    // about 20 s of black smoke standing over it, the fire dying down to embers
+    if(life>0){const n=lowQ?5:10,H=16+L*.45,up=Math.min(1,t/1.5);for(let i=0;i<n;i++){const f=fr(time*.17+i/n+hsh(sd+i*3)*.13);soot(x+f*f*L*.22+(hsh(sd+i)-.5)*2,gy+2+f*H*up,z+(hsh(sd+i*11)-.5)*2,(L*.11+L*.2*f)*(.6+.4*up),.9*life*(1-f*.7)*Math.min(1,f*7));}}
++   // 5E-2d2 critic round 3 ("the wreck's fire ... is small and short now"): the wreck burns hard for about 7 s (full for 5.5,
++   // dying down over the next 2: it was a 2 s fireball, then one 5 m flame at a third of its strength): fires along the
++   // whole hull, tongues of flame standing 0.3 to 0.5 of its length high, their light on the scorch it lies in. After
++   // that the old small fire is left under the smoke.
++   const burn=t<5.5?Math.min(1,t/.5):clamp(1-(t-5.5)/2,0,1);
++   if(burn>0){const cy=Math.cos(o.yaw),sy=Math.sin(o.yaw),n=lowQ?3:5;gdisc(x,gy,z,L*.7,FIRO,.3*burn*fl,0,o.gnd);
++    for(let i=0;i<n;i++){const u=(i/(n-1)-.5)*.62*L,j=hsh(sd+i*17),fx=x+sy*u+cy*(j-.5)*W*.3,fz=z+cy*u-sy*(j-.5)*W*.3,fy=(o.gnd?o.gnd(fx,fz):gy)+L*.05,fk=q?.92:.72+.28*Math.sin(time*(11+3*j)+i*2.1),hgt=L*(.3+.2*j)*burn*(.8+.2*fk);
++     hullFlame(fx,fy,fz,L*(.15+.05*j),burn*fk);seg(fx,fy+L*.04,fz,fx+(j-.5)*1.5,fy+hgt,fz+(.5-j)*1.5,L*.075,L*.012,FIRO,.75*burn*fk);if(!lowQ)seg(fx,fy+L*.04,fz,fx+(j-.5)*.8,fy+hgt*.55,fz,L*.035,L*.008,FIRW,.6*burn*fk);}}
+    const fk=(o.fire||.4)*(.35+.65*life);hullFlame(x,gy+L*.02,z,L*.2,fk);if(!lowQ)hullFlame(x+L*.16,gy,z-L*.1,L*.11,fk*.8);}}
+  function fxKill(e){const k=e.t/e.d,f=1-k,c=col(e.P.a),w=col('#ffffff'),R=e.a;disc(e.x,e.y-R*.45,e.z,R*(1.4+1.2*k),c,.5*f);sprite(e.x,e.y,e.z,R*(.5+1.3*k),c,.9*f*f);sprite(e.x,e.y,e.z,R*.5*(1-.6*k),w,.85*f*f);ring(e.x,e.y-R*.4,e.z,R*(.5+1.9*k),.12*R*f+.03,c,f,16);star(e.x,e.y,e.z,R*(.9+k),2,e.ang,w,f*.8,.05);}
+  function fxGlowBurst(e){const k=e.t/e.d,f=1-k,c=col(e.P.a),w=col('#ffffff');disc(e.x,e.y-.3,e.z,e.a*(1+k),c,.6*f);sprite(e.x,e.y,e.z,e.a*(.4+.7*k),c,.9*f*f);ring(e.x,e.y-.3,e.z,e.a*(.3+1.6*k),.1,w,f,30);if(e.b)star(e.x,e.y,e.z,e.a*(.8+k),4,e.ang,w,f,.06);}
