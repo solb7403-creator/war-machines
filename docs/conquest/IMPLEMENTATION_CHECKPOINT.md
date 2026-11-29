@@ -6919,7 +6919,8 @@ heart ("one hard pink-white diamond is a playing-card read"); the 2D fallback's 
 the Meshy tank (the first slots to give a Meshy model: Hoard Fortress, Warlord, hauler); on LOW the hives keep their
 stolen plates' own colours (LOW has no site rim: 5E-2d1's rule for the cheap path) and read less red than on HIGH; the
 drill's 3D view on a computer is a strip about 260 px high (the town screen's layout, Session 5C); the hostile markers
-read orange through the glow (`PAR.hot`), near the ambush general's amber; the atmosphere's boundary veil (5E-2d1) can
+read orange on screen, rgb(255,159,90), near the ambush general's amber (they are `PAR.red` at full emission: the glow
+lifts it toward orange; turning the emission down is a look to judge in a fight, not a blind edit); the atmosphere's boundary veil (5E-2d1) can
 wash a subject seen through it on LOW; the open portal's dark core on LOW; the DRIVE stick over the tank and the HEAT
 panel over far units at 320x568 (5D's HUD); the War Map's pink (`css/war.css`, PROPOSAL).
 
@@ -6959,6 +6960,71 @@ this session's: PROPOSAL 3); a battle started in Telegram within 6 s of opening,
 the device copy's tank (battles are outside the brief's list of surfaces; gating FIGHT is a product decision: PROPOSAL
 4); a code-built fallback tank's chassis is trusted from its label; the Citadel's wardens are still 7B's stand-ins (row
 7B-V).
+
+**Round 2 (both reviewers, head `f4df6c9`; each re-checked its own findings).** Reviewer 1: blocker 1 FIXED (the
+boulders are blue-grey in the new pictures and the structures keep their red: saturated red on screen 5.4% -> 5.7% at
+a hive, 5.9% -> 5.5%, 5.2% -> 5.3% at the open portal; plum fell from 1.09% to 0.34% of the picture with the boulders),
+blocker 2 FIXED, blocker 3 open until the lead finished the 1920x1080 pictures and the test list (done: "The whole test
+list" below); no new blocker, no regression in the new pictures; its own shuttle-only claim withdrawn (its sample of
+252 drills found a hauler in every first landing too). Reviewer 2: B1 to B4 all FIXED; no new blocker; the simulation's
+files still identical to main; the listener is removed on close; the decoder's timer cannot fire after a load; the
+shader edit adds no uniform, material or program. Left open by round 2, recorded here: Moonheart on LOW keeps one
+lozenge a face (pink since `f3f1fc2`, no longer white; three steps would cost LOW 16 more triangles a cell); the
+hauler's stern lamps and the drone's two lenses can read as eyes on LOW; the shield general's cyan is the player's
+ring colour (the brief asks the generals to differ from each other and from the Parasite red, which it does); leftover
+note 2 is FIXED for the pylon's dome and PARTLY overall (the atmosphere's boundary veil is 5E-2d1's and unchanged);
+note 5 (the Command Base wall and tower) shows no visible difference at 390 wide or 1920 in the pairs (its lamps and
+slits are small at game distance: PARTLY, not FIXED as the builder judged); note 1 could not be judged from a still
+(its evidence is the test's count: an outline in 148 of 150 frames, 0 before). The login path's limits, for the record:
+the server has 6 s to answer and a model file 20 s (`WAIT_MS`) before the fallback; in the world the pilot can drive
+and fire as a holo marker meanwhile. In the Citadel the fight's lock point is the ramp's foot, about 7 m ahead of the
+bow: most shots at a landed ship strike the ground in front of it (PROPOSAL 3 should lead the next Citadel session).
+
+### PROPOSALs for the owner (Session 5E-2d2; nothing here is built or switched on; the owner decides)
+1. **Anti-air that shoots the raid's dropships down in a real town raid** (the gameplay idea of this session): the hit
+   flash, the crash and the wreck are built and nothing shoots in the drill today. Proposal: the town's anti-air turret
+   (or a new one) can bring a ship down before it lands, which removes that lane's wave (as the blueprint already gives
+   the Citadel's Lancers), with the wreck left as a salvage cache. It gives a builder a reason to place and upgrade
+   anti-air, a visible payoff in every replay and a real choice against walls and cannons. It changes raid balance, so
+   it needs its own session, the fortress model and playtests.
+2. **One red on the War Map screen too:** `css/war.css` draws the Parasite front and territories in a pink (`#ff4fa3`);
+   every model and effect is now the one Parasite red `#ff3a1c`. A colour change to Session 7's screen.
+3. **The Citadel's tier III: bring the fight's ship and the drawn hull together** (reviewer 2): for the last 3.7 s of
+   the flight and while it stands, the hull is drawn up to 17.9 m from the point the fight aims at (the hull rests with
+   its ramp's foot on the pad, where the wave spawns). Fix in the fight itself (`citadel.js` and the Worker: rest the
+   ship one ramp's length out and keep the wave's spawn on the pad), then re-run the Citadel's pace model. First on the
+   next Citadel session's list.
+4. **In Telegram, hold FIGHT until the server's loadout is in** (at most 6 s after opening): a battle started before
+   it draws the device's own copy of the tank (the login rule's last gap; battles were outside this brief's surfaces).
+5. **Strip comments from the shipped scripts in a build step:** 34% of this session's new script bytes are comments
+   (about 55 KB of the +159 KB gzipped); the repository ships its sources as written.
+6. **The lane chevrons during a landing** (critic round 4): pale amber, or faded once the ship is down, so the units'
+   red and the chevron's red do not meet at the wall's foot on a computer. They are the raid lanes' markers and the
+   DEFEND tip names them "red chevrons": a change to 5E-2d1's town ground and its copy.
+7. **The hostile markers' glow turned down so they read red, not orange** (reviewer 1): they sit near the ambush
+   general's amber; judge it in a fight.
+8. **The Moonheart wall:** rounds 3 and 4 changed how the owner's top wall is drawn (a dark wine body with lit stones,
+   where it was a candy red block with a glowing deck), to keep it apart from the Parasites' red in a raid. If the owner
+   prefers the brighter wall, `kit/town.js` `ORE` and `MH` are the only lines.
+
+### Open items (Session 5E-2d2; none blocks the release)
+- **The units' materials against the Meshy tank** (reviewer 1: parity FAIL, readability PASS): flat-shaded code-built
+  models beside a textured one. The slots ranked by gain from a Meshy model are in the final report (first: Hoard
+  Fortress, Warlord, the hauler).
+- LOW: the hives keep their stolen plates' own colours and read less red than on HIGH (LOW has no site rim); the town
+  ground has no crater detail on LOW and the detailed ground ends on a straight line against the far land (5E-2d1's
+  town ground); the open portal's dark core, the hauler's stern lamps and the drone's lenses can read as eyes on LOW.
+- A computer's drill view is a strip about 260 px high (Session 5C's town layout): the units are 25 to 30 px there.
+- Leftover notes still PARTLY: 2 (the atmosphere's boundary veil can wash a subject seen through it), 5 (the Command
+  Base's lamps and slits are small at game distance), 6 (a bank right at the camera is soft), 7 (the town ground's
+  small craters still show their tile inside a patch), 10 (the HEAT panel and the DRIVE stick over far units and the
+  tank at 320x568: 5D's HUD).
+- 7B's stand-ins beside the Citadel's ship (the dark cone with a red triangle, the wardens as cylinders): row 7B-V.
+- A code-built fallback tank's chassis is trusted from its label in the login test; the full login matrix (computer
+  sizes, failed, offline, late, LOW, 2D) is run by hand before a release that touches the login path (CI runs the
+  owner's case and a fresh device on a phone).
+- The plate slabs on the four sockets: row 6B-V (the TURRET cheek anchors are in).
+- Graphify did not connect from this container (proxy 403): code was read directly.
 
 ### Test changes (each with the decision that changed its rule; nothing skipped, deleted to pass, or loosened)
 - `dev/tests/conquest-style.mjs`: three assertions about the OLD enemy look are gone with the code they tested
