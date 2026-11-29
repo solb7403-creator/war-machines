@@ -60,7 +60,7 @@ function flag(b,h,w,fh,m,o={}){const n=b.hi?3:2,pm=o.pole,wv=k=>k?Math.sin(k*2.1
 // ------------------------------------------------------------------ the Parasite look -----------------------------------
 // the shared Parasite palette plus this file's paints; a wreck gets every surface sooted and every glow dead (fires stay)
 function parPal(b,wreck,fall){const K=b.k,P=Object.assign({},K.pal.par,{blue:K.mat(0x1f5f8a,'paint',.6),white:K.mat(0xc9c2b0,'paint',.6),deck:K.mat(0x4d4c52,'metal',.75),tread:K.mat(0x5c5a5e,'metal',.8),
-   growth:K.mat(0x5a141a,'flat',0,.1),growthD:K.mat(0x30090d,'flat',0,.1),glassTop:{c:K.col(0x1c0508),a:1.5,j:0},lamp:K.glow(WK.PAR.red,1)});
+   growth:K.mat(0x5a141a,'flat',0,.1),growthD:K.mat(0x30090d,'flat',0,.1),glassTop:{c:K.col(0x1c0508),a:1.5,j:0},lamp:K.glow(WK.PAR.red,1),rampDeck:{c:K.col(0xd6d0c2).map(v=>v*.8),a:.26,j:0}});   // rampDeck (5E-2d2 critic round 3): the pale plate of the hauler's ramp and of the shuttle's bay flaps, lit by its own edge lamps (a soft pale self-light: as plain paint it was the sand's own value from the drill's camera and vanished into the ground)
  // 5E-2d2 critic round 2 (the ships read brown, cream and orange from the drill's high camera, and LOW lost the red: its shader
  // draws no paint chips): the SHIPS' own paints. Oxide-red hull paint in the vertex colours (three shades), a red cap along
  // every top edge, a keel in red lead, the hold floor and the ramp's tread lit red from inside (a soft glow of the one Parasite
@@ -111,11 +111,17 @@ function splitter(wreck,ZB,F,P){const cutS=(S,z0,z1)=>{const at=z=>{for(let i=0;
 // two stern thrusters, twin landing skids. Flanks carry plundered plates and lashed loot; flags fly from the bridge.
 const HAUL={size:[16.2,10.3,26],deckY:1.3,zH:10.2,rampLen:5.6,rampW:7.9,closed:-1.33,open:Math.asin(1.3/5.6),rake:Math.cos(1.33)/Math.sin(1.33)};
 function haulRamp(q,P,LV,sd){const hi=q.hi,L=HAUL.rampLen,hw=HAUL.rampW/2,wreck=P.wreck;
- zloft(q,[[0,-.4],[4.6,-.4],[L,-.1]].map(([z,yb])=>({z,p:[[-hw,yb],[hw,yb],[hw,0],[-hw,0]]})),(z,i)=>i===2?P.tread:i===0?P.iron:P.ironD,{a:P.ironD,z:P.hazard});
+ // 5E-2d2 critic round 3 ("the ramp is a red light spill, not a plate"): the deck is a PALE plate (it was a dark tread under a
+ // red glow from the hinge to the foot: red on a red ship beside red light on the ground), with a hazard-striped band 1.3 m
+ // wide down both edges that reads from the drill's steep camera (the kerbs' own bands were 0.4 m wide: under 4 px there),
+ // on LOW too (wider stripes, the same design); the hold's red light now only falls on its first 1.3 m, at the hinge
+ zloft(q,[[0,-.4],[4.6,-.4],[L,-.1]].map(([z,yb])=>({z,p:[[-hw,yb],[hw,yb],[hw,0],[-hw,0]]})),(z,i)=>i===2?(wreck?P.tread:P.rampDeck):i===0?P.iron:P.ironD,{a:P.ironD,z:P.hazard});
  // 5E-2d2 critic round 2 ("the ramp is dark on dark ground: give it yellow edges and red light from the hold"): both kerbs are
- // hazard yellow (banded on HIGH), and the tread is lit red from the hold, strongest at the hinge, fading toward the foot
- for(const s of [-1,1]){qb(q,s*(hw-.2),0,L/2+.15,.4,.3,L-.5,P.hazard,'b');if(hi&&!wreck)for(let k=0;k<4;k++)qb(q,s*(hw-.2),.3,.8+k*1.25,.42,.012,.5,P.hazardD,'b');}
- if(!wreck)face(q,[[-hw+.42,.02,.05],[hw-.42,.02,.05],[hw-.42,.02,L-.6],[-hw+.42,.02,L-.6]],[P.spill,P.spill,P.spill0,P.spill0],[0,-9,0]);
+ // hazard yellow (banded on HIGH)
+ for(const s of [-1,1]){qb(q,s*(hw-.2),0,L/2+.15,.4,.3,L-.5,P.hazard,'b');if(hi&&!wreck)for(let k=0;k<4;k++)qb(q,s*(hw-.2),.3,.8+k*1.25,.42,.012,.5,P.hazardD,'b');
+  if(!wreck){const x0=s*(hw-.4),x1=s*(hw-1.3),n=hi?7:4,pz=(L-.75)/n;face(q,[[x0,.016,.1],[x1,.016,.1],[x1,.016,L-.6],[x0,.016,L-.6]],P.hazard,[0,-9,0]);   // the striped band: yellow, with dark chevrons raked toward the foot
+   for(let k=0;k<n;k++){const z0=.1+k*pz;face(q,[[x0,.024,z0],[x1,.024,z0+pz*.5],[x1,.024,z0+pz],[x0,.024,z0+pz*.5]],P.hazardD,[0,-9,0]);}}}
+ if(!wreck)face(q,[[-hw+1.3,.02,.05],[hw-1.3,.02,.05],[hw-1.3,.02,1.35],[-hw+1.3,.02,1.35]],[P.spill,P.spill,P.rampDeck,P.rampDeck],[0,-9,0]);
  if(hi){for(let k=1;k<=7;k++)qb(q,0,0,k*.68,HAUL.rampW-.8,.05,.14,P.ironD,'b');for(const [x0,x1] of [[-3.7,-1.5],[-1.1,1.1],[1.5,3.7]])q.tube([x0,-.2,-.02],[x1,-.2,-.02],.3,P.ironD,{n:6,caps:true});}
  else qb(q,0,-.42,-.02,7.4,.46,.5,P.ironD,'t');
  for(let k=0;k<8;k++){const x0=-hw+.4+k*(HAUL.rampW-.8)/8;face(q,[[x0,.014,L-.55],[x0+(HAUL.rampW-.8)/8,.014,L-.55],[x0+(HAUL.rampW-.8)/8,.014,L-.12],[x0,.014,L-.12]],k%2?P.hazardD:P.hazard,[0,-9,0]);}
@@ -271,8 +277,13 @@ WK.model('par-hauler',hauler,{aoH:3.2,aoMin:.6,ship:{noz:[[6.45,1.1,6.4],[-6.45,
 // nozzles' mouths, the doors' hinge, where the pod a shot-down shuttle loses lies beside a wreck that died on the ground.
 const SK=1.4,SHUT={size:[14.3,6.5,16.5],hoverY:7.5,k:SK,bay:[0,.5*SK,-.4*SK],bayW:2.2*SK,bayL:5.2*SK,noz:[[3.95*SK,1.26*SK,-.75*SK],[-3.95*SK,1.26*SK,-.75*SK]],door:{hinge:[1.1*SK,1.31*SK,-.4*SK],open:1.85},pod:[-5.6*SK,.98*SK,3*SK]};
 // one bay door in its hinge's frame: the hinge runs along z through the origin, the panel reaches toward -x; its inside is lit red
-function shutDoor(q,P,LV){const w=1.1,h=2.6;qb(q,-w/2,-.07,0,w,.07,h*2,LV.hullD,'t');face(q,[[-w,0,-h],[0,0,-h],[0,0,h],[-w,0,h]],P.spill,[0,-9,0]);
- face(q,[[-w,-.075,-h],[-w+.3,-.075,-h],[-w+.3,-.075,h],[-w,-.075,h]],P.hazard,[0,9,0]);qb(q,-w+.04,-.13,0,.08,.14,h*2,P.hazard,'');}
+// 5E-2d2 critic round 3 ("the bay opening is not visible"): the flaps now swing DOWN (dropship.js stage) and hang under the hull
+// between the skids, so their OUTER face is what the drill's camera and a side view see: it is a pale plate (it was the
+// hull's dark red: a dark flap in the hull's shadow) with a hazard band along its free edge, chevrons on HIGH; the inside
+// is the hold's brightest red, facing the drop.
+function shutDoor(q,P,LV){const w=1.1,h=2.6,hi=q.hi;qb(q,-w/2,-.07,0,w,.07,h*2,P.rampDeck,'t');face(q,[[-w,0,-h],[0,0,-h],[0,0,h],[-w,0,h]],P.holdHi,[0,-9,0]);
+ face(q,[[-w,-.075,-h],[-w+.36,-.075,-h],[-w+.36,-.075,h],[-w,-.075,h]],P.hazard,[0,9,0]);qb(q,-w+.04,-.13,0,.08,.14,h*2,P.hazard,'');
+ if(hi)for(let k=0;k<6;k++){const z0=-h+k*h/3;face(q,[[-w,-.08,z0],[-w+.36,-.08,z0+h/6],[-w+.36,-.08,z0+h/3],[-w,-.08,z0+h/6]],P.hazardD,[0,9,0]);}}
 function shuttle(b0,o){b0.at(0,0,0,0,b=>shuttleBody(b,o),0,0,SK);}
 function shuttleBody(b,o){const K=b.k,hi=b.hi,wreck=!!o.wreck,fall=!!o.fall&&!wreck,sd=(o.seed|0)||1,part=wreck||fall?null:o.part,P=parPal(b,wreck||part==='pod',fall),LV=livery(P,sd,K.tint),ZB=-2.9,R=P.red,Rd=P.redDim,D=P.glassTop,L=LV.L,pale=P.plateSet[3];
  if(part==='door'){shutDoor(b,P,LV);return;}

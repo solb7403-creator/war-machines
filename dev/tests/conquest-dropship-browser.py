@@ -8,7 +8,8 @@ Shipped client (index.html), the real Worker on the fixture server, a fully buil
     units are drawn), the lift-away. The moments follow ConquestDropship.TL (5E-2d2 critic round 2 made the unload long:
     the hauler is down 6.8 s before the moment, the shuttle hovers 5.6 s before; the test's sample times moved with it)
  2b. the drill camera's assist (critic round 2): from the drill's own camera, untouched for 3 s, the camera eases toward the
-    first hauler's lane and in (by a third, on to 95 m when that is still farther) for the unload; a key or a press ends it at once and leaves the camera exactly
+    first hauler's lane and in (by a third, on to 66 m when that is still farther: critic round 3, it was 95 m; never closer
+    than 30% of the pilot's own distance) for the unload; a key or a press ends it at once and leaves the camera exactly
     where the pilot sees it; never within 3 s of an input, never with reduced motion
  3. the whole raid view stays inside its budget with every ship of a wave on screen: 16 programs and 150 draw calls
  4. a ship shot down (X.dropshipHit: nothing shoots one in the drill today): the hit flash, the fall, the wreck; its units
@@ -79,7 +80,7 @@ async def main(a):
       # the camera follows the ship itself (its approach and its wreck are far from its pad)
       me=next((i for i in s['now'] if ship and i['key']==ship['key']),None)
       if me and shot:
-       await page.evaluate('([x,z,turn])=>{const X=ConquestPlotView.state;X.cam.yaw=Math.atan2(x,z)+turn;if(turn>2){X.cam.tilt=.62;const l=Math.hypot(x,z),bx=x-x/l*5,bz=z-z/l*5,up=X.drill.ships.ground(bx,bz)/Math.tan(.62);X.cam.x=bx-Math.sin(X.cam.yaw)*up;X.cam.z=bz-Math.cos(X.cam.yaw)*up;}else{X.cam.x=x*.9;X.cam.z=z*.9;}}',[me['x'],me['z'],turn])   # a front shot looks at the ship's bow (5 m toward the town from its middle), raised by the ground's height there (the build camera looks at the y = 0 plane)
+       await page.evaluate('([x,z,turn])=>{const X=ConquestPlotView.state;X.cam.yaw=Math.atan2(x,z)+turn;if(turn>2){X.cam.tilt=.62;const l=Math.hypot(x,z),bx=x-x/l*5,bz=z-z/l*5,up=(X.drill.ships.drawn||X.drill.ships.ground)(bx,bz)/Math.tan(.62);X.cam.x=bx-Math.sin(X.cam.yaw)*up;X.cam.z=bz-Math.cos(X.cam.yaw)*up;}else{X.cam.x=x*.9;X.cam.z=z*.9;}}',[me['x'],me['z'],turn])   # a front shot looks at the ship's bow (5 m toward the town from its middle), raised by the ground's height there, as drawn (critic round 3: the ships stand on the drawn ground; the build camera looks at the y = 0 plane)
        await page.evaluate('()=>new Promise(r=>{let n=0;const f=()=>{++n<4?requestAnimationFrame(f):r();};requestAnimationFrame(f);})');await page.wait_for_timeout(a.settle)
       if shot:await page.screenshot(path=str(out/f'{name}-{tag}.png'),timeout=180000)
       return s
@@ -92,26 +93,32 @@ async def main(a):
      for name,t in [('approach',24-10.2),('flare',24-8.3),('touchdown',24-6.5),('landed',24-5.1),('unload-1',24-3.6),('unload-2',24-2.2)]:
       seq[name]=await at(t,haul,'hauler-'+name,dist=95 if touch else 80,turn=FRONT if name.startswith(('landed','unload')) else .5)
      # ---- the drill camera's assist (critic round 2), in the middle of the unload. The same frozen replay; the drill's own camera (startReplay's) ----
-     CAM='''()=>{const X=ConquestPlotView.state,c=X.R.cam,D=X.drill;return {x:c.position.x,y:c.position.y,z:c.position.z,look:[X.camLook.x,X.camLook.z],off:!!D.focusOff,on:!!(D.focus&&D.focus.on),focus:D.focus&&{x:D.focus.x,z:D.focus.z,key:D.focus.key},cam:{...X.cam}};}'''
+     CAM='''()=>{const X=ConquestPlotView.state,c=X.R.cam,D=X.drill;return {x:c.position.x,y:c.position.y,z:c.position.z,d:c.position.distanceTo(X.camLook),look:[X.camLook.x,X.camLook.z],off:!!D.focusOff,on:!!(D.focus&&D.focus.on),focus:D.focus&&{x:D.focus.x,z:D.focus.z,key:D.focus.key},cam:{...X.cam}};}'''
      FR='()=>new Promise(r=>{let n=0;const f=()=>{++n<5?requestAnimationFrame(f):r();};requestAnimationFrame(f);})'
-     async def assist(t,idle=True,motion='no-preference'):
+     async def assist(t,idle=True,motion='no-preference',dist=None):
       await page.emulate_media(reduced_motion=motion)
-      await page.evaluate('([t,idle])=>{const X=ConquestPlotView.state,D=X.drill,p=Conquest.view.authority.state.plot;D.t=Math.max(D.t,t);delete D.focus;D.focusOff=false;X.drillFocus=true;X.camAt=idle?0:performance.now();X.cam.x=0;X.cam.z=8;X.cam.yaw=0;X.cam.tilt=.78;X.cam.dist=Math.min(320,140+ConquestPlot.townH(p.cc)*3);}',[t,idle])
+      await page.evaluate('([t,idle,dist])=>{const X=ConquestPlotView.state,D=X.drill,p=Conquest.view.authority.state.plot;D.t=Math.max(D.t,t);delete D.focus;D.focusOff=false;X.drillFocus=true;X.camAt=idle?0:performance.now();X.cam.x=0;X.cam.z=8;X.cam.yaw=0;X.cam.tilt=.78;X.cam.dist=dist||Math.min(320,140+ConquestPlot.townH(p.cc)*3);}',[t,idle,dist])
       await page.evaluate(FR);await page.wait_for_timeout(a.settle);return await page.evaluate(CAM)
      await page.evaluate('()=>{ConquestPlotView.state.drillFocus=false;const X=ConquestPlotView.state,p=Conquest.view.authority.state.plot;X.cam.x=0;X.cam.z=8;X.cam.yaw=0;X.cam.tilt=.78;X.cam.dist=Math.min(320,140+ConquestPlot.townH(p.cc)*3);}');await page.evaluate(FR);await page.wait_for_timeout(a.settle)
      c0=await page.evaluate(CAM);await page.screenshot(path=str(out/f'assist-off-{tag}.png'),timeout=180000)
      c1=await assist(24-2.2);await page.screenshot(path=str(out/f'assist-on-{tag}.png'),timeout=180000)
      assert c1['on'] and not c1['off'] and c1['focus'],'the assist runs for the first hauler\'s unload: '+json.dumps(c1)
      d0=((c0['look'][0]-c1['focus']['x'])**2+(c0['look'][1]-c1['focus']['z'])**2)**.5;d1=((c1['look'][0]-c1['focus']['x'])**2+(c1['look'][1]-c1['focus']['z'])**2)**.5
-     assert d1<d0*.25 and c1['y']<c0['y']*.67 and c1['y']>c0['y']*.3,f'the camera eased to the hauler\'s lane ({d0:.1f} m -> {d1:.1f} m from it) and in by a third or more, never past 30% (height {c0["y"]:.1f} -> {c1["y"]:.1f})'
+     # critic round 3 (the lead's decision 7): the rule's own distance. In to 66 m (it was 95 m), never closer than 30% of the
+     # pilot's own distance: from this town's drill camera (c0) that is max(66, 30%); from a camera 180 m out it is 66 m.
+     # (The old line asked for MORE than 30% of the height; at 95 m that was never near. The floor itself is "never closer
+     # than 30%", so a camera standing exactly on it is inside the rule: the comparison allows the floor, to a millimetre.)
+     want=max(66,c0['d']*.3);assert abs(c1['d']-want)<.5 and c1['d']<=95*.81,f'the assist comes in to 66 m, or to 30% of the pilot\'s distance where that is farther ({c0["d"]:.1f} m -> {c1["d"]:.1f} m, expected {want:.1f})'
+     assert d1<d0*.25 and c1['y']<c0['y']*.67 and c1['y']>=c0['y']*.3-1e-3,f'the camera eased to the hauler\'s lane ({d0:.1f} m -> {d1:.1f} m from it) and in by a third or more, never past 30% (height {c0["y"]:.1f} -> {c1["y"]:.1f})'
      assert c1['cam']['x']==0 and c1['cam']['z']==8,'the assist never writes the pilot\'s camera: '+json.dumps(c1['cam'])
      await page.keyboard.press('Shift');await page.evaluate(FR);c2=await page.evaluate(CAM)
      assert c2['off'] and max(abs(c2[k]-c1[k]) for k in 'xyz')<.05,'a key ends the assist at once and nothing jumps: '+json.dumps([c1,c2])
      c3=await assist(24-2.2);vp=page.viewport_size;await page.mouse.move(vp['width']*.5,vp['height']*.3);await page.mouse.down();await page.evaluate(FR);c4=await page.evaluate(CAM);await page.mouse.up()
      assert c3['on'] and c4['off'] and max(abs(c4[k]-c3[k]) for k in 'xyz')<.05,'a press ends the assist at once and nothing jumps: '+json.dumps([c3,c4])
+     c7=await assist(24-2.2,dist=180);assert c7['on'] and abs(c7['d']-66)<.5,f'from 180 m out the assist stands 66 m from the unload ({c7["d"]:.1f} m)'
      c5=await assist(24-2.2,idle=False);assert c5['off'] and not c5['on'] and max(abs(c5[k]-c0[k]) for k in 'xyz')<.05,'no assist within 3 s of an input: '+json.dumps(c5)
      c6=await assist(24-2.2,motion='reduce');assert c6['off'] and not c6['on'],'no assist with reduced motion: '+json.dumps(c6)
-     await page.evaluate('()=>{ConquestPlotView.state.drillFocus=false;}');res['assist']={'default':c0,'on':c1,'lane':d0,'after':d1}
+     await page.evaluate('()=>{ConquestPlotView.state.drillFocus=false;}');res['assist']={'default':c0,'on':c1,'lane':d0,'after':d1,'from180':c7['d']}
      for name,t in [('unload',24-.9),('moment',24.05),('after',24+.6),('lift',24+5.0)]:
       seq[name]=await at(t,haul,'hauler-'+name,dist=95 if touch else 80,turn=.5 if name=='lift' else FRONT)
      ph=lambda s:{i['key']:i for i in s['now']}
@@ -193,7 +200,7 @@ async def main(a):
    await browser.close()
   (out/'dropships.json').write_text(json.dumps(results,indent=1))
   if a.upto!='all':print('PARTIAL (--upto '+a.upto+'): not the whole test');return
-  print('PASS conquest-dropship-browser: '+', '.join(results)+': the drill planned into ships, the hauler flies in, flares, lands, lowers its ramp and unloads as a stream (riders drawn before the moment, none after), lifts away; the assist of the drill camera eases to the lane of the first hauler and in by a third or more, and a key or a press ends it with no jump (never within 3 s of an input or with reduced motion); played live and untouched it goes there by itself and eases back; the raid view inside 16 programs / 150 draw calls; a ship shot down keeps its paint, a few plates flash, it falls burning, loses a pod and lies as a wreck, its units never shown, the result unchanged; in a small town (CC 2) the light shuttle flies in, hovers 6 m or more up, opens its bay and drops its units one after another (drawn in the air before the moment, none after), lifts away; shot down it flashes, falls and lies as a wreck')
+  print('PASS conquest-dropship-browser: '+', '.join(results)+': the drill planned into ships, the hauler flies in, flares, lands, lowers its ramp and unloads as a stream (riders drawn before the moment, none after), lifts away; the assist of the drill camera eases to the lane of the first hauler and in to 66 m (never closer than 30% of the distance the pilot had), and a key or a press ends it with no jump (never within 3 s of an input or with reduced motion); played live and untouched it goes there by itself and eases back; the raid view inside 16 programs / 150 draw calls; a ship shot down keeps its paint, a few plates flash, it falls burning, loses a pod and lies as a wreck, its units never shown, the result unchanged; in a small town (CC 2) the light shuttle flies in, hovers 6 m or more up, opens its bay and drops its units one after another (drawn in the air before the moment, none after), lifts away; shot down it flashes, falls and lies as a wreck')
  finally:
   server.terminate()
 ap=argparse.ArgumentParser();ap.add_argument('--sizes',default='390x844');ap.add_argument('--quality',default='high,low');ap.add_argument('--out',default=str(ROOT/'docs/conquest/session5e2d2/dropships'));ap.add_argument('--dpr',type=float,default=2);ap.add_argument('--settle',type=int,default=700);ap.add_argument('--clean',action='store_true')

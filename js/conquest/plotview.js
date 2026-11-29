@@ -587,8 +587,25 @@ function hideStruct(id,p){const R=X.R;if(!R)return;if(id.startsWith('w:')){const
 // Session 5E-2d2 (owner, Nov 14 + Nov 21): the Parasite dropships of a recorded raid (js/conquest/dropship.js). The plan is made
 // from the finished recording and never read back: every unit still appears at the time and the place the simulation gave it;
 // before that moment it is only shown riding its ship to that exact place. Each raid's ships are patched from its seed.
+// 5E-2d2 critic round 3 ("the ramp is a red light spill, not a plate"; "the hauler's impact lacks the shockwave ring"): the
+// ground AS DRAWN, read from the town's own terrain meshes (townkit.js terrain: a square grid of P.heightAt at its corners,
+// raised 2 to 8 m past the plot's edge, then a ring of far hills). The ships stood at P.heightAt: past the plot's edge that
+// is under the drawn ground (the CC10 fixture's hauler was buried 2.1 to 2.8 m, its ramp under the sand; a ship shot down in
+// its approach lay inside a far hill with its ring, its scorch and most of its fire), and across a lane's cut through a
+// crater rim P.heightAt steps where the mesh slopes (a dust ring there was cut into hard shards). Presentation only: the
+// units' recorded places and the simulation's own heights are not touched (dropship.js planDrill, o.drawn).
+// -> (x,z) => height, or null where the meshes are not the ones this reads (the ships then keep P.heightAt).
+function drillDrawnGround(R){const ms=R.g.terrain.children,sq=m=>{const A=m.geometry?.attributes?.position,n=A?Math.round(Math.sqrt(A.count)):0;return n>1&&n*n===A.count&&A.array[0]===A.array[3]&&A.array[5]>A.array[2];},m=ms.find(sq);if(!m)return null;
+ const a=m.geometry.attributes.position.array,N=Math.round(Math.sqrt(a.length/3)),x0=a[0],z0=a[2],st=a[5]-a[2],lim=(N-1)*st,far=ms.find(o=>o.name==='cq-town-far'),f=far?.geometry?.attributes?.position?.array||null;
+ // the far hills: columns of RN vertices along rays from the middle, A2 rays round; a point lies between two rays, in one of the 2 (RN-1) triangles there
+ let RN=0,A2=0;if(f){const n=f.length/3;for(let i=1;i<n;i++)if(Math.abs(f[i*3+2])>1e-6){RN=i;break;}A2=RN>1&&n%RN===0?n/RN-1:0;}
+ const tri=(x,z,i,j,k)=>{const ax=f[i*3],az=f[i*3+2],bx=f[j*3]-ax,bz=f[j*3+2]-az,cx=f[k*3]-ax,cz=f[k*3+2]-az,d=bx*cz-bz*cx;if(!d)return null;const u=((x-ax)*cz-(z-az)*cx)/d,v=(bx*(z-az)-bz*(x-ax))/d;return u>=-1e-4&&v>=-1e-4&&u+v<=1.0001?f[i*3+1]+u*(f[j*3+1]-f[i*3+1])+v*(f[k*3+1]-f[i*3+1]):null;};
+ const hill=(x,z)=>{if(A2<1)return null;let th=Math.atan2(z,x);if(th<0)th+=Math.PI*2;const c=Math.min(A2-1,Math.floor(th/(Math.PI*2)*A2));for(let r=0;r<RN-1;r++){const v=c*RN+r,y=tri(x,z,v,v+RN,v+1)??tri(x,z,v+1,v+RN,v+RN+1);if(y!==null)return y;}return null;};
+ return (x,z)=>{const u=(x-x0)/st,v=(z-z0)/st;if(u<0||v<0||u>N-1||v>N-1){const y=hill(x,z);if(y!==null)return y;}
+  const i=Math.max(0,Math.min(N-2,Math.floor(u))),j=Math.max(0,Math.min(N-2,Math.floor(v))),fu=Math.max(0,Math.min(1,u-i)),fv=Math.max(0,Math.min(1,v-j)),h=(p,q)=>a[((i+p)*N+j+q)*3+1],h00=h(0,0),h11=h(1,1);   // each square is cut along the diagonal from its (0,0) corner
+  return fv>=fu?h00+(h(0,1)-h00)*fv+(h11-h(0,1))*fu:h00+(h(1,0)-h00)*fu+(h11-h(1,0))*fv;};}
 function drillShips(D,R,p){D.ships=null;const DS=root.ConquestDropship,WK=root.ConquestWorldKit;if(!DS||!WK||!R||!p)return;
- try{const plan=DS.planDrill(P,p,D.r,{seed:(D.log?.seed|0)||(D.r.seed|0)||1,hit:X.dropshipHit||null});   /* X.dropshipHit {shipKey: time}: nothing shoots a ship in the drill today; the capture tool (and a later session) shows one shot down with it */if(!plan.ships.length)return;
+ try{let drawn=null;try{drawn=drillDrawnGround(R);}catch(e){}const plan=DS.planDrill(P,p,D.r,{seed:(D.log?.seed|0)||(D.r.seed|0)||1,hit:X.dropshipHit||null,drawn});   /* X.dropshipHit {shipKey: time}: nothing shoots a ship in the drill today; the capture tool (and a later session) shows one shot down with it */if(!plan.ships.length)return;
   if(!R.ships||R.ships.variant!==plan.variant){if(R.ships)R.ships.stage.dispose();R.ships={variant:plan.variant,stage:DS.stage(R.S,WK.kit(R.S),{variant:plan.variant,max:8})};R.g.actors.add(R.ships.stage.group);}
   R.ships.stage.clear();D.ships=plan;D.shipEv=[];D.shipFx=0;}catch(e){D.ships=null;}}
 function drillShipsDraw(D,R,cnt,m){const pl=D.ships,DS=root.ConquestDropship,list=[],rd=D.riders||(D.riders=[]);D.shipNow=list;rd.length=0;
@@ -603,17 +620,17 @@ function drillShipsDraw(D,R,cnt,m){const pl=D.ships,DS=root.ConquestDropship,lis
 const RIDER={r:1.5,s:2.4,b:2.4,w:1,d:1.3};
 function drillShipsFx(D,F,dt){const DS=root.ConquestDropship,pl=D.ships,rate=X.drillRate||1.6,low=!!X.R?.S.low,p=plotOf();if(!F.ship||!DS.fxOf)return;
  for(const e of D.shipEv.splice(0)){const big=e.kind==='hauler'?1:.6;if(e.k==='hit')F.killBurst(e.x,e.y+3,e.z,5*big);else if(e.k==='crash'){F.blast(e.x,e.y+.5,e.z,7*big,1);F.shatter('parasite',e.x,e.y,e.z,5*big,5*big,0,0);}}   // pooled extras: the flying plates, the shake
- for(const it of D.shipNow||[]){const q=it.pose;F.ship(DS.fxOf(it.ship.flight,q,D.t,{gy:pl.ground(q.x,q.z),gnd:pl.ground,rate,low}));}
- for(const o of D.riders||[])F.shipRider(o.x,o.y,o.z,o.yaw,RIDER[o.k]||1.5,o.move,o.land>=0?o.land/rate:-1,o.air,1,o.ramp||o.tau<=0&&!o.air&&o.land<0?2:0,pl.ground(o.x,o.z));   // waiting in the hold, on the ramp or in the bay: its headlights only
+ for(const it of D.shipNow||[]){const q=it.pose;F.ship(DS.fxOf(it.ship.flight,q,D.t,{gy:pl.drawn(q.x,q.z),gnd:pl.drawn,rate,low}));}   // 5E-2d2 critic round 3: on the ground as drawn (drillDrawnGround)
+ for(const o of D.riders||[])F.shipRider(o.x,o.y,o.z,o.yaw,RIDER[o.k]||1.5,o.move,o.land>=0?o.land/rate:-1,o.air,1,o.ramp||o.tau<=0&&!o.air&&o.land<0?2:0,pl.drawn(o.x,o.z));   // waiting in the hold, on the ramp or in the bay: its headlights only
  const w=pl.waves.find(at=>D.t>=at&&D.t<at+1.6);if(w!==undefined&&p){const k=1-(D.t-w)/1.6;for(const [id,kind,x,z] of D.now||[]){const e=pl.byUnit.get(id);if(!e||e.ship.at!==w||e.ship.flight.hitAt!==null)continue;F.shipRider(x,P.heightAt(p.site,x,z)+(kind==='d'?7:0),z,Math.atan2(-x,-z),RIDER[kind]||1.5,true,-1,kind==='d',k);}}}
 // The drill camera's assist (5E-2d2 critic round 2; the owner: "you see the Parasites getting off the ship"; from the drill's
 // default camera they were 20 px). When the FIRST hauler of a drill comes down and the pilot has not touched anything for
 // 3 s, the build camera eases toward that landing lane and in for the unload, then eases back. When several haulers land at
 // once it is the one on the far side of the town from the camera: its bow ramp faces the camera, so the wave rolls down it
 // toward the pilot, headlights first (on the near lane he saw the ship's stern and the units' backs).
-// In: by a third, and on to 95 m when a third is still farther than that (the drill's own camera stands 164 to 254 m out to
-// show the whole town; a third in from 254 m left a Hoard Fortress 18 px wide on a phone; 95 m is the build view's own
-// distance, 95 to 120 m: about 35 px), never closer than 30% of where the pilot had it. It looks at the hold behind the bow
+// In: by a third, and on to FOCUS.dist when a third is still farther than that (the drill's own camera stands 164 to 254 m
+// out to show the whole town; a third in from 254 m left a Hoard Fortress 18 px wide on a phone; round 2 went on to 95 m,
+// the build view's own distance; round 3 to 66 m, below), never closer than 30% of where the pilot had it. It looks at the hold behind the bow
 // (15 m out from the row: the ship above it, the row the units roll to below it).
 // It never writes X.cam: it is an offset on top of the pilot's camera (placeCam), a function of the replay clock alone, so it
 // changes nothing the drill simulates and nothing the pilot can do. Any press, drag, pinch, wheel or key while it runs ends
@@ -621,10 +638,16 @@ function drillShipsFx(D,F,dt){const DS=root.ConquestDropship,pl=D.ships,rate=X.d
 // into X.cam at that instant), so nothing jumps and nothing fights him. Whether it runs is decided once, when the hauler is
 // about to touch down: not if anything was touched in the 3 s before. Never with reduced motion. X.drillFocus=false switches
 // it off (the capture tool frames its own pictures).
-const FOCUS={near:1,zoom:1/3,dist:95,lead:1.4,in:2,after:.5,out:2.4},focusDist=(d,k)=>Math.max(45,d+(Math.min(d*(1-FOCUS.zoom),Math.max(FOCUS.dist,d*.3))-d)*k);
+// 5E-2d2 critic round 3 (the lead's decision 7; "the ship is about 95 CSS px wide and units about 20 px with the assist"): in
+// to 66 m (it was 95 m), about 0.7 of the distance, so a unit is about 1.4 x as wide on screen. Everything else is kept: the
+// floor (never closer than 30% of the pilot's own distance: from the drill's own camera at a Command Center 10 town, 254 m
+// out, that floor is 76 m), the cancel rules, the 3 s rule, reduced motion, the ease in and out, the point it looks at. At
+// 66 to 76 m the whole hauler (26 m), its ramp and the row the wave rolls to stay inside the 3D view at 390x844, 320x568
+// and in the wide strip at 1366x768 (looked at: conquest-dropship-browser.py assist-on).
+const FOCUS={near:1,zoom:1/3,dist:66,lead:1.4,in:2,after:.5,out:2.4},focusDist=(d,k)=>Math.max(45,d+(Math.min(d*(1-FOCUS.zoom),Math.max(FOCUS.dist,d*.3))-d)*k);
 function drillFocus(D){const pl=D.ships;if(!pl||X.drillFocus===false||D.focusOff)return null;
  let f=D.focus;if(f===undefined){const c=X.cam,hs=pl.ships.filter(s=>s.kind==='hauler'&&s.flight.hitAt===null),t1=Math.min(...hs.map(s=>s.at)),near=s=>s.row.x*Math.sin(c.yaw)+s.row.z*Math.cos(c.yaw),s=hs.filter(s=>s.at===t1).sort((a,b)=>near(a)-near(b))[0];
-  const fx=s?s.row.x+s.out[0]*15:0,fz=s?s.row.z+s.out[1]*15:0,up=s?pl.ground(fx,fz)/Math.tan(Math.min(c.tilt,1.2)):0;   // the camera looks at a point on the y = 0 plane: a lane on a rise is centred by looking that much past it
+  const fx=s?s.row.x+s.out[0]*15:0,fz=s?s.row.z+s.out[1]*15:0,up=s?pl.drawn(fx,fz)/Math.tan(Math.min(c.tilt,1.2)):0;   // the camera looks at a point on the y = 0 plane: a lane on a rise is centred by looking that much past it
   f=D.focus=s?{key:s.key,x:fx-Math.sin(c.yaw)*up,z:fz-Math.cos(c.yaw)*up,t0:s.at+s.flight.T.down-FOCUS.lead,t1:s.at+FOCUS.after}:null;}
  if(!f||D.t<f.t0||D.t>f.t1+FOCUS.out)return null;
  if(!f.on){if(reduced()||performance.now()-(X.camAt||0)<3000||X.view==='drive'||X.mode!=='defend'||X.place||X.visit||X.tour){D.focusOff=true;return null;}f.on=true;}

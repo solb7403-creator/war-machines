@@ -46,7 +46,10 @@ const TL=Object.freeze({
 function flight(spec){
  const kind=spec.kind==='shuttle'?'shuttle':'hauler',T=spec.T||TL[kind],D=dims(kind),at=+spec.at||0,pad=spec.pad,ox=spec.out[0],oz=spec.out[1],gnd=spec.ground||(()=>0),seed=spec.seed|0,lane=spec.lane|0;
  const h=k=>hash3(seed,lane,k),side=h(1)<.5?-1:1,sx=-oz*side,sz=ox*side;   // the lane's own side: which way the approach bends in
- const gy=gnd(pad.x,pad.z),rest=kind==='shuttle'?(spec.hoverY??D.hoverY):0,yawLand=Math.atan2(-ox,-oz);
+ // 5E-2d2 critic round 3: spec.padY (optional) = the height the hull rests at when the ground under its whole footprint is
+ // not the ground at its middle; spec.rampOpen / spec.footY (optional) = the angle its ramp lowers to and the height of its
+ // foot (planDrill works them out from the ground as drawn; without them the model's own angle on level ground).
+ const gy=Number.isFinite(spec.padY)?spec.padY:gnd(pad.x,pad.z),rest=kind==='shuttle'?(spec.hoverY??D.hoverY):0,yawLand=Math.atan2(-ox,-oz);
  // the approach: a cubic Bezier from far out and high (off the lane's axis, its own distance and bend) onto the lane's axis
  const R0=300+90*h(2),S0=140+110*h(3),H0=78+40*h(4),Rm=110+40*h(5),Rf=kind==='shuttle'?30:44,Hf=kind==='shuttle'?rest+9:15;
  const P0=[pad.x+ox*R0+sx*S0,gy+H0,pad.z+oz*R0+sz*S0],P1=[pad.x+ox*(R0*.62)+sx*S0*.9,gy+H0*.72,pad.z+oz*(R0*.62)+sz*S0*.9],P2=[pad.x+ox*Rm+sx*S0*.12,gy+H0*.3,pad.z+oz*Rm+sz*S0*.12],P3=[pad.x+ox*Rf,gy+Hf,pad.z+oz*Rf];
@@ -85,7 +88,7 @@ function flight(spec){
   if(!crash||t<crash.th)return intact(t);const c=crash,k=t-c.th,o=Object.assign({},c.a);o.vis=true;o.ramp=0;o.bay=0;o.flash=k<.12?1:0;o.dust=0;o.hitK=k;o.impK=k-c.tf;o.pod=c.pod(k);o.downK=-1;o.ix=c.ix;o.iz=c.iz;
   if(k<c.tf){o.x=c.a.x+c.vx*k;o.z=c.a.z+c.vz*k;o.y=c.a.y+c.vy0*k-.5*c.g*k*k;o.roll=c.a.roll+c.spin*k;o.pitch=c.a.pitch+.5*easeIn(k/c.tf);o.yaw=c.a.yaw+c.spin*.2*k;o.thrust=.3*Math.max(0,1-k*1.5);o.fire=1;o.phase='falling';return o;}
   const s=k-c.tf,e=1-Math.exp(-s*2.4),x=c.ix+c.ux*c.skid*e,z=c.iz+c.uz*c.skid*e;o.x=x;o.z=z;o.y=gnd(x,z);o.yaw=c.yawEnd+.25*e;o.pitch=.05;o.roll=c.rollEnd;o.thrust=0;o.wreck=1;o.fire=Math.max(.35,1-s*.12);o.dust=Math.exp(-s*1.2);o.phase='wreck';o.down=1;return o;}
- return {kind,at,pad:{x:pad.x,y:gy,z:pad.z},out:[ox,oz],side,seed,lane,dims:D,T,tIn,tDown,tLift,tOut,yawLand,hitAt:crash?crash.th:null,impactAt:crash?crash.th+crash.tf:null,pose};}
+ return {kind,at,pad:{x:pad.x,y:gy,z:pad.z},out:[ox,oz],side,seed,lane,dims:D,T,tIn,tDown,tLift,tOut,yawLand,hitAt:crash?crash.th:null,impactAt:crash?crash.th+crash.tf:null,rampOpen:kind==='hauler'?(Number.isFinite(spec.rampOpen)?spec.rampOpen:D.openAngle):0,footY:Number.isFinite(spec.footY)?spec.footY:gy,pose};}
 /* What FX3D.ship() needs for one ship this frame (the drill and the Citadel both call it, so a ship looks the same in both):
  * the pose plus the ship's own measures, the ground under it, and where it was a moment ago (the burning trail of a fall).
  * F = its flight, P = the pose drawn (a view may have moved it: the Citadel carries the flight's fall to the fight's ship),
@@ -93,7 +96,7 @@ function flight(spec){
  * the terrain), rate (clock seconds per real second: the drill plays 1.6), low. */
 function fxOf(F,P,t,o={}){const D=F.dims,low=!!o.low,n=low?7:14,q={kind:P.kind,x:P.x,y:P.y,z:P.z,yaw:P.yaw,pitch:P.pitch,roll:P.roll,gy:o.gy??F.pad.y,W:D.size[0],L:D.size[2],H:D.size[1],thrust:P.thrust,dust:P.dust,ramp:P.ramp||0,bay:P.bay||0,
   noz:D.noz,low,seed:(F.seed|0)*31+(F.lane|0)+1,rate:o.rate||1,downK:P.wreck||P.phase==='falling'?-1:P.downK,hitK:P.hitK,impK:P.impK,fall:P.phase==='falling',wreck:!!P.wreck,fire:P.fire,pod:P.pod,ix:P.ix,iz:P.iz,trail:null,gnd:o.gnd||null,torn:D.torn||null,
-  foot:P.kind==='hauler'?D.hinge[2]+D.rampLen*Math.cos(D.openAngle):0,rampW:D.rampW||0,deckY:D.deckY||0,hinge:D.hinge,bayAt:D.bay,bayW:D.bayW,bayL:D.bayL};
+  foot:P.kind==='hauler'?D.hinge[2]+D.rampLen*Math.cos(F.rampOpen??D.openAngle):0,rampW:D.rampW||0,rampLen:D.rampLen||0,rampA:P.kind==='hauler'?lerp(D.closedAngle,F.rampOpen??D.openAngle,P.ramp||0):0,deckY:D.deckY||0,hinge:D.hinge,bayAt:D.bay,bayW:D.bayW,bayL:D.bayL};   // rampA / rampLen (5E-2d2 critic round 3): the ramp's angle this frame and its length, for the lights along its edges
  if(P.hitK>=0&&P.impK<1.2&&F.hitAt!==null){const tr=[],dx=P.x-F.pose(t).x,dy=P.y-F.pose(t).y,dz=P.z-F.pose(t).z,step=.11;for(let i=1;i<=n;i++){const u=t-i*step*(low?2:1);if(u<F.hitAt)break;const p=F.pose(u);tr.push(p.x+dx,p.y+dy,p.z+dz);}q.trail=tr;q.step=step*(low?2:1);}
  return q;}
 
@@ -103,6 +106,14 @@ function fxOf(F,P,t,o={}){const D=F.dims,low=!!o.low,n=low?7:14,q={kind:P.kind,x
  * o.seed = the raid's seed (each raid's ships are patched and routed differently); o.hit = {shipKey: time} for a shot-down ship. */
 function planDrill(P,plot,r,o={}){
  const S=P.SITES[plot.site]||P.SITES.ridge,cc=P.clampCC(plot.cc),rows=P.spawnCells(S.id,cc),seed=(o.seed|0)||1,ground=(x,z)=>P.heightAt(S.id,x,z),first=new Map();
+ // 5E-2d2 critic round 3 ("the ramp is a red light spill, not a plate"; "the hauler's impact lacks the shockwave ring"): o.drawn
+ // (x,z) -> the height of the ground AS THE VIEW DRAWS IT. The simulation's height (ground, P.heightAt) is where the units
+ // stand and stays theirs; but past the plot's edge the town's drawn ground rises above it (0.5 to 3.5 m on a crater site;
+ // 2.1 to 2.8 m under the CC10 fixture's hauler, measured), so a hauler standing at the simulation's height was buried to its
+ // deck with its ramp under the sand, and a ship shot down fell through the far hills, its ring and its scorch mark under
+ // them. The ships, their ramps and their effects stand on the drawn ground; a unit still ends on its own recorded spot at
+ // the simulation's height. Without o.drawn (no view: the tests) both are the simulation's ground.
+ const drawn=typeof o.drawn==='function'?(x,z)=>{const y=o.drawn(x,z);return Number.isFinite(y)?y:ground(x,z);}:ground;
  for(const fr of r.frames||[])for(const q of fr.f)if(!first.has(q[0]))first.set(q[0],{id:q[0],k:q[1],t:fr.t,x:q[2],z:q[3]});
  const times=[...new Set([...first.values()].map(u=>u.t))].sort((a,b)=>a-b),lanes=rows.map(cells=>{let x=0,z=0;for(const [i,j] of cells){x+=P.cellX(i);z+=P.cellZ(j);}x/=cells.length||1;z/=cells.length||1;const l=Math.hypot(x,z)||1;
   // a lane's row runs across it: the outward axis is the side of the square the row sits on
@@ -113,10 +124,16 @@ function planDrill(P,plot,r,o={}){
   per.forEach((units,li)=>{if(!units.length)return;const L=lanes[li],kind=units.some(u=>u.k==='s'||u.k==='b'||u.k==='d')?'hauler':'shuttle',D=dims(kind),key='w'+(wi+2)+'l'+li;
    // the hauler stands outside the row with the foot of its lowered ramp on the row's outer edge; the shuttle hovers over the row
    const reach=kind==='hauler'?D.hinge[2]+D.rampLen*Math.cos(D.openAngle)+2.6:.5,pad={x:L.x+L.out[0]*reach,z:L.z+L.out[1]*reach};
+   // the hauler stands on the drawn ground at its middle, and its ramp lowers until its foot is on the ground there: the
+   // model's angle on level ground, steeper where the hull stands on a rise above the row, flatter where the row is higher
+   // (never above level; at most 55 degrees: on a higher step the hull sits that much into it, so the foot always lands)
+   let padY,rampOpen,footY;if(kind==='hauler'){const fg=a=>{const k=D.hinge[2]+D.rampLen*Math.cos(a);return drawn(pad.x-L.out[0]*k,pad.z-L.out[1]*k);};padY=drawn(pad.x,pad.z);rampOpen=D.openAngle;
+    for(let i=0;i<4;i++){const sn=(padY+D.hinge[1]-fg(rampOpen))/D.rampLen;if(sn>.82){padY-=(sn-.82)*D.rampLen;rampOpen=Math.asin(.82);}else rampOpen=Math.asin(Math.max(.03,sn));}
+    footY=padY+D.hinge[1]-D.rampLen*Math.sin(rampOpen);}
    const ship={key,wave:wi+2,at,lane:li,kind,row:{x:L.x,z:L.z,w:L.w},out:L.out,seed:Math.floor(hash3(seed,wi+2,li)*1e6),units:units.slice().sort((a,b)=>a.id-b.id),
-    flight:flight({kind,at,pad,out:L.out,ground,seed,lane:li*7+wi*3,hitAt:o.hit&&o.hit[key]})};
+    flight:flight({kind,at,pad,out:L.out,ground:drawn,padY,rampOpen,footY,seed,lane:li*7+wi*3,hitAt:o.hit&&o.hit[key]})};
    ships.push(ship);ship.units.forEach((u,n)=>byUnit.set(u.id,{ship,u,n}));});});
- return {ships,byUnit,lanes,waves:times.slice(1),seed,variant:Math.floor(hash(seed)*6),ground};}
+ return {ships,byUnit,lanes,waves:times.slice(1),seed,variant:Math.floor(hash(seed)*6),ground,drawn};}
 
 /* Where a unit is shown while it rides its ship (t before its wave's moment), ending exactly on its recorded spawn spot at the
  * moment itself. Returns null when the unit is not on show (the ship has not reached the unload, the ship was shot down, or
@@ -137,7 +154,9 @@ function unitPose(plan,id,t){
   const lat=(u.x-ship.row.x)*px+(u.z-ship.row.z)*pz,along=(u.x-ship.row.x)*ox+(u.z-ship.row.z)*oz,squeeze=1-Math.min(1,d/6)*(1-Math.min(1,(D.rampW*.5-1.2)/Math.max(1,ship.row.w/2+1)));
   const x=ship.row.x+px*lat*squeeze+ox*(along+d),z=ship.row.z+pz*lat*squeeze+oz*(along+d);
   // the ramp's foot is `foot` out from the row; from there the floor climbs to the deck
-  const foot=F.pad.x*ox+F.pad.z*oz-(ship.row.x*ox+ship.row.z*oz)-(D.hinge[2]+D.rampLen*Math.cos(D.openAngle)),run=along+d-foot,deck=F.pad.y+D.deckY,yd=run<=0?gy:lerp(plan.ground(x,z),deck,clamp01(run/(D.rampLen*Math.cos(D.openAngle))));
+  // 5E-2d2 critic round 3: the ramp's own angle and foot (planDrill); off the ramp a unit follows the ground as drawn to its
+  // own spot, where it stands at the simulation's height (gy: the same number at `at` as before)
+  const rr=D.rampLen*Math.cos(F.rampOpen),foot=F.pad.x*ox+F.pad.z*oz-(ship.row.x*ox+ship.row.z*oz)-(D.hinge[2]+rr),run=along+d-foot,deck=F.pad.y+D.deckY,yd=run<=0?plan.drawn(x,z)+(gy-plan.drawn(u.x,u.z))*tau:lerp(F.footY,deck,clamp01(run/rr));
   return {x,y:air?lerp(yd+.4,gy+7,tau):yd,z,yaw:Math.atan2(-ox,-oz)+wrap(yaw-Math.atan2(-ox,-oz))*tau,air,tau,move:tau>0&&tau<1,land:-1,ramp:run>0?1:0};}
  // the shuttle: a unit comes down into the open bay shortly before its turn, then falls onto its own spot; the drops are GAP
  // apart (closer when the load is big), the last one landing exactly at `at`
@@ -167,9 +186,11 @@ function stage(S,K,o={}){
     // the engine pod it lost: tumbling on its own, then lying by the wreck (a ship that died on the ground: beside the hull)
     if(P.pod){e.set(P.pod.rx,P.yaw,P.pod.rz,'YXZ');q.setFromEuler(e);put('pod'+X,m2.compose(p.set(P.pod.x,P.pod.y,P.pod.z),q,s));}
     else if(P.wreck){e.set(1.6,.5,0,'YXZ');q.setFromEuler(e);put('pod'+X,m2.compose(p.set(d.pod[0],d.pod[1],d.pod[2]),q,s).premultiply(m));}}
-   else if(hauler){put('hull',m);e.set(lerp(d.closedAngle,d.openAngle,P.ramp),0,0);q.setFromEuler(e);put('ramp',m2.compose(p.set(d.hinge[0],d.hinge[1],d.hinge[2]),q,s).premultiply(m));}
+   else if(hauler){put('hull',m);e.set(lerp(d.closedAngle,it.ship?.flight?.rampOpen??d.openAngle,P.ramp),0,0);   /* 5E-2d2 critic round 3: down to its own flight's angle (the ground as drawn at its foot) */q.setFromEuler(e);put('ramp',m2.compose(p.set(d.hinge[0],d.hinge[1],d.hinge[2]),q,s).premultiply(m));}
    else{put('shuttle',m);   // the two bay doors: one panel, the other the same panel turned half round (the bay is symmetric)
-    for(const sd of [0,1]){const hg=d.door.hinge;e.set(0,sd*Math.PI,-(P.bay||0)*d.door.open,'YXZ');q.setFromEuler(e);put('door',m2.compose(p.set(sd?-hg[0]:hg[0],hg[1],hg[2]),q,s).premultiply(m));}}
+    // 5E-2d2 critic round 3 ("the bay opening is not visible"): the flaps swing DOWN and hang under the hull (the sign was the
+    // other way: both turned up into the hull and vanished inside it, so an open bay looked like a shut one)
+    for(const sd of [0,1]){const hg=d.door.hinge;e.set(0,sd*Math.PI,(P.bay||0)*d.door.open,'YXZ');q.setFromEuler(e);put('door',m2.compose(p.set(sd?-hg[0]:hg[0],hg[1],hg[2]),q,s).premultiply(m));}}
    // what a view may want to answer with dust, fire and sound
    if(prev){if(!prev.down&&P.down&&!P.wreck)ev.push({k:'down',key,kind:P.kind,x:P.x,y:P.y,z:P.z});if(!prev.flash&&P.flash)ev.push({k:'hit',key,kind:P.kind,x:P.x,y:P.y,z:P.z});if(!prev.wreck&&P.wreck)ev.push({k:'crash',key,kind:P.kind,x:P.x,y:P.y,z:P.z});
     if(prev.phase!=='leave'&&P.phase==='leave')ev.push({k:'lift',key,kind:P.kind,x:P.x,y:P.y,z:P.z});}
