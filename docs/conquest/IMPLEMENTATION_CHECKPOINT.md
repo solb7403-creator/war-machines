@@ -6546,6 +6546,714 @@ Not worth credits: rocks, grass, ferns, ore, fences, lamps, pipes, poles (small,
 people and livestock (many instances each: a Meshy model there costs triangles on LOW, the open item above); the viaduct,
 rail and dam (long repeating hard-surface pieces, which code builds well).
 
+## Checkpoint 45 — Session 5E-2d2: Conquest models + addendum (branch `claude/conquest-models-addendum-yg3oj6`, resumed Nov 26 from snapshot `616fa50`; first branch `claude/parasite-units-dropships-8y7kby`, from main `d61d259`) — IN PROGRESS
+
+### Resume here (kept current after every slice)
+If your context was cleared, read docs/conquest/audit/SESSION_05E2D2_BRIEF.md first; it governs everything.
+- **NEWEST STATE: Nov 29, 10:00 UTC: the work is finished and in release.** Branch
+  `claude/conquest-models-addendum-yg3oj6`. Done: four critic rounds (the last: nothing clearly below), two independent
+  reviewers in two rounds (every blocker fixed), the whole test list on the final code ("The whole test list" below),
+  the final pictures in `docs/conquest/session5e2d2/final`, the PROPOSALs and the open items below.
+  - **Next, in order:** `dev/bump.sh`; the draft PR from this branch (body from this checkpoint; PR #159 stays a
+    draft); ready + `auto-release`; the Worker deploy and GitHub Pages verified; ROADMAP row 5E-2d2 -> RELEASED with the
+    PR, merge and build; the release record here (a docs-only follow-up PR the same way); the final report.
+  - If CI is red on `conquest-terraform-captures.py`: it is the race described under "The whole test list"; re-run
+    the job once, never skip the test.
+- **State on Nov 28, 23:00 UTC (resumed a fifth time after a `/clear`; the saved brief is the Nov 28 prompt word for
+  word).** Branch `claude/conquest-models-addendum-yg3oj6`, head `b02a722` at the resume.
+  - **Merged and pushed since 07:15:** builder A's work (`a3-units`, merge `5117e5b`: the oxide red-brown faction, the
+    silhouettes, the generals' ring and sails, the drone's rotor discs, the charred wrecks, the town models) and builder
+    S's (`s-structures`, merge `e686014` and `1432381`: the portal's polish, the blue LDF posts with a hero module a site,
+    the cover walls, the raid spire on clear ground, the battery, the burnt stump).
+  - **Not merged yet (both builders had reached their last test run when the usage limit fell at 08:46 UTC; their
+    worktrees were still on the container at 23:00, and `wip/` holds each one's patch):** `g-ships` (7 commits to
+    `bb508f1`: the ships' effects, the long unload, the drill camera's assist, the crash; its last run of
+    `conquest-dropship-browser.py` and `conquest-citadel-ship.py` PASSED at 3 sizes on HIGH and LOW, 79 to 81 draw calls
+    and 9 to 11 programs in the raid view; one uncommitted edit to `conquest-citadel-ship.py`) and `f2-leftovers` (10
+    commits to `c71095b`: notes 1, 3, 4, 5, 8, 9, 10 built with a before / after pair and a verdict each;
+    `conquest-session5c.py`, `conquest-session6c.py` at the three phone sizes and `conquest-occluder.py` PASS; LEFT: the
+    pairs and verdicts of notes 2, 6 and 7, `conquest-seethrough-town.py`). **The lead merges both itself** (no builder
+    is restarted: nothing is left to build in either), then finishes those three verdicts.
+  - **Next, in order:** (1) merge `g-ships` and `f2-leftovers`, the node tests, re-capture what changed; (2) the
+    raid-view budget at CC10 and the relay fight at 320 wide on the merged tree; (3) critic round 3; (4) the whole test
+    list; (5) two independent reviewers; (6) merge current main (Session 8 edits `js/core.js`, `js/net.js`, `js/ui.js`:
+    both sides kept), `dev/bump.sh`, the draft PR, ready + `auto-release`, the deploy verified, ROADMAP row, release
+    record.
+  - The lead's scratch tools are copied from the Nov 28 morning scratchpad (`wipsnap.sh`, `nodelist2.py`,
+    `builder-common.md`, `critic-prompt.md`, `tools/`); rebuilt from this file if the container is new.
+- **State on Nov 28, 07:15 UTC (resumed a fourth time after a `/clear`; the brief of Nov 28 is saved word for word and
+  supersedes every earlier one).** Branch `claude/conquest-models-addendum-yg3oj6`; main `25c83d6` is merged in (`a9a434f`).
+  Before release: merge current main again, both sides kept (Session 8, Payments, also edits `js/core.js`, `js/net.js`,
+  `js/ui.js`).
+  - **Done since the lines below were written (Nov 26):** the node list of every CI workflow, 149 of 149 commands PASS on
+    the tree before the round-2 builders (the last 20 with a longer limit; `conquest-fortress.mjs` alone takes 23 minutes
+    here). Critic rounds 1 and 2 with the lead's decisions ("Critic rounds").
+  - **In progress: the four round-2 builders.** The usage limit cut them on Nov 26 at about 10:05 UTC. Their git worktrees
+    were still on this container on Nov 28 (`.claude/worktrees/agent-*`, local branches `a3-units`, `g-ships`,
+    `s-structures`, `f2-leftovers`), and each was restarted in its own worktree by a fresh builder that reads the branch's
+    commits and uncommitted edits first. **If the container is new, the worktrees are gone:** recreate each from its base
+    (`docs/conquest/session5e2d2/wip/README.txt`), `git apply` its patch, and restart it from the decisions under "Critic
+    rounds". What each held on Nov 28:
+    - `a3-units` (decisions 1 to 4; base `4dacbc9`, 3 commits, `kit/parunits.js` and `worldkit.js`): the oxide red-brown
+      palette and the shared parts, all six units and the drone rebuilt or repainted, the town models repainted. LEFT: the
+      generals (ring outside the pool, a sail on each, the carrier's filled emblem, the orb, the marker), the wrecks (dark,
+      scorch, embers, smoke, no marker), the drone's rotor discs, the pictures looked at on HIGH and LOW, the tests.
+    - `g-ships` (decision 5; base `4dacbc9`, 3 commits, `dropship.js`, `kit/warmodels.js`, `slots.js`; uncommitted
+      `fx3d.js`): the timeline (a long unload, staggered riders), the crash pose, the hauler and the shuttle models. LEFT:
+      the effects wired into the drill and the Citadel (plume, dust ring, lit ramp, each unit's dust, the crash), the
+      drill's camera assist, the spawn-identity test and the browser tests, the pictures.
+    - `s-structures` (decision 6; base `4dacbc9`, 1 commit: the portal gate; uncommitted `kit/parstruct.js`,
+      `kit/warmodels.js`, `slots.js`, `style.js`): LEFT: the LDF posts (blue, flag, searchlight mast, a hero module a site),
+      the cover walls, the raid spire, the battery's growth, the pictures, the tests.
+    - `f2-leftovers` (section 7; base `560036f`, 3 commits: the leftovers capture tool, notes 3 and 10; uncommitted
+      `townkit.js` and its test): LEFT: a before / after picture and a verdict for each of the ten notes (most were built
+      in the snapshot, see "The Nov 26 resume"), the colony on LOW at most 197,849 triangles measured by
+      `conquest-session6c.py`.
+  - **Next, in order:** (1) the builders finish; the lead merges each branch (`kit/warmodels.js`, `slots.js` and `style.js`
+    are edited by more than one), runs the tests, re-captures only what changed; (2) the raid-view budget at CC10
+    (`conquest-base-builder.py`: 16 programs, 150 draw calls) and the relay fight (80 draw calls at 320 wide) on the merged
+    tree; (3) critic round 3, the last planned; (4) the whole test list; (5) two independent reviewers; (6) release
+    (`dev/bump.sh`, a new draft PR, ready + `auto-release`, the deploy verified, ROADMAP row, release record).
+  - The lead's scratch tools (not in the repo; rebuilt from this file if lost): `wipsnap.sh` (the worktrees' patches into
+    `docs/conquest/session5e2d2/wip`, committed and pushed), `nodelist.py` (every `node` command of every CI workflow, run
+    in order with a per-command time limit), `builder-common.md` (the builders' rules: gameplay unchanged, one Parasite
+    red, the budgets, no new shader program, look at your pictures on HIGH and LOW, the tests to run before reporting).
+- **State on Nov 26 (the session resumed a third time, with a new brief that supersedes the Nov 21 one; it is saved word
+  for word in `docs/conquest/audit/SESSION_05E2D2_BRIEF.md`):** the work is on branch
+  `claude/conquest-models-addendum-yg3oj6`, started from the safety snapshot `616fa50` of
+  `claude/wonderful-hamilton-yvjoat` (every commit of PR #159, head `1dc8284`, plus the builders' untested work), with main
+  `25c83d6` merged in (merge `a9a434f`: Sessions 7R's owner rules and the Citadel with no cooldown). Two conflicts, both
+  sides kept: `index.html` (this session's five new script tags on main's build stamp `20261126053718`) and
+  `js/conquest/titan.js` (both sides had fixed the Hive Titan's perimeter; main's released `centre()` is the one kept).
+  PR #159 stays a draft; the new draft PR is opened from this branch only when the work is ready for review.
+- **Release is pre-approved** (owner, Nov 26: "I approve merging this session's PRs into main once all checks pass"):
+  `dev/bump.sh`, the draft PR marked ready with the `auto-release` label, verify the deploy, ROADMAP row, release record.
+- **Tested and done before this resume (do not redo):** everything in "History of this section" below.
+- **NOT tested yet: the snapshot's edits** (`bdbb839..616fa50`: `kit/parunits.js` 347 lines, `style.js` 180,
+  `kit/parstruct.js` 50, `townkit.js` 39, `kit/military.js` 19, `worldkit.js` 18, `view.js` 16, `plotview.js` 9,
+  `app.js` 5, `slots.js` 2, `conquest-parasite-captures.py` recording each unit's box, `conquest-session6c.py`,
+  `conquest-style.mjs`, 93 re-taken pictures). Step 0 of this resume: run the node list and the session's browser tests
+  on the merged tree, read each of those edits, keep and finish what holds up, fix what does not.
+- **State at Nov 26, 08:15 UTC:** step 0 is done (see "The Nov 26 resume"); critic round 2 is in (see "Critic rounds");
+  **four builders are running, each in its own git worktree on a local branch, none pushed: `f2-leftovers` (the ten
+  reviewer notes and the colony on LOW), `a3-units` (the faction repaint, silhouettes, generals, drone, wrecks),
+  `g-ships` (ships, unload, shuttle, crash effects, drill camera assist), `s-structures` (portal polish, LDF posts, cover
+  walls, raid spire, battery).** Their briefs: the scratchpad's `builder-common.md` and the decisions under "Critic
+  rounds" (a fresh context restarts a lost builder from those decisions). The lead merges each branch when its builder
+  reports, runs the tests, re-captures what changed and runs critic round 3 (the last planned; a 4th only for an item
+  marked clearly below). The 47 node commands that had not reported are running again.
+- **Nov 26, 09:45 UTC: a usage limit stopped all four builders at about 08:35; they were resumed at 09:45 from their own
+  transcripts (worktrees intact).** Their uncommitted work at that moment is saved in this branch as patches
+  (`docs/conquest/session5e2d2/wip/<branch>.patch` against the base named in its README; `git apply` restores it; the
+  folder is removed before the PR). **If a builder cannot be resumed:** apply its patch on this branch, read the
+  decisions under "Critic rounds" and finish its items. The node list: 129 of 149 commands have passed; the runner
+  stopped a second time on `conquest-fortress.mjs` (a 50-minute limit of the runner while four builders shared the
+  machine; CI gives it its own job); the last 20 are running with a longer limit.
+- **Next, in order (as first written on Nov 26):** (0) the check of the snapshot above; (1) captures at the five sizes on HIGH and LOW
+  (`dev/tests/conquest-parasite-captures.py`, `conquest-warscenery-captures.py`, `conquest-dropship-browser.py`,
+  `conquest-citadel-ship.py`: the six units side by side at chase distance, the five commanders, the drone, both dropship
+  sequences and a ship shot down, the portal open and suppressed, the LDF posts, the town view with the real tank);
+  (2) the raid-view budget at CC10 (16 programs, 150 draw calls: `conquest-base-builder.py`) and the relay fight (80 draw
+  calls at 320 wide); (3) the 5E-2d1 leftovers (the ten reviewer notes of Checkpoint 44; the colony on LOW back to at most
+  197,849 triangles); (4) three critic rounds; (5) the whole test list of the brief; (6) two independent reviewers;
+  (7) release.
+- **Environment notes for a fresh context:** Python Playwright is not in the image (`pip install playwright==1.55.0`;
+  Chromium is `/opt/pw-browsers/chromium`, linked to `/usr/bin/chromium` for the tests that look there); the website
+  fixture needs `cd worker && npm install` (`@simplewebauthn/server`). The pre-session tree for before / after captures:
+  `git archive d61d259` into a scratch folder, then `--root` on the capture tool.
+
+#### History of this section (the state recorded on Nov 25, 15:00 UTC, kept as written)
+- **State on Nov 25, 15:00 UTC (the session resumed after Sessions 7, 7T, 7T-P, 7B and 7C shipped; the context was cleared
+  once more on Nov 25 and this section was rebuilt from the tree, the tests and the builders' logs):** main `ae22fcb` is
+  merged into this branch (merge `de4c9bd`; both sides kept in `web/boot.js` and this file). The owner approved merging this
+  session's PRs into main once every check passes (said again on Nov 25): open it as a DRAFT, and when the work, the reviews and this checkpoint are finished mark it ready
+  and add the `auto-release` label (the workflow merges and deploys it), then verify the deploy.
+- **Done and pushed before the pause (Nov 21):** the brief saved; the website fix (`web/boot.js` loads the world kit); the
+  TURRET cheek plate anchors; the dropship flight / unload logic and its spawn-identity test (`js/conquest/dropship.js`,
+  `dev/tests/conquest-dropship.mjs`); the kill burst and the Parasite break-up preset (`js/fx3d.js`).
+- **Integrated by the lead on Nov 25 (in the tree; see "Integration" below for each choice):** the six units, the battery
+  and the drone drawn from their slots (`style.js` `S.unit`, `S.unitPose`, `S.battery`, `S.drone`; `view.js` `enemyModel`
+  and the enemy loop); the five generals' colours; the one Parasite red in place of every magenta (hull, markers, shots,
+  ground creep, the infection's vein shader, the hostile flag, the hub horizon, the town minimap); the town raiders from
+  the units' town models (`townkit.js` `foe`); the old alien hive / mast / wall / spire deleted from `kit/nature.js`; the
+  new kit files and `dropship.js` loaded by `index.html` and `web/boot.js`; the dropships drawn in the Defense Drill
+  (`plotview.js` `drillShips*`, `fx3d.js` `thrustDust` / `hullSmoke` / `hullFlame`); the Citadel's tier III ship drawn as the
+  real hauler flown by `ConquestDropship.flight()` (`citadelview.js`); the dormant portal and nine LDF posts as scenery
+  (`style.js` `S.warScenery`); the consumables' icons in the HUD slot, the picker, the LOOT screen, the loot card and the
+  after-action drops; the hit flash white; `S.killBurst` and the `parasite` break-up called when a hostile dies.
+- **The four builders finished (Nov 25, all in the tree and pushed, head `a8bb53d`):** (A) `kit/parunits.js`: swarm, brute,
+  drone, the town models, the five generals, `ConquestParUnits`; (B) `kit/parstruct.js`: the hive (the raid spire inside its
+  2,000 budget); (C) `kit/warmodels.js`: the LDF post, the ships' and the portal's checks, the slot boxes; (D) the login flash
+  and the real tank in the town view (`core.js`, `main.js`, `net.js`, `showroom.js`, `meshy3d.js`, `ui.js`, `web/game.js`,
+  `hub.js`, the pilot's vehicle in `view.js`, `tankModel` in `plotview.js`, `dev/tests/login-tank-browser.py`,
+  `dev/tests/login-tank-server.mjs`). **`login-tank-browser.py` full run: PASS** (website and Telegram, phone and computer:
+  fresh, changed, failed, offline, late, LOW, 2D; pictures and `login-tank.json` in `docs/conquest/session5e2d2/login/`).
+- **Green at this commit:** the whole node list of `conquest-check.yml` (101 of 101, with `conquest-slots.mjs` 149 slots,
+  `conquest-style.mjs`, `conquest-dropship.mjs` 161,474 checks, `conquest-regression.sh`, `conquest-plot.mjs`). Nothing known red.
+- **Cut off with no edits in the tree (restart them; nothing to recover):** builder E (the colony on LOW back to at most
+  197,849 triangles) and builder F (the ten reviewer notes of Checkpoint 44). Their scratch measurements are gone with the
+  container; only what is in this file counts.
+- **No PR is open yet** for this branch (checked Nov 25): open it as a DRAFT at the next tested slice.
+- **Next, in order:** (1) captures at the five sizes on HIGH and LOW (`dev/tests/conquest-parasite-captures.py`,
+  `conquest-warscenery-captures.py`, `conquest-dropship-browser.py`, `conquest-citadel-ship.py`: the town drill with both
+  ships and a ship shot down; the Citadel tier III ship: flight, ramp, the wave stepping off, a ship shot down; the portal's
+  three states; the LDF posts; the town view with the real tank); (2) the raid-view budget at CC10 (16 programs, 150 draw
+  calls: `conquest-base-builder.py`) and the relay fight (80 draw calls at 320 wide); (3) the 5E-2d1 leftovers (builders E
+  and F above); (4) three critic rounds; (5) the whole test list of the brief; (6) two independent reviewers; (7) release
+  (`dev/bump.sh`, the draft PR marked ready with the `auto-release` label, verify the deploy, ROADMAP row, release record).
+- **Environment notes for a fresh context:** Python Playwright is not in the image (`pip install playwright==1.55.0`;
+  Chromium is `/opt/pw-browsers/chromium`, linked to `/usr/bin/chromium` for the tests that look there); the website
+  fixture needs `cd worker && npm install` (`@simplewebauthn/server`). The pre-session tree for before / after captures:
+  `git archive d61d259` into a scratch folder, then `--root` on the capture tool.
+
+### The Nov 26 resume: the untested snapshot checked (step 0)
+- **What the snapshot `bdbb839..616fa50` held, read edit by edit** (it recorded nothing in this file; its comments in the
+  code are the record, and they say a first critic round ran on Nov 25): `kit/parunits.js` (the units' values lifted to
+  mid tones, the Hoard Fortress rebuilt tall and wide with a slab-sided turret and a long gold cannon), `worldkit.js` (the
+  Parasite red moved from `#ff2030` to the orange-red `#ff3a1c`, hot `#ff8a4a`, deep `#a81c0c`: green always above blue, so
+  it cannot drift to wine or plum under the Moon's blue light; `pal.parUnit`), `style.js` (the Parasites' own warm ambient
+  and fill light; `MAT.parDead`: a wreck is dark; the six wreck poses; a general's marker floats above its standard, a
+  Grabber's is half size; `S.glowSync`: every hostile's ground glow and every shot's glow in ONE draw, on HIGH and LOW; the
+  see-through outline asks 12 cells of the tank and comes on whole once 3 are hidden; the objective beam as a light shaft;
+  bank strata read from the side; the town's pocks in patches that never repeat; an atmosphere pylon's dome thins near the
+  camera), `view.js` (the beam, the glow data, the pad's hero pieces), `townkit.js` (`o.hero`: the pad's miniature is the
+  board, the wall band, the Command Center and up to nine more buildings), `plotview.js` (the drive view opens from a side
+  with a clear line to the tank), `app.js` (the map opens on the pilot, as close as still shows where he is headed),
+  `kit/military.js` (the Command Base wall and tower on HIGH: conduits, marker lamps, vents, hazard bands, lit slits,
+  floodlamps; LOW unchanged), `kit/parstruct.js` (the battery's head: four long barrels in a yoke, a gun shield of two
+  stolen plates, a loot rack), `conquest-style.mjs` (LOW colony + frontier as built at most 59,818 triangles, main before
+  5E-2d1) and `conquest-session6c.py` (LOW draws at most its triangles before 5E-2d1 at each phone size: 197,849 at
+  390x844, the owner's figure).
+- **Result on the merged tree: kept, with three fixes.** The node list of every CI workflow is 149 commands. **Correction
+  (Nov 26): the first run of it was cut off by its time limit after 104 commands had reported (102 passed, 2 below); the
+  commit `0c9bbae` and an earlier wording of this line said "149 green", which was not yet true. The commands that had not
+  reported are run again and their result is recorded under "The whole test list" when it is in.** Of the 104:
+  `conquest-earned-defense.mjs` needs the file `conquest-earned-journey.mjs` writes first (it passes in CI's
+  order and alone); `conquest-style.mjs` failed on one real fault: **the Hoard Fortress stood 4 cm over its slot box**
+  (the hoard's net, 6.04 m in a 6 m box): the net is 1.26 m over a 0.44 m crate now, the box and the rule unchanged.
+  `conquest-parasite-captures.py` crashed recording the units' boxes (the game's three.js build exports no `Box3`): it
+  takes the class from a geometry's own box, and counts wrecks (`MAT.parDead`) too. `conquest-dropship-browser.py` and
+  `conquest-citadel-ship.py` PASS on HIGH and LOW (the raid view with every ship of a wave: 79 / 81 draw calls and 11 / 9
+  programs against 150 and 16).
+- **Capture tools (Nov 26):** `--sharp` on the five capture tools of this session: the game holds a CPU rasterizer at
+  0.75x of the screen (`js/graphics.js`), so a picture taken here was softer than any phone shows; with `--sharp` the tool
+  does not tell the game the renderer is SwiftShader, and a picture is drawn at the resolution a real device gets (HIGH on
+  a phone: the device's ratio; LOW: 1x). Looks only: no test that measures a budget uses it. New:
+  `dev/tests/conquest-town-tank-captures.py` (the town's drive and build views at any size with the server's loadout, a
+  Titan with the Moonbeam: the tank drawn is the pilot's, never a stand-in). `conquest-warscenery-captures.py` keeps the
+  camera's own spot clear too (a house wall filled two pictures).
+- **Page load, measured on Nov 26 against main `25c83d6` (superseded: the final figure is under "Page load" below, +159.3 KB
+  gzipped):** +276,965 bytes raw, +105.5 KB gzipped (+8.9% of the page's
+  JS and CSS): `kit/parunits.js` 28.6 KB, `kit/warmodels.js` 24.5 KB, `kit/parstruct.js` 23.4 KB, `dropship.js` 7.3 KB,
+  `style.js` 7.2 KB gzipped; `kit/nature.js` is 7.2 KB lighter (the alien hive, mast, wall and spire deleted).
+
+### Critic rounds
+- **Round 1 (Nov 25, run by the builders of the snapshot; its only record is in the code's comments and the capture
+  tool's docstring):** the units were darker than the ground (median 15 to 29 of 255 against 31 to 44) and their red
+  drifted to wine and plum under the Moon's blue light; wrecks read as tilted live units; the Hoard Fortress was a low
+  mound; a general's marker sat on its emblem; a Grabber's marker was as big as the buggy; on LOW nothing separated a unit
+  from the ground. Acted on: the Parasite red is `#ff3a1c`; `pal.parUnit` (mid values); the Parasites' own warm light;
+  the wreck poses and `MAT.parDead`; the Hoard Fortress rebuilt; the markers; `S.glowSync`.
+- **Round 2 (Nov 26; an independent read-only critic on 390x844 and 1366x768, HIGH and LOW, with 320x568 sampled; sharp
+  captures; the desktop pictures of the drill's ships were not taken yet and the desktop hauler was judged in the Citadel).**
+  AT BAR: the portal gate (three unmistakable states; the suppressed X of cyan clamps "the best design here"), the hives
+  and masts ("the strongest Parasite read in the game"), the anti-air battery, the town with the real tank, the Warlord's
+  and the Siphon's shapes. CLOSE: Hoard Fortress, Wrecker, Scavenger and Grabber silhouettes; the pack; the generals; the
+  drone; the wrecks; the hauler in the Citadel; variety; the LDF posts; the cover walls. **CLEARLY BELOW: (2) the faction
+  read** ("yellow construction machines with red floor lights": sand and ochre hulls, red only in the ground pool and
+  2 px strokes, khaki like the player's Titan in shade, flat toy blocks beside the Meshy tank, no veins on LOW); **(7) the
+  unload in the drill on a phone** (units 20 px of yellow on sand, orange engines, no red on LOW); **(8) the shuttle** (65
+  px, the boulders' rust, hovers one unit high so nothing drops, no downwash or bay light); **(9) a ship shot down** (a
+  flat white ship at the hit, a black box falling, a faint glow for a wreck); (13) the raid spire, if the banner pole it
+  saw is the spire (it could not find it).
+- **The lead's decisions on round 2 (each built by a builder in its own worktree, then seen by the lead):**
+  1. **The faction is repainted**: a mid-value oxide red-brown hull (about `#8a3226`, never darker than the ground: round
+     1's finding stands), pale plundered plates as accents on at most about 30%, hazard stripes on one element a unit,
+     gold kept as the greed accent; veins at least 3 CSS px wide at chase distance on top faces (the main trunks kept on
+     LOW); one big red "heart" a unit where the infection lives; a glowing red skirt so the red survives a slope; grime
+     and creases in vertex colour (the gap to the Meshy tank); one small scorched stolen flag a unit. **The critic asked
+     for `#ff2030`; the one Parasite red stays `#ff3a1c`** (round 1 measured `#ff2030` drifting to plum under the Moon's
+     blue light: green must stay above blue). The Siphon keeps its stolen white oxygen tanks (the owner's design), dirty
+     and strapped, the hoses infected.
+  2. Silhouettes: the Wrecker's ram wider than its hull and no gold ring; the Hoard Fortress's pile taller and broken in
+     outline; the Scavenger's engine a tall block at the rear with red vents; the Grabber's claws raised and its sack pale;
+     three visibly different Grabbers in a pack.
+  3. Generals: the red pool stays, the doctrine colour is a ring outside it (the shield general was the player's cyan from
+     top to bottom); a sail on every general, the Hoard Fortress too; the carrier's emblem a filled shape; the orb larger;
+     the marker clear of the emblem.
+  4. The drone's rotors blurred discs, its glow smaller; wrecks dark with scorch, embers and smoke, no marker.
+  5. Ships: a red deck, PAR-red engine cores, red plates on LOW too; a lit ramp with hazard edges; a plume and a dust ring
+     at flare and touchdown; dust and lights on each unit coming off; **a camera assist in the drill** (the first hauler
+     of a drill: the camera eases to its lane and in by a third for the unload unless the pilot touched the camera in the
+     last 3 s; any input cancels it: the owner's words are "you see the Parasites getting off the ship", and at the
+     drill's height they were 20 px); the shuttle hovers at 6 m or more, opens a lit bay and drops its units one after
+     another before the wave's moment (they stand on their recorded spots at the moment, as the identity test proves);
+     a shot-down ship is a crash (a burst and sparks at the hit, the hull keeps its paint, a fire and smoke ribbon, a
+     pod tumbling off, an impact ring, dust and fireball, a smoke column, a scorch mark); one silhouette-level patch per
+     look.
+  6. Structures: the portal's dormant node dimmer with a slow pulse, the open bloom clamped, a counter-rotating layer in
+     the vortex, the thorn-like stays replaced by bent rebar; the LDF posts BLUE (roofs, panels), a larger flag, a
+     searchlight mast on each and one hero module per site; cover walls with a broken top line and veins; the raid
+     spire found, captured and judged against the hive; the battery's growth rounder.
+  7. **Not changed, with the reason:** the town's top-tier walls are a saturated red and the reddest thing in a drill
+     (critic 15): that is the owner's Moonheart wall blend ("glowing crimson crystal", `docs/art/references/08-wall-blends.png`);
+     PROPOSAL only. LOW's stair-stepped edges: LOW is 1x by the owner's resolution rule. The HEAT panel over a far enemy
+     at 320 wide: in the leftovers builder's note 10. Capture faults the critic listed (a boulder in the line-up, subjects
+     under the top bar, a wall in front of one hive, tiny LDF posts) are the tools' and are fixed in the tools.
+- **Round 3 (Nov 29, the last planned; an independent read-only critic on 390x844 and 1366x768, HIGH and LOW, 320x568
+  sampled; captures of the merged tree `d32bea3`, sharp).** AT BAR: the commanders, the portal gate (all three states,
+  every size, LOW too), the LDF posts ("a strong signature; each of the nine has a different centrepiece"), the hauler
+  in the Citadel ("the owner's sentence on screen"), the shuttle on a phone. CLOSE: the six units (all tell apart at 390
+  and 320; the Scavenger is the weakest, the Wrecker reads as a barge, the Grabber's claws are lost), the faction read in
+  the world ("instantly hostile and red against the blue ground; no magenta, chitin or alien shapes left", but "toys
+  beside the Meshy tank": measured hull `#700a07`, 90% saturated, a fifth of each unit near black), the pack, the drone
+  (its round red nose lamp is "still a cyclops eye"), the wrecks, the hauler in the drill, the crash, variety, the hives
+  (the glossy faceted sac "reads as a ruby crystal or a raw organ, the nearest thing to alien left"), the cover walls,
+  the town with the real tank (a dish and a dome close to the lens at the opening). Leftovers: notes 1, 2, 3, 4, 8 FIXED;
+  5, 6, 7, 10 PARTLY. **CLEARLY BELOW, one item: the faction read in the town's Defense Drill**: the fixture town's top
+  wall (Moonheart) is the reddest and biggest thing on screen, and the red ship and units land against it and merge.
+- **The lead's decisions on round 3 (builders U, S and G in their own worktrees; the walls and the leftovers by the lead):**
+  1. **The Moonheart wall is drawn as the owner's reference shows it** (`docs/art/references/08-wall-blends.png`: a deep,
+     dark ruby with a crimson-pink glow inside; the game drew a candy-red block with light red merlon tops and a glowing
+     red deck, which from the drill's camera is a wide band of the Parasites' own red): a darker wine body, dark merlon
+     tops, the glow kept to a core line, its hue the reference's crimson-pink (blue above green: the Parasite red is
+     orange-red, green above blue, so the two no longer share a hue or a value). **Not done: the critic's steel-blue
+     walls.** The six blends are the owner's materials and a player's top wall has to stay the ruby he was shown.
+  2. Units' paint: the hull on screen at about 60 to 65% saturation (it measured 90%), no face darker than about
+     `#1c1416` (tracks, shadow sides), a grime gradient in vertex colour, the veins forked with a hot core. **The one
+     Parasite red stays `#ff3a1c`** (the critic asked for `#ff2030` again; round 1's measurement stands).
+  3. Silhouettes, inside the unchanged slot boxes: the Scavenger's engine block and two stacks stand above its turret
+     line and its rack overhangs the rear; the Wrecker has a V-plough of pale girder teeth and a vent slit where the lit
+     rectangles read as windows; the Grabber's claws are 1.6x and pale steel; the Siphon's spike is longer with a bright
+     tip.
+  4. The drone has a rectangular two-lens camera under its nose and its glow sits in seams and rotor hubs (the owner's
+     list of what goes names "a drone with an eye": a round red nose lamp is still one).
+  5. Generals: the ambush general's crossed blades are thicker on a backing disc. Not changed: the shield general's cyan
+     ring (it sits outside the Parasite-red pool and under a standard no pilot has; the doctrine colours are the PATTERN
+     table's).
+  6. Wrecks: a ground scorch 1.3x the footprint, a few spilled crates, every pose resting on two edges.
+  7. Ships: the drill's assist comes in to about 66 m (it was 95 m: a unit was still 20 px), the ramp is a hazard-striped
+     plate with bright edge lights that reads from above, the shuttle's bay has two door flaps and a floodlight cone
+     down to its ring, the hauler's impact has the shuttle's ring at 1.5x, a wreck burns 6 to 8 s on a scorch mark.
+  8. Structures: the infection sacs of the hives, masts and raid spire are matte and dark, glow only in their vein
+     seams and are held by steel straps over about half of them; a cover wall segment carries one pale stolen panel and
+     one hazard stripe; the open portal has a dark core, a hot rim and sparks streaming in; the dormant veins are 1.5x
+     on LOW.
+  9. Leftovers: note 6 (banks) and note 7 (the town ground's rows) once more; the town drive view's opening keeps
+     buildings out of the first 12 m in front of the lens.
+  10. **Not changed, with the reason:** the LDF mast's height (the critic's own "strong signature"); the dark cone with a
+     red triangle beside the Citadel's ship and the Citadel banner over the PRACTICE line (7B's stand-ins and HUD: open
+     items for row 7B-V); the hull figures' backing and the objective button at 320x568 (the HUD's layout is Session
+     5D's; open item).
+  A 4th round, if any, judges item 1 only.
+- **Found by the lead in the same pictures:** the heavy hauler settled on top of a boulder of the town's scenery: no
+  decorative rock is drawn on a lane's landing strip now (`townkit.js` terrain: the row to 37 m out, 11 m either side).
+- **Round 3's builders (Nov 29):** units (`55e5f68`), ships (`a1763e6`) and structures (`a510d39`) were merged by the
+  lead after a worker restart cut all three at their last edits (each one's last uncommitted edit committed after the
+  eight node tests passed in its worktree). What they changed is decisions 2 to 8 above, item by item; the drone's camera
+  ended as a wide lens, a small lens and a gold sensor strip (two equal lenses read as a pair of eyes).
+- **Round 4 (Nov 29; the last allowed; an independent read-only critic, ONE item: the faction read in the drill; phone
+  390x844 and computer 1366x768, HIGH and LOW, captures of the merged tree `a510d39`).** Verdict: **no longer clearly
+  below on any of the four.** Phone HIGH and LOW: AT BAR. Computer HIGH and LOW: AT BAR in the drill's wide camera,
+  CLOSE at the unload. "The reddest thing on screen is now the dropship ... the wall is a dark wine band that sits
+  behind the ship in value"; saturated red on screen at touchdown fell from 7.5% to 3.8% (phone HIGH), 8.8% to 3.9%
+  (phone LOW), 7.1% to 2.5% (computer HIGH), 8.5% to 2.8% (computer LOW), and what is left is mostly the ship. Why CLOSE
+  on a computer: units are 25 to 30 px there, and at the wall's foot the units' red ground pools, the lane's chevron and
+  the wall's pink line ran into one smear. One weak frame: the hauler broadside in shadow at lift-off (phone HIGH) sank
+  to the wall's value. **A new risk it named:** the darker Moonheart was "matte merlot blocks with a hairline pink edge
+  ... it now looks less precious than the white tier beside it", and flat dark-red cubes on LOW.
+- **The lead's decisions on round 4 (no further round: four is the limit; each seen by the lead on HIGH and LOW):**
+  1. **Moonheart gets its light back where it cannot be taken for the enemy** (`kit/town.js`, `MH` / `mhGem` /
+     `mhTop`): the faces stay dark wine; each face is a cut ruby (two facets) round a small pink-white lozenge in a rose
+     halo, and a lit stone sits in the deck between the merlons, on LOW and on the far model too. Reason: the top tier
+     is the wall a pilot works longest for (or pays for); it has to look the most precious, never the dullest. Two
+     drafts were dropped after the lead saw them: lit seams across the deck (a pink lattice from the drill's camera)
+     and a lit rectangle in each face (a window).
+  2. The hauler's main flank vein is a thick lit trunk (0.2 m, was 0.09: a hairline from the drill's camera), so a
+     hull in shadow keeps a line of the Parasite red along each side (`kit/warmodels.js`; same triangles).
+  3. Each unloading unit's red ground pool is smaller and fainter (2.1 x the unit at 0.64, was 2.5 x at 0.8), so a
+     wave's pools no longer fuse at the wall's foot (`fx3d.js` `shipRider`).
+  4. The fall's smoke ribbon thins out over the 1.2 s after the impact and its old end is smaller (the critic's "a
+     ship-sized soft black blob beside the fireball": the ribbon stood whole, then vanished) (`fx3d.js` `ship`).
+  5. **Not changed, with the reason:** the lane chevrons stay red (the critic: fade them or draw them amber during a
+     landing): they are the town's raid-lane markers, the DEFEND tab's tip names them "the red chevrons", and they are
+     Session 5E-2d1's; an open item for the town's next visual pass. The town ground's hard edge against the far land
+     (the detailed ground ends on a straight line where the low-poly far ring begins) and LOW's ground without crater
+     detail are both older than this session (5E-2d1's town ground): open items, in the final report.
+
+### Reviewers (two fresh, independent, read-only; each in its own worktree at `db7a879`, given the brief and this checkpoint, not the lead's conclusions)
+**Reviewer 1 (looks; about 130 pictures at the five sizes, HIGH and LOW).** PASS: the greedy-human look on the six
+units, the drone, the battery, the generals, the hives, masts, cover walls, the spire, the portal and both ships; the old
+alien models deleted; no magenta on screen (hue 290 to 345 in at most 0.4% of any picture's pixels); the six units told
+apart at 390 and 320 wide on HIGH and LOW; a death pose each; three variants a kind; 990 to 3,847 triangles a unit on
+HIGH; the five generals (five colours, five emblem shapes); both ships and the whole sequence on a phone and at
+1366x768; the crash; the portal's three states at every size; nine LDF posts, each with its own centrepiece; the real
+tank in the town view; leftover notes 3, 4, 8, 9, 10 fixed, 6 and 7 partly; the Parasite red kept at `#ff3a1c`; the
+steel-blue wall refused. FAIL on parity with the Meshy tank's materials (readability PASS: "flat-shaded blocks beside the
+textured Meshy Titan; far better than before"). Its blockers and what was done:
+1. **Rocks inside a Parasite site read as red crystals on HIGH** ("a cluster of glossy faceted crimson lumps twice the
+   tank's size"; the same boulders are blue on LOW): the style's site rim painted everything near a hive with a
+   hard-coded crimson -> FIXED (`style.js` vertex shader, no new program): natural ground cover (rock, soil, ice) takes
+   a fifth of a hostile site's rim, what the Parasites built takes all of it, and the rim is the one Parasite red in
+   linear light (green above blue; it was a crimson with blue above green).
+2. **Two claims in this checkpoint were false or stale** -> CORRECTED: "size on screen is unchanged" (the drawn sizes
+   are now recorded, measured from the built models, under "Integration"; the simulation's hitboxes are not the model
+   and are unchanged) and the first draft's `#ff2030` under "Design choices so far".
+3. **No 1920x1080 picture of the drill, the Citadel ship or the town existed yet, and the test list was still
+   running** when it finished -> the full capture run and the whole test list are completed on the final code (below).
+Non-blocking, checked and found not to happen: "a drill with shuttles only (common at low Command Center levels, so a
+new player's first drills) gets no camera assist". Measured (the lead, 672 drills: 7 sites x 12 seeds x Command Center
+1, 2, 3, 4, 5, 6, 8, 10): the first landing of a drill ALWAYS includes a hauler (CC1: a hauler and shuttles in 84 of
+84; CC2 and CC3: mixed in 48, haulers only in 36; CC4 and up: haulers only), so the assist always has its ship;
+nothing changed (a first draft that sent the assist to a shuttle was removed when the browser test showed the case
+does not exist). Non-blocking, acted on: the Moonheart's light is three soft steps with a pink
+heart ("one hard pink-white diamond is a playing-card read"); the 2D fallback's hostile outlines are the Parasite red
+(they were the old pink `#ff4fd8`). Non-blocking, recorded as open items (final report): the units' materials against
+the Meshy tank (the first slots to give a Meshy model: Hoard Fortress, Warlord, hauler); on LOW the hives keep their
+stolen plates' own colours (LOW has no site rim: 5E-2d1's rule for the cheap path) and read less red than on HIGH; the
+drill's 3D view on a computer is a strip about 260 px high (the town screen's layout, Session 5C); the hostile markers
+read orange on screen, rgb(255,159,90), near the ambush general's amber (they are `PAR.red` at full emission: the glow
+lifts it toward orange; turning the emission down is a look to judge in a fight, not a blind edit); the atmosphere's boundary veil (5E-2d1) can
+wash a subject seen through it on LOW; the open portal's dark core on LOW; the DRIVE stick over the tank and the HEAT
+panel over far units at 320x568 (5D's HUD); the War Map's pink (`css/war.css`, PROPOSAL).
+
+**Reviewer 2 (gameplay unchanged, generals, performance, the login flash, regressions): no code blocker.** PASS: the
+simulation's files are byte-identical to main (`git diff 25c83d6 HEAD` is empty for `combat.js`, `plot.js`, `world.js`,
+`citadel.js`, `titan.js`, `raid.js`, `js/rules.js` and all of `worker/`); spawn times and positions
+(`conquest-dropship.mjs`: 30 drills compared byte for byte before and after the dropship module is loaded, 1,136 units
+within 0.001 m of their recorded spot; by reading `plotview.js` the loop that draws the recorded units is unchanged and
+the riders are appended after them in the same instanced meshes); the world's layout (0 differences of 92,160); the
+drill camera's assist (an offset inside `placeCam`, a function of the replay clock; the replay rate is still 1.6);
+sockets and muzzles (the manifest equals main's once the TURRET cheek anchors are removed; no model file changed); no
+economy, points or payment term in the diff (`DAILY_CAP` 50,000; `owner-rules` 58); the five generals in code and the
+Citadel's ambush, artillery and carrier; every budget it could measure (the raid view 79 to 81 draw calls and 9 to 11
+programs at four sizes; its own run of `conquest-session5c.py`: the drive view 62 calls / 10 programs, the build view
+73 / 11, the world 82 / 10 on HIGH, 63 / 9, 73 / 9, 74 / 9 on LOW; the hub 10 programs; the heaviest unit 3,847
+triangles); no quality or resolution lowered; Rule 2 (no test deleted or skipped, no threshold moved; every other
+changed test only adds assertions); the login flash (its own run of the owner's case at head, website and Telegram on a
+phone: 623 and 784 frames, only "wait" and the pilot's tank); no migration code; 17 node tests re-run at head. Its four
+documentation blockers and what was done:
+- **B1 the size claim** -> corrected under "Integration" (with the consequence below).
+- **B2 the page-load bytes were Nov 26's** -> re-measured on the final code (below).
+- **B3 stale records** -> "Resume here" brought up to date; the first draft's `#ff2030` corrected; `web/game.js` was
+  listed among builder D's files in the Nov 25 history and has no change in this session (the line is history "kept as
+  written", so the correction is here).
+- **B4 two test changes were not recorded** -> recorded under "Test changes" below.
+Non-blocking, acted on: a drag or a pinch HELD for more than 3 s before the touchdown now ends the assist too (only its
+first press counted); the first draft's `#ff2030` / `#ff7a5c` left in the drill's minimap dots, the break-up's crack
+colour and the hub's fallback are `PAR`'s; the model decoder's script load has the model files' own time limit (a load
+that never answered left every surface waiting forever; now the code-built tank of the same chassis and weapon);
+**`login-tank-browser.py` runs in CI** (`conquest-check.yml`, the parasites job: the owner's case and a fresh device,
+website and Telegram, on a phone; the job's comment named the test and no step ran it). Non-blocking, recorded as open
+items (final report): **in the Citadel's tier III the hull is drawn up to 17.9 m from the fight's own ship for the last
+3.7 s of its flight and while it stands** (the hull rests with its ramp's foot on the pad, where the fight spawns the
+wave; the fight's ship, the point shots fly to, goes to the pad itself: shots converge on the bow and the ramp, not the
+hull's middle; a fix moves the fight's pad or the lock point, which is the Citadel's simulation and the Worker, not
+this session's: PROPOSAL 3); a battle started in Telegram within 6 s of opening, before the server has answered, draws
+the device copy's tank (battles are outside the brief's list of surfaces; gating FIGHT is a product decision: PROPOSAL
+4); a code-built fallback tank's chassis is trusted from its label; the Citadel's wardens are still 7B's stand-ins (row
+7B-V).
+
+**Round 2 (both reviewers, head `f4df6c9`; each re-checked its own findings).** Reviewer 1: blocker 1 FIXED (the
+boulders are blue-grey in the new pictures and the structures keep their red: saturated red on screen 5.4% -> 5.7% at
+a hive, 5.9% -> 5.5%, 5.2% -> 5.3% at the open portal; plum fell from 1.09% to 0.34% of the picture with the boulders),
+blocker 2 FIXED, blocker 3 open until the lead finished the 1920x1080 pictures and the test list (done: "The whole test
+list" below); no new blocker, no regression in the new pictures; its own shuttle-only claim withdrawn (its sample of
+252 drills found a hauler in every first landing too). Reviewer 2: B1 to B4 all FIXED; no new blocker; the simulation's
+files still identical to main; the listener is removed on close; the decoder's timer cannot fire after a load; the
+shader edit adds no uniform, material or program. Left open by round 2, recorded here: Moonheart on LOW keeps one
+lozenge a face (pink since `f3f1fc2`, no longer white; three steps would cost LOW 16 more triangles a cell); the
+hauler's stern lamps and the drone's two lenses can read as eyes on LOW; the shield general's cyan is the player's
+ring colour (the brief asks the generals to differ from each other and from the Parasite red, which it does); leftover
+note 2 is FIXED for the pylon's dome and PARTLY overall (the atmosphere's boundary veil is 5E-2d1's and unchanged);
+note 5 (the Command Base wall and tower) shows no visible difference at 390 wide or 1920 in the pairs (its lamps and
+slits are small at game distance: PARTLY, not FIXED as the builder judged); note 1 could not be judged from a still
+(its evidence is the test's count: an outline in 148 of 150 frames, 0 before). The login path's limits, for the record:
+the server has 6 s to answer and a model file 20 s (`WAIT_MS`) before the fallback; in the world the pilot can drive
+and fire as a holo marker meanwhile. In the Citadel the fight's lock point is the ramp's foot, about 7 m ahead of the
+bow: most shots at a landed ship strike the ground in front of it (PROPOSAL 3 should lead the next Citadel session).
+
+### PROPOSALs for the owner (Session 5E-2d2; nothing here is built or switched on; the owner decides)
+1. **Anti-air that shoots the raid's dropships down in a real town raid** (the gameplay idea of this session): the hit
+   flash, the crash and the wreck are built and nothing shoots in the drill today. Proposal: the town's anti-air turret
+   (or a new one) can bring a ship down before it lands, which removes that lane's wave (as the blueprint already gives
+   the Citadel's Lancers), with the wreck left as a salvage cache. It gives a builder a reason to place and upgrade
+   anti-air, a visible payoff in every replay and a real choice against walls and cannons. It changes raid balance, so
+   it needs its own session, the fortress model and playtests.
+2. **One red on the War Map screen too:** `css/war.css` draws the Parasite front and territories in a pink (`#ff4fa3`);
+   every model and effect is now the one Parasite red `#ff3a1c`. A colour change to Session 7's screen.
+3. **The Citadel's tier III: bring the fight's ship and the drawn hull together** (reviewer 2): for the last 3.7 s of
+   the flight and while it stands, the hull is drawn up to 17.9 m from the point the fight aims at (the hull rests with
+   its ramp's foot on the pad, where the wave spawns). Fix in the fight itself (`citadel.js` and the Worker: rest the
+   ship one ramp's length out and keep the wave's spawn on the pad), then re-run the Citadel's pace model. First on the
+   next Citadel session's list.
+4. **In Telegram, hold FIGHT until the server's loadout is in** (at most 6 s after opening): a battle started before
+   it draws the device's own copy of the tank (the login rule's last gap; battles were outside this brief's surfaces).
+5. **Strip comments from the shipped scripts in a build step:** 34% of this session's new script bytes are comments
+   (about 39 kB of the +163.9 kB gzipped); the repository ships its sources as written.
+6. **The lane chevrons during a landing** (critic round 4): pale amber, or faded once the ship is down, so the units'
+   red and the chevron's red do not meet at the wall's foot on a computer. They are the raid lanes' markers and the
+   DEFEND tip names them "red chevrons": a change to 5E-2d1's town ground and its copy.
+7. **The hostile markers' glow turned down so they read red, not orange** (reviewer 1): they sit near the ambush
+   general's amber; judge it in a fight.
+8. **The Moonheart wall:** rounds 3 and 4 changed how the owner's top wall is drawn (a dark wine body with lit stones,
+   where it was a candy red block with a glowing deck), to keep it apart from the Parasites' red in a raid. If the owner
+   prefers the brighter wall, `kit/town.js` `ORE` and `MH` are the only lines.
+
+### Open items (Session 5E-2d2; none blocks the release)
+- **The units' materials against the Meshy tank** (reviewer 1: parity FAIL, readability PASS): flat-shaded code-built
+  models beside a textured one. The slots ranked by gain from a Meshy model are in the final report (first: Hoard
+  Fortress, Warlord, the hauler).
+- LOW: the hives keep their stolen plates' own colours and read less red than on HIGH (LOW has no site rim); the town
+  ground has no crater detail on LOW and the detailed ground ends on a straight line against the far land (5E-2d1's
+  town ground); the open portal's dark core, the hauler's stern lamps and the drone's lenses can read as eyes on LOW.
+- A computer's drill view is a strip about 260 px high (Session 5C's town layout): the units are 25 to 30 px there.
+- Leftover notes still PARTLY: 2 (the atmosphere's boundary veil can wash a subject seen through it), 5 (the Command
+  Base's lamps and slits are small at game distance), 6 (a bank right at the camera is soft), 7 (the town ground's
+  small craters still show their tile inside a patch), 10 (the HEAT panel and the DRIVE stick over far units and the
+  tank at 320x568: 5D's HUD).
+- 7B's stand-ins beside the Citadel's ship (the dark cone with a red triangle, the wardens as cylinders): row 7B-V.
+- A code-built fallback tank's chassis is trusted from its label in the login test; the full login matrix (computer
+  sizes, failed, offline, late, LOW, 2D) is run by hand before a release that touches the login path (CI runs the
+  owner's case and a fresh device on a phone).
+- The plate slabs on the four sockets: row 6B-V (the TURRET cheek anchors are in).
+- `dev/tests/gear-browser.py` fails on main and here (a stale expectation; no CI workflow runs it): for the next
+  equipment session. `conquest-terraform-captures.py` has a race after its own resets (intermittent on a slow machine).
+- Graphify did not connect from this container (proxy 403): code was read directly.
+
+### The whole test list on the final code (Nov 29; software renderer: counts and looks only, never frame rates)
+- **Every `node` and `bash` command of every CI workflow: 149 of 149 PASS** (run twice: on `db7a879` and again on the
+  code after the reviews), with `conquest-fortress.mjs` (SIMULATED), `conquest-regression.sh`, `owner-rules` 58,
+  `conquest-dropship` 168,067 checks, `conquest-slots` 149 slots, `conquest-world-equivalence` 0 differences (given
+  main's `world.js`), `auto-release` 257.
+- **Every browser test of the brief's list (Chromium; CI also runs WebKit): 44 of 45 PASS.** The CI ones:
+  `conquest-onboarding`, `conquest-session6-feel`, `conquest-session6-loot`, `conquest-earned-browser` +
+  `conquest-earned-end-to-end` + `conquest-preview` (twice), `conquest-airdrop-browser`, `conquest-minerals-browser`,
+  `conquest-base-builder`, `conquest-hub-browser`, `conquest-find-base`, `conquest-plot-ui`, `conquest-session5d`,
+  `conquest-seethrough-town`, `conquest-slots-browser`, `conquest-super-fx`, `conquest-desktop-keys`,
+  `conquest-town-ui`, `conquest-town-proposals`, `conquest-citadel`, `conquest-7c-browser`,
+  `conquest-dropship-browser`, `conquest-citadel-ship`, `conquest-transmission`, `conquest-occluder`,
+  `conquest-session-032`, `conquest-session-033` (and `--fallback`), `conquest-living-war` (`--quality high` and
+  `--fallback`), `conquest-flagship-browser` (390, and 320 siege), `signup-browser.cjs`, `weapon-sounds.cjs`,
+  `audio.cjs`: PASS at the first run. `conquest-war-browser`: failed, and fails the same way on main (its swipe
+  helper: "Test changes"); PASS after the fix. `conquest-terraform-captures --quality high`: intermittent in this
+  container, on main too (after its own five quick resets the client sometimes answers "stale sequence" and the
+  GATHER hold never registers; the test's comment names the race): 1 PASS in 5 runs here on this branch, 0 in 1 on
+  main; no file of this session is in that path; CI decides. The ones CI does not run: `conquest-session5c`,
+  `conquest-session6b`, `conquest-session6c` (5 sizes, with the colony's LOW cap), `conquest-assets-browser`,
+  `conquest-town-captures`, `weather-browser`, `perf`, `weather-perf`, and the full `login-tank-browser` (website and
+  Telegram, phone and computer: fresh, changed, failed, offline, late, LOW, 2D): PASS.
+  **`gear-browser.py`: FAIL, and it fails the same way on main `25c83d6`** (it expects a stat value, 592, that the
+  item page has not shown since a later balance session; last edited Nov 11; no CI workflow runs it). Not this
+  session's and not changed here: an open item for the next equipment session (update the expectation from the
+  rules, never by copying the page).
+- **Budgets measured in those runs:** the town raid view at CC10 (`conquest-base-builder`): 76 draw calls and 11
+  programs on HIGH, 79 and 9 on LOW (150 and 16 allowed); with every ship of a wave on screen
+  (`conquest-dropship-browser`, all five sizes): 79 to 81 draw calls, 11 programs on HIGH and 9 on LOW; the town's
+  drive view 62 draw calls / 10 programs and build view 73 / 11 on HIGH, 62 / 9 and 73 / 9 on LOW (140 and 16
+  allowed; `conquest-session5c`); the world beside the town 81 / 10 and 74 / 9; the hub 10 programs (12 allowed); the
+  relay fight at most 66 draw calls at 320x568 and 60 at 390x844, 14 programs (80 allowed); a unit at most 3,847
+  triangles on HIGH (5,000 allowed); the colony on LOW inside its cap at the three phone sizes
+  (`conquest-session6c` PASS).
+- **Captures of the final code at 390x844, 390x700, 320x568 (touch), 1366x768 and 1920x1080 (mouse), HIGH and LOW:**
+  taken by the session's five capture tools (two of them are tests and PASS at every size); 250 of them and seven
+  before / after pairs are in `docs/conquest/session5e2d2/final` (JPEG; the full set stayed in the lead's scratchpad).
+- No playtesting by a person was done in this session: every look was judged from real in-game captures by the lead,
+  four critic rounds and two reviewers; nothing here is evidence of enjoyment beyond that.
+
+### Test changes (each with the decision that changed its rule; nothing skipped, deleted to pass, or loosened)
+- `dev/tests/conquest-style.mjs`: three assertions about the OLD enemy look are gone with the code they tested
+  (brief section 2: the six units "replace the tinted player chassis kits used before this session"): "hull dressing
+  rides in the hull draw", "merged hull carries the dressing", "hull dressing within silhouette (the merged chassis hull
+  +-15%)". `hullMeshes` no longer exists; the new units are checked instead (a model a kind inside its slot box, a death
+  pose each, five generals' colours distinct and away from the Parasite red, a standard at least 0.8 m above the plain
+  unit, at most 5,000 triangles).
+- `dev/tests/conquest-session6c.py`: NEW cap (brief section 7: "the colony on LOW back to at most 197,849 triangles"):
+  LOW at each phone size draws at most its triangles before 5E-2d1 (197,849 at 390x844, 253,306 at 390x700, 203,797 at
+  320x568). The see-through outline's twin draws (owner, Nov 17: two more draws of a tank only while it is wholly
+  hidden) are counted apart and left out of the cap: they are not the colony and come and go with the fight (0 in the
+  runs on file, so the cap is not eased by it).
+- `dev/tests/conquest-dropship-browser.py`: the assist's distance (95 m -> 66 m: critic round 3, decision 7).
+- `.github/workflows/conquest-check.yml`: `login-tank-browser.py` added to the parasites job (review 2).
+- `dev/tests/conquest-dropship-browser.py`: the wait for the world's load is 900 s (it was 180 s; a load wait, not a
+  budget: at 1920x1080 this container's software renderer needs more than 3 minutes; `conquest-citadel-ship.py` waits
+  as long). No assertion changed.
+- `dev/tests/conquest-war-browser.py` (Session 7's test; it failed on main `25c83d6` too on Nov 29, 29 px short of the
+  end): its swipe helper swiped a fixed 10 times (about 2,260 px) and the War Map's side column grows with the war's own
+  clock (an assault card and its alerts were out that day). It now swipes until the screen's end, at most 24 times.
+  The check that the last card is reached is unchanged.
+
+### Page load (final code `719ad6e` against main `25c83d6`; every script and stylesheet `index.html` names, gzip -9; kB = 1,000 bytes)
+**+424,232 bytes raw, +163.9 kB gzipped (+13.9% of the page's JS and CSS; 3,236,928 -> 3,661,160 bytes raw, 1,181.5 ->
+1,345.4 kB gzipped).** By file, gzipped: `kit/parunits.js` +39.9 kB, `kit/warmodels.js` +34.0, `kit/parstruct.js` +29.5,
+`style.js` +15.2, `dropship.js` +11.5, `fx3d.js` +7.9, `plotview.js` +6.4, `citadelview.js` +4.7, `meshy3d.js` +2.7,
+`worldkit.js` +2.6, `view.js` +2.4; `kit/nature.js` -6.8 (the alien hive, mast, wall and spire deleted). The four
+consumable icons add 59.5 KB of images (reviewer 2's measurement), fetched when first shown. About a third of the new
+script bytes (34% of the four new files, measured gzipped) are the comments that record each design decision: a build step that strips comments (the repository ships
+its sources as written today) would give most of that back (PROPOSAL 5).
+
+### The Nov 28 merge of builders G and F, and the budgets on the merged tree
+- **Merged by the lead (Nov 28, 23:00 UTC), both without a conflict:** `g-ships` (8 commits) and `f2-leftovers` (10
+  commits). No builder was restarted: each had reached its last test run when the usage limit fell.
+- **Builder G, what the ships gained (decision 5 of round 2):** `FX3D.ship` / `FX3D.shipRider` draw every ship's engine
+  plumes, the dust ring at flare and touchdown, the lit hold and bay, each rider's lamps, headlights and dust, and a
+  shot-down ship's whole crash (a burst at the hit, the hull falling in its own paint with a fire ribbon, an engine pod
+  tumbling off, an impact ring, a fireball, a smoke column, a scorch mark), all from the flight's own pose, as quads in
+  the effects' one draw. The unload is long (the hauler is down 6.8 s before the wave's moment, the shuttle hovers 5.6 s
+  before it and drops its units one by one from 6 m or more). **The drill camera's assist** (`plotview.js` `drillFocus`):
+  when the first hauler of a drill comes down and the pilot has not touched anything for 3 s, the camera eases to that
+  lane and in (by a third, on to 95 m) for the unload and eases back; any press, drag, wheel or key ends it at once and
+  leaves the camera exactly where the pilot sees it; never with reduced motion. Reason: the owner's words are "you see
+  the Parasites getting off the ship", and from the drill's own camera (164 to 254 m out) a Hoard Fortress was 18 px wide
+  on a phone. It is an offset on top of the pilot's camera and a function of the replay clock alone: nothing the drill
+  simulates changes (`conquest-dropship.mjs`: 168,067 checks, 30 drills identical, 1,136 units on their recorded spot at
+  their recorded moment).
+- **Builder F, the ten reviewer notes of Checkpoint 44** (before / after pairs in the builders' scratch folders; the
+  verdicts are the builder's own, checked by critic round 3): 1 the see-through outline's cells are cut from the hull's
+  own box (behind a 2.4 m pillar at 320x568 the tank had no outline at all: 0 of 150 frames, now 148): FIXED; 2 an
+  atmosphere pylon's dome thins near the camera (it drew a bright cyan arc across a settler block): FIXED; 3 the map
+  opens on the pilot and its lettering is at least 8 px on a short phone: FIXED; 4 the objective beam is a light shaft
+  whose core fades in over its first 14 m and starts above a BUILD SITE sign: FIXED; 5 the Command Base wall (conduits,
+  marker lamps, vents, hazard bands) and tower (lit slits, an amber lamp on each parapet corner) on HIGH, LOW unchanged:
+  FIXED on HIGH; 6 bank strata read from the side: PARTLY (a bank seen from a camera pressed against it is still soft);
+  7 the town's pocks come in patches that never repeat: PARTLY (inside a patch the fine tile still shows its rows);
+  8 the pad's miniature is the board, one clean wall band with a lit rim and the hero buildings (275,834 triangles to
+  60,206 on HIGH, 39,953 on LOW): FIXED; 9 the town's drive view opens from a side with a clear line to the tank: FIXED;
+  10 the HUD at 320x568 (the left prompts end left of the tank, the POWER pill's two lines sit tight): FIXED.
+  The colony on LOW: `conquest-session6c.py` holds LOW at each phone size to its triangles before 5E-2d1 (197,849 at
+  390x844) and PASSES at 390x844, 390x700 and 320x568; the before / after pictures show the same buildings.
+- **Budgets on the merged tree (Nov 28, `d32bea3`):** the town raid view at CC10 with a wave's ships and the new raiders
+  (`conquest-base-builder.py` PASS): **79 draw calls and 11 programs on HIGH, 79 and 9 on LOW** (150 and 16 allowed); the
+  drill with every ship of a wave on screen (`conquest-dropship-browser.py`): 80 and 11 / 80 and 9. **The relay fight**
+  (`conquest-living-war.py --quality high` PASS): **at most 65 draw calls at 320x568 and 59 at 390x844, 14 programs** (80
+  allowed; 76 on Nov 21: `S.glowSync` draws every hostile's ground glow and every shot's glow in one draw).
+- **The Session 6 hooks of the addendum, inventoried:** the loot glow per rarity is `S.cache(wreck, rarity)` with
+  `ConquestLoot.COLORS` (Session 6); the hit flash is `MAT.parHit` (white, 80 ms); the kill burst is `FX3D.killBurst` (23
+  quads); the consumables' icons are this session's; the plate slabs belong to row 6B-V.
+
+### Integration (Nov 25): the choices made while wiring the models in (each with its reason)
+- **Size on screen (corrected Nov 29 after review 1: the first wording, "size on screen is unchanged; the units' slot
+  boxes are those footprints", was false once the silhouettes had been rebuilt in critic rounds 2 and 3).** Measured in
+  the client before the session (HIGH, metres, width x height x length): raider 2.67 x 1.39 x 4.53, breacher 4.01 x 2.18 x
+  5.32, sentinel 4.52 x 2.38 x 5.58, command 4.52 x 2.10 x 5.57, drone 4.59 x 1.11 x 4.92, battery 11.05 x 15.41 x 9.59
+  (10,480 to 15,764 triangles a unit). **Drawn now (measured from the built models, Nov 29): Scavenger 2.89 x 2.58 x 5.35,
+  Siphon 4.03 x 4.27 x 6.16, Hoard Fortress 5.54 x 5.97 x 7.29, Warlord 4.73 x 6.58 x 5.73, Grabber 1.69 x 1.38 x 2.41,
+  Wrecker 5.30 x 4.45 x 7.93** (slot boxes in `slots.js` just outside each). The widths are within 8% of the old kits
+  except the Hoard Fortress (+23%); every unit is taller (1.9 to 3.1 x) and the Scavenger, Siphon and Hoard Fortress are
+  16 to 31% longer: the owner's designs ask for it ("tall, wide, top-heavy"; "an oversized engine, loot nets and cargo
+  racks bolted on the back"; "a siphon spike out front"). What the simulation hits is not the model: `combat.js` and
+  `plot.js` own every hitbox and were not edited (`git diff 25c83d6 -- js/conquest/combat.js js/conquest/plot.js` is
+  empty). The drone and the battery slots hold the model at its authored size and are drawn at 1.65, as they always were. The view no longer forces 1.65 on every hostile: a model keeps the scale it was
+  built at. **Found on the way:** the Hive Titan stand-in (7C) asked for 2.4x and the loop reset it every frame, so the
+  Titan was drawn at a sentinel's size; it now is 2.4x, as its own file says.
+- **A unit is two draws** (hull, gun at the model's pivot) on the solid material plus its ground glow, as before; the
+  marker stays in the one instanced marker draw. Three seed variants a kind (trophies and plate colours differ).
+- **Death:** `S.unitPose(g, seconds dead)`, one animation per unit from one table (the Scavenger rolls onto its side, the
+  Siphon rears back on its tanks, the Hoard Fortress sinks and its turret slumps, the Warlord topples backward, a Grabber
+  tumbles over, the Wrecker noses down on its ram); the blast, the flying plundered plates (`shatter('parasite')`) and the
+  kill burst in the Parasite red are FX3D's. The old squash to 60% height stays only for the pre-style fallback.
+- **The Citadel's tier III ship** (`citadelview.js`; Checkpoint 49's contract kept: `ConquestDropship.flight(spec)` with
+  `ConquestCitadel.dropshipSpec(e)`, the pose applied after the ground orientation): the fight keeps the ship's place, hit
+  box and timing; the hull follows the fight's ship until its bow ramp's foot is over the pad, sets down there (2.6 s
+  before the wave's moment), lowers the ramp, and the wave the fight spawns at that moment is shown rolling off the ramp
+  to its own spots for its first 1.1 s (the fight already holds those units' fire for 1.2 s); when the fight sends the
+  ship away the ramp shuts and the flight's lift-away plays; shot down, the flight's fall and wreck play from where it
+  was hit. The Swarm is the Grabber. The gate, guns, mortars and the warden stay the 7B stand-ins (their own session).
+- **The portal and the LDF posts are scenery with no collision** (the brief: no collision or layout change): the dormant
+  portal on the flat west of the OXYGEN SPEAR hive (1196, 987), facing the Refuge; nine posts on open ground found by a
+  search (flat within 2.6 m, clear of solids, roads, lots, fields, water, forest, ore and flora): the Refuge, the oxygen
+  complex, both viaduct ends, the Command Base approach, the frontier wall, the corridor pylon, the ice mine, the dam. No
+  clear spot exists beside the east frontier wall (a cliff) or at the Refuge terminal (roads and lots): reported, not forced.
+- **The hit flash is white** (the addendum: "80 ms emissive white"; it was a warm orange that hid on red-lit units).
+- **The Parasites read red, in the game and not only in the model viewer** (first in-game line-up, Nov 25: under the barren
+  Moon's blue light the finished units read as BLUE human machines: grey steel and pale ceramic took the night's blue
+  ambient and the world's cyan rim light; the red was a few thin veins). Three changes, measured on the same capture:
+  (1) the Parasite machines have their own material, `MAT.par` / `MAT.parHit`: the same solid shaders (one program, uniform
+  values only) with a red rim light in place of the world's cyan one, anywhere on the map (`uSiteRim` 0: a friendly site's
+  cyan glow never paints them); the units, the battery, the drone, the town raiders, both ships and the Citadel's ship wear
+  it; (2) the Parasite steel is warm umber, the plundered plates bone / brick / oxide / tan / khaki (no teal, no pale blue),
+  the conquered LDF flags a dirty dark blue; (3) the red glows are pre-scaled for the shader's 2.3x glow gain, so the tone
+  mapper keeps them a deep red instead of coral (builder B's note). The first try at full rim strength turned every unit
+  into a flat red shape and hid the plunder; the rim is at 0.62 / pi, where the plates, the gold and the hazard paint show.
+- **The hostile site rim and the ground creep are red** (they were magenta in the solid and terrain shaders), the hostile
+  flag, the markers, the enemy shots (hot core, red glow), the hub's horizon, the town minimap's raid dots and the world
+  map's Parasite marks too. Not changed: the War Map screen's own pink for Parasite territory (`css/war.css`, a Session 7
+  screen colour, PROPOSAL: one red there too), the bio-flora pods (flora, not Parasite).
+- **The raid's centrepiece is the kit's `raid-spire`** wherever the style draws (it was the Blender raid art, a violet
+  crystal spire: the old alien look; that asset is drawn only by the pre-style fallback now).
+- **Each hive and mast has its own seed** (plates, flags, veins), so the four installations are not one model four times.
+- **A unit's geometry is prewarmed once** (three variants a kind, one kind every 90 calm frames); the old prewarm keyed on
+  the fallback's cache and, with the style on, rebuilt a spare unit every 90 frames for the whole session.
+- **The drill's ships**: `X.drillRate` (the replay speed, 1.6) and `X.dropshipHit` are the two knobs the capture tool
+  uses (hold a moment; show a ship shot down). Nothing shoots a ship in the drill and nothing sets them in play.
+
+### Found on the way (Nov 21): Conquest on the website drew its pre-style fallback
+- `web/play.html` -> `web/boot.js` loads the game's scripts from a list. Session 5E-2d1 added `js/conquest/slots.js`,
+  `worldkit.js` and `kit/*.js` to `index.html` (the Mini App page) but not to that list. On the website, the main way to play,
+  `ConquestStyle.create` threw (caught in `view.js`), `Conquest.view.style` was null and Conquest was drawn by the old
+  fallback (flat boxes, no kit, no Neon Frontline look). Reproduced on the website build with the real Worker fixture
+  (`ConquestWorldKit` undefined, `style: false`, 8 programs; picture in the session scratch, to be re-taken for the record).
+  `conquest-desktop-keys.py`, the one website test that enters Conquest, only drove the tank, so it passed.
+- Fixed in the first code commit of this session: the six scripts are in `web/boot.js`; `conquest-slots.mjs` now compares the
+  Conquest script lists of `index.html` and `web/boot.js` (same set, the kit between `worldkit` and `style`);
+  `conquest-desktop-keys.py` asserts the style and the kit on the website build. **Not hot-fixed to production on its own:**
+  the release pre-approval covers this session's release ("when every check passes"), there are no live players, so it ships
+  with this session. It means the website has not shown the 5E-2d1 world since Nov 20.
+
+### Research: the best comparable games (before the first draft)
+Sources: gamedeveloper.com on visual confusion and on colour as identity; Unity's Tempest Tower enemy-visuals case study
+(Half Past Yellow); bugnet.io on readable enemies; dotesports / gamerguides / videogamer on Helldivers 2 dropships; the Boom
+Beach wiki (Landing Craft); Unreal's dropship matinee notes; screenrant on World of Tanks Blitz "Mad Games" (Peter Pound, the
+Fury Road vehicle designer, drew its Scavenger and Gravedigger tanks); Crossout's Scavengers faction page. What they do
+that this session copies:
+- **Silhouette first, colour second.** Units are checked as black shapes before colour; on a phone the outline carries more
+  than surface detail. Each enemy type exaggerates ONE feature (Tempest Tower). -> every Parasite unit has one oversized
+  feature (engine, tank stack and spike, armour pile and gaudy turret, cupola and banners, claws and sack, ram), judged on a
+  black silhouette line-up at 390 and 320 wide.
+- **A value chart per faction** keeps enemy types consistent (Tempest Tower). -> one shared Parasite palette (`pal.par`) and
+  ONE red for every glow (`ConquestWorldKit.PAR`), dark steel bodies so the red and the pale plundered plates carry.
+- **Colour is a secondary cue; shape and behaviour say it first** (Roche Fusion). -> the five generals differ by emblem SHAPE
+  as well as colour.
+- **Scavenger machines** (Blitz "Mad Games", Crossout, Mad Max): jury-rigged, over-reinforced, storage and loot strapped on,
+  mismatched panels, worn. That is the owner's greedy-human look; the red infection is the one thing that is ours.
+- **Dropships** (Helldivers 2): a warning names the drop ("Bot Drop Detected"); the ship is fast and only slows just before
+  it unloads, which is the window to shoot it; a destroyed ship takes its cargo with it, and players complained loudly when
+  survivors walked out of the wreck. -> fly in fast, a long readable flare, the unload only after touchdown; a shot-down ship
+  never shows its units. Boom Beach's landing craft (a platform with armoured sides, a bow ramp, a cabin with a flag and a
+  light; troops gather at the ramp's flag first) is the read every phone player already knows: the heavy hauler is a flying
+  landing barge with a bow ramp. Unreal's dropship notes: start the landing about 3 s before touchdown with the engines
+  already pointing down. -> the flare is 2.2 s (hauler), the nozzles are down in it.
+
+### Design choices so far (each with its reason)
+- **One Parasite red, in `ConquestWorldKit.PAR`: `#ff3a1c`** (hot `#ff8a4a`, deep `#a81c0c`; the first draft's `#ff2030`
+  was replaced after critic round 1 measured it drifting to plum under the Moon's blue light: green stays above blue).
+  A signal red far from the player's cyan and from every doctrine colour. The old magenta `#ff2bd6` goes everywhere.
+- **The generals' colours** (`style.js` PATTERN). Artillery was red-orange `#ff5a3c`, which is the new Parasite red's
+  neighbour, and the carrier's teal sat next to the shield's cyan. Now: shield cyan `#48d8ff`, ambush amber `#ffb347`,
+  artillery white `#f2f4ff`, carrier lime `#8dff3a`, plasma violet `#b07bff`; and each general carries a tall standard with
+  an emblem unique in shape (hex shield, crossed blades, a trio of shells, a winged drone, an orb in a cage). Reason: the
+  brief's rule that each pattern is distinct from the others and from the Parasite red, on a phone.
+- **Units are slots** (`par-raider`, `par-breacher`, `par-sentinel`, `par-command`, `par-swarm`, `par-brute`, `par-drone`):
+  `o.part` hull / gun (one draw each, as today), `o.town` the light model the town raid instances, `o.cmd` a general.
+  Budget 5,000 triangles on HIGH against today's 10,484 to 15,768 for the tinted player kits (measured in the client).
+- **The hauler has a bow ramp and the shuttle never lands** (Boom Beach's read; the owner's "lands and drops a ramp" /
+  "drops the swarm from a hover"). **Which ship a lane gets:** the hauler where the lane's share of the wave has a
+  sentinel, a brute or drones (planning pick: the drones fly out of the hauler), the shuttle where it is raiders and swarm
+  only. Measured over 30 drills: 108 haulers, 28 shuttles; shuttles are common at low Command Center levels.
+- **You see them get off:** from the ramp opening until the wave's moment the wave's own units are drawn riding the ship
+  (the heavy ones at the bow), rolling down the ramp (or dropping from the shuttle's bay) so that each one is exactly on
+  its recorded spawn spot at the wave's moment; from that moment the drill's recorded positions are drawn as before.
+  `conquest-dropship.mjs`: 30 drills byte-identical with the module on; 1,136 units land within 0.001 m of their spot.
+- **Each raid's ships are patched from its seed** (6 looks) and each lane has its own approach side, distance, height and
+  exit (hashed from the seed and the lane).
+- **Shot down** is part of the same flight (`spec.hitAt`): a hit flash, a burning ballistic fall, a skid and the wreck; its
+  units are never shown. Nothing shoots in the drill; Session 7 and the Citadel only choose `hitAt`.
+- **Plate anchors:** `plateSockets.turret` (pivot, left, right on the ring) on every chassis and `cheeks` on every weapon, in
+  `manifest.json`. The 38 built GLBs are not rewritten (75 MB of repository history for six numbers an item); `build.py`
+  writes the same anchors into the GLB at the next real rebuild.
+- **The kill burst** (`FX3D.killBurst`): 23 quads and at most 14 sparks in the Parasite red with a white core flash; the
+  break-up preset `parasite` throws plundered steel and gold rivets (the old `chitin` preset split a carapace).
+
 ## Checkpoint 46 — Session 7: Living Front, logic and screens (branch `claude/living-front-logic-screens-o5ppmn`, from main `d61d259`) — RELEASED Nov 22, 2026
 
 ### Resume here (kept current after every slice)

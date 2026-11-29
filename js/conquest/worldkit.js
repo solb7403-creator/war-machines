@@ -15,6 +15,11 @@
 (function(root){
 'use strict';
 const TAU=Math.PI*2,clamp01=v=>v<0?0:v>1?1:v;
+// The one Parasite red (owner, Nov 21): every Parasite glow, vein, marker, shot and burst reads from here.
+// Critic round 1 (Nov 25): #ff2030 has more blue than green, so on the Moon's blue ground and through the tone mapper it
+// drifted to wine, plum and pink (the banned magenta's neighbours). It is an orange-red now: green always above blue, so
+// the worst it can drift to is orange. hot = its bright core, deep = its dim ember.
+const PAR={red:0xff3a1c,hot:0xff8a4a,deep:0xa81c0c};
 const MODELS={},MY3D=()=>typeof Meshy3D!=='undefined'?Meshy3D:root.Meshy3D;   // the Meshy loader is a top-level const in the page (not a window property)
 function model(id,build,o){MODELS[id]={build,o:o||{}};}
 // Surface codes ride in the vertex alpha below zero (0..2 stays "emission", as before): the solid shader paints the
@@ -175,6 +180,7 @@ function kit(S){if(S.worldKit)return S.worldKit;
     set.mesh.count=L.length;set.mesh.instanceMatrix.needsUpdate=true;set.mesh.userData.slot=id;set.mesh.userData.noPick=true;out.push(set.mesh);}return out;}
  // The two families (owner, Nov 8): the MILITARY is cool gunmetal armour with pale ceramic plates, gold trim and cyan / white
  // lights (the owner's Meshy town items are the reference); SETTLERS are warm, painted, patched and hand-built with amber light.
+ const parGlow=(hex,k,a)=>{const c=col(hex);return {c:[c[0]*k,c[1]*k,c[2]*k],a,j:0};};   // an emissive colour pre-scaled for the shader's 2.3x glow gain
  const pal={
   mil:{hull:mat(0x4a5562,'metal',.25),hull2:mat(0x353d49,'metal',.35),dark:mat(0x22262d,'metal',.2),plate:mat(0xaab4bd,'metal',.3),plate2:mat(0x8996a2,'metal',.4),trim:mat(0x66707d,'metal',.1),bare:mat(0x8a919a,'metal',.15),gold:mat(0xb8913f,'metal',0),
    conc:mat(0x5a5f66,'concrete',.3),glass:mat(0x0d1a24,'glass',.5),glassDark:mat(0x0a1016,'glass',0),cyan:glow(0x22e6ff,1),ice:glow(0xa8f8ff,1),white:glow(0xe8f6ff,1),red:glow(0xff3048,1),amber:glow(0xffb347,1),navy:mat(0x0d1729,'solar',0),hazard:mat(0xd9a521,'paint',.5),hazardD:mat(0x15171a,'paint',.3)},
@@ -184,7 +190,45 @@ function kit(S){if(S.worldKit)return S.worldKit;
    leaf:mat(0x4c7a34,'leaf',0,.2),leafD:mat(0x35582a,'leaf',0,.2),soil:mat(0x4a3a28,'dirt',0),water:mat(0x2a6a8a,'glass',.4),tank:mat(0x5f8a86,'paint',.6),white:mat(0xd5d0c2,'paint',.5),tyre:mat(0x15181c,'flat',0)},
   nat:{rock:mat(0x4a4d55,'rock',0,.1),rockD:mat(0x2e3036,'rock',0,.1),rockMoss:mat(0x6a6458,'rock',.8,.1),bark:mat(0x3e3024,'bark',.6,.1),burnt:mat(0x1c1814,'bark',.9),leaf:[0x2a4220,0x33502a,0x3d5a2c].map(h=>mat(h,'leaf',0,.25)),broad:[0x4b5a2c,0x3a4a24,0x5e6630,0x6b5a2a].map(h=>mat(h,'leaf',0,.25)),
    straw:mat(0xa89a5b,'leaf',0,.2),olive:mat(0x6b7a3a,'leaf',0,.2),ice:mat(0xa8dcf0,'glass',.25),soil:mat(0x4a3a28,'dirt',0),moss:mat(0x3e5a2e,'leaf',0,.2)},
-  par:{chitin:mat(0x2b1531,'chitin',.6),chitinD:mat(0x150a19,'chitin',.3),bone:mat(0x4a3550,'chitin',.1),wall:mat(0x2c2833,'chitin',.2),wallTop:mat(0x4a4352,'metal',.4),mag:glow(0xff2bd6,1.85),magHot:glow(0xff7ae8,1.95),magDim:glow(0xff2bd6,1)},
+  // The Parasites (owner, Nov 21): greedy humans, not aliens. Their machines and structures are human-built, stolen and over-armoured:
+  // dark scavenged steel under bolted-on plundered plating (LDF ceramic, settler panels, hazard stripes), gaudy gold trim, loot
+  // crates, nets and sacks strapped on, trophies of other colonies (flags, markings). The infection is the only organic part:
+  // red vein growth in seams, vents and cockpits, one shared Parasite red (PAR.red) against the blue human world.
+  // Seen in the game on the barren Moon (Nov 25): neutral grey steel and pale blue plates read as BLUE under the night's
+  // blue light and the units looked like human machines. So the steel is warm (umber, never grey-blue), the plundered plates
+  // are bone, brick, oxide, tan and khaki, and the glows are scaled so the tone mapper keeps them a deep red, not coral
+  // (the solid shader shows emission at 2.3x: a full-strength red burns out to pink).
+  par:{iron:mat(0x40332e,'metal',.55),ironD:mat(0x241c1a,'metal',.4),ironL:mat(0x5e4c42,'metal',.5),rust:mat(0x7a3a1e,'scrap',.9),scrap:mat(0x5c5046,'scrap',.7),weld:mat(0x17161a,'metal',.8),
+   plateMil:mat(0xa69c8e,'metal',.5),plateMilD:mat(0x574a41,'metal',.5),plateSet:[0x8f4f36,0x7a2f24,0xb39a66,0xc4b8a0,0x6f6a45].map(h=>mat(h,'paint',.7,.1)),hazard:mat(0xc9981f,'paint',.7),hazardD:mat(0x15171a,'paint',.4),
+   gold:mat(0xc9a23f,'metal',0),goldD:mat(0x8a6a22,'metal',.2),crate:mat(0x7a5634,'timber',.4,.12),crateD:mat(0x4f3622,'timber',.5,.12),strap:mat(0x1c1a18,'flat',0),net:mat(0x2a2620,'cloth',0),sack:mat(0x8f8064,'cloth',0,.12),
+   tank:mat(0xd5d0c2,'paint',.5),tankBand:mat(0x8a3324,'paint',.4),flagLDF:mat(0x27465c,'cloth',0),flagLDF2:mat(0x9d968a,'cloth',0),flagSet:[0x4f8a6a,0xc9a04a,0x7a4a2a,0xb8553a,0x5b8f4e].map(h=>mat(h,'cloth',0,.06)),   // (round 1: the first was a dusty rose, 0x8a4a5a, which read plum under the red)
+   glassDead:mat(0x0c1014,'glass',.1),tyre:mat(0x15181c,'flat',0),
+   flesh:mat(0x4a140c,'chitin',.3),fleshD:mat(0x2a0a06,'chitin',.2),fleshL:mat(0x7a2014,'chitin',.15),   // (round 1: green above blue, as the red; they were 0x4a1016 / 0x2a080c / 0x7a1c22)
+   red:parGlow(PAR.red,.52,1.85),redHot:parGlow(PAR.hot,.62,1.95),redDim:parGlow(PAR.red,.34,1),redLow:parGlow(PAR.deep,.5,.6)},
+  // The Parasite UNITS' own values over pal.par (kit/parunits.js; critic round 1, Nov 25: the units were darker than the
+  // ground, so nothing on a unit's big faces is dark). 5E-2d2 critic round 2 (faction read: "sand and ochre hulls with hazard
+  // stripes: yellow construction machines with red floor lights; in shade they turn khaki, the player's olive Titan"): the
+  // HULL is a mid-value oxide red-brown now (hull, lit hullL, shaded hullD, and hullSet: the patch plates that never match),
+  // so the machine itself is red in sun and in shade; tracks, frames and engines are darker warm steel (iron, ironL); the
+  // pale plundered plates (plateSet: bone, tan, khaki; plateMil: stolen ceramic) are ACCENTS on at most about 30% of what
+  // the chase camera sees; hazard paint is on ONE element a unit; gold is the greed accent (cannon, trim), never a body
+  // colour. The stolen oxygen tanks are a dirty white under red-brown straps (strapR), one blue band left; the conquered
+  // LDF blue (flagLDF) is a dirty, small trophy; soot = scorch patches. The hive, the masts and the ships keep pal.par.
+  // 5E-2d2 critic round 3 ("toys from another game: flat, saturated, crushed blacks": the hull measured #700a07 / #64110a on
+  // screen, about 90% saturated, beside an owner Meshy tank at 7 to 36%). Where it came from, measured: the hull was #9a3626,
+  // which in linear light is (.32, .037, .019): 94% saturated before any light fell on it; the tone mapper's toe then crushed
+  // the two small channels to nothing and its output matrix pushed green down again by the red. The hull is a dull
+  // brick now (#8a4e40: linear .25, .077, .051; green always above blue), which the same tone mapper shows as about #7a3024
+  // on a lit face; the shaded flank colour (hullD) is no longer half the hull's value (a shaded face is already half as
+  // bright: the two together fell into the toe); the patch plates stay four near-misses of it; wear is lower (the shader's
+  // grime patches darkened by 42%: into the toe again; the grime is a vertex-colour gradient now, kit/parunits.js paint()).
+  // The pale plundered plates, the gold and the hazard paint are unchanged: they carry the contrast.
+  parUnit:{hull:mat(0x8a4e40,'metal',.5),hullL:mat(0x9c5c48,'metal',.45),hullD:mat(0x7a483c,'metal',.55),hullSet:[0x86493c,0x98583f,0x74423a,0x90543a].map(h=>mat(h,'paint',.55,.1)),
+   iron:mat(0x54443c,'metal',.6),ironL:mat(0x7c6a5c,'metal',.5),rust:mat(0x8a5438,'scrap',.6),scrap:mat(0x6e5a4c,'scrap',.7),wreck:mat(0x8c6654,'metal',.8),wreckD:mat(0x5e4238,'metal',.8),
+   plateMil:mat(0xd0c6b2,'metal',.6),plateMilD:mat(0x9c8e7a,'metal',.6),tooth:mat(0xd8c9a8,'metal',.3),   /* tooth (critic round 3): the pale steel of the Wrecker's plough teeth and the Grabber's claws, so they show at phone size */plateSet:[0xcbbf9e,0xb9a676,0x8e8a58,0xd6cab0].map(h=>mat(h,'paint',.75,.1)),hazard:mat(0xd8a622,'paint',.7),
+   gold:mat(0xd8b044,'metal',0),goldD:mat(0x9a7828,'metal',.2),crate:mat(0x8a5c36,'timber',.5,.12),crateD:mat(0x5c3e26,'timber',.6,.12),sack:mat(0xb4a482,'cloth',0,.12),sackL:mat(0xe2d6b6,'cloth',0,.08),
+   tank:mat(0xd2cab8,'paint',.85),tankBand:mat(0x2f6fc0,'paint',.5),strapR:mat(0x6a3a2e,'flat',0),soot:mat(0x120e0c,'flat',0),flagLDF:mat(0x2c5484,'cloth',0),flagLDF2:mat(0xa8a090,'cloth',0),
+   flagSet:[0x4a8a62,0xc49c40,0x2c5484,0xb8602e,0xc8c0ac].map(h=>mat(h,'cloth',0,.06)),tyre:mat(0x1c1e22,'flat',0)},
   wreck:{hull:mat(0x3a3530,'scrap',.7),rust:mat(0x6a3f26,'scrap',.95),track:mat(0x1e1c1a,'metal',.8),moss:mat(0x3e5a2e,'leaf',0,.2),bag:mat(0x8f8064,'dirt',0,.15),wire:mat(0x2a2a2a,'metal',.9),post:mat(0x4a4038,'timber',.8),mud:mat(0x2a2018,'dirt',0)}};
  const K={S,T,hi,KB,pal,emit,part,mat,glow,tint,mix,rect,circ,col,SURF,surfA,hash,rng,build,place,geometry,instanced,setAt,tris,swapMeshes,swapped,pendingSwap,unit,M:(x,y,z,ry=0,s=1)=>{_e.set(0,ry,0);_q.setFromEuler(_e);return new T.Matrix4().compose(_p.set(x,y,z),_q,_s.set(s,s,s));},clear(){cache.clear();geos.clear();}};
  S.worldKit=K;return K;}
@@ -193,5 +237,5 @@ function kit(S){if(S.worldKit)return S.worldKit;
 // drew the slot rebuild their batches when the generation changes.
 let generation=0;
 function swap(id,item){const s=root.ConquestSlots&&root.ConquestSlots.items[id];if(!s)throw new Error('ConquestWorldKit: unknown slot "'+id+'"');s.model=item||null;generation++;return s;}
-root.ConquestWorldKit={kit,model,MODELS,SURF,surfA,hash,rng,swap,get generation(){return generation;},bump(){generation++;}};
+root.ConquestWorldKit={kit,model,MODELS,PAR,SURF,surfA,hash,rng,swap,get generation(){return generation;},bump(){generation++;}};
 })(typeof globalThis!=='undefined'?globalThis:window);

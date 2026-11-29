@@ -64,7 +64,7 @@ function scene3d(view){const S=view.style,T=view.T;if(!S||view.renderer.isConque
  const cam=new T.PerspectiveCamera(50,1,.5,2000);const g={terrain:new T.Group(),build:new T.Group(),walls:new T.Group(),turrets:new T.Group(),homes:new T.Group(),holo:new T.Group(),grid:new T.Group(),fx:new T.Group(),actors:new T.Group()};for(const v of Object.values(g))sc.add(v);
  const im=(geo,n)=>{const m=new T.InstancedMesh(geo,S.MAT.solid,n);m.count=0;m.frustumCulled=false;m.visible=false;return m;};
  const crewN=S.low?8:16,crew=new T.InstancedMesh(k.person(),S.MAT.solid,crewN),rovers=new T.InstancedMesh(k.rover(),S.MAT.solid,S.low?2:4);crew.frustumCulled=rovers.frustumCulled=false;g.actors.add(crew,rovers);
- const foes={r:im(k.foe('r'),80),s:im(k.foe('s'),48),d:im(k.foe('d'),40),w:im(k.foe('w'),160),b:im(k.foe('b'),16)};for(const m of Object.values(foes))g.actors.add(m);
+ const foes={r:im(k.foe('r'),80),s:im(k.foe('s'),48),d:im(k.foe('d'),40),w:im(k.foe('w'),160),b:im(k.foe('b'),16)};for(const m of Object.values(foes)){if(S.MAT.par)m.material=S.MAT.par;g.actors.add(m);}   /* the raiders wear the Parasite material (red rim) */
  const fx={};for(const [n,[col,w,em]] of Object.entries(FX_LOOK)){const b=new S.Bld();if(n==='flame')b.add(S.G.cone6,k.M(0,0,.5,Math.PI/2,0,0,.5,1,.5),new T.Color(col),em);else b.box(0,0,.5,w,w,1,new T.Color(col),em);fx[n]=im(b.geometry(),48);g.actors.add(fx[n]);}
  return {S,T,k,sc,cam,g,crew,rovers,foes,fx,meshes:new Map(),tur:new Map(),wim:new Map(),him:new Map(),wgeo:new Map(),hgeo:new Map(),tgeo:new Map(),keys:{},anim:[]};}
 // Dispose a group's own geometries before clearing it (shared style geometries and cached kit geometries are kept).
@@ -136,7 +136,7 @@ function open(ctx){if(X)return;const {view,panel,el,button}=ctx;const st=()=>vie
  const s=st();if(!s?.base?.tier){sitePicker();return;}
  X.R=scene3d(view);if(!X.R){X.cv=el('canvas','cq-plot-canvas',null,X.stage);}
  X.cam=frameCam(s.plot);X.view='build';if(X.R&&ctx.drive!==false){startDrive();X.view='drive';}input();render();}
-function close(){if(!X)return;X.ctx.panel.classList.remove('cq-in-plot');root.removeEventListener?.('resize',X.onResize);if(X.onKey){root.removeEventListener?.('keydown',X.onKey);root.removeEventListener?.('keyup',X.onKey);}const R=X.R;if(X.tank){X.tank.getObjectByName('cq-town-tank-banner')?.geometry?.dispose?.();X.tank.parent?.remove(X.tank);}if(R){R.sc.traverse(o=>{if(o.isMesh||o.isInstancedMesh){if(!o.geometry?.userData?.hfShared)o.geometry?.dispose?.();if(o.isInstancedMesh)o.dispose?.();}});for(const m of [R.wgeo,R.hgeo,R.tgeo])for(const gq of m.values())gq.dispose?.();}X.d.remove();X=null;}
+function close(){if(!X)return;X.ctx.panel.classList.remove('cq-in-plot');root.removeEventListener?.('resize',X.onResize);if(X.onKey){root.removeEventListener?.('keydown',X.onKey);root.removeEventListener?.('keyup',X.onKey);}if(X.onTouch)for(const k of ['pointerdown','keydown','wheel'])root.removeEventListener?.(k,X.onTouch,true);if(X.onHeld)root.removeEventListener?.('pointermove',X.onHeld,true);const R=X.R;if(X.tank){X.tank.getObjectByName('cq-town-tank-banner')?.geometry?.dispose?.();X.tank.parent?.remove(X.tank);}if(R){R.sc.traverse(o=>{if(o.isMesh||o.isInstancedMesh){if(!o.geometry?.userData?.hfShared)o.geometry?.dispose?.();if(o.isInstancedMesh)o.dispose?.();}});for(const m of [R.wgeo,R.hgeo,R.tgeo])for(const gq of m.values())gq.dispose?.();}X.d.remove();X=null;}
 function isOpen(){return !!X;}
 const say=t=>{if(X){X.msg.textContent=t;X.msgAt=Date.now();}};
 async function act(action,plot,label,extra){if(!X||X.busy)return false;X.busy=true;say(label||'SENDING ORDER…');try{const ok=await X.ctx.view.requestAction(action,extra||(plot===undefined?{}:{plot}));say(ok?(label?label.replace('…',' ✓'):'DONE'):(X?.ctx.view.authority?.error||'Online verification required.').replace(/^conquest: /,'').toUpperCase());if(ok&&X){X.place=null;X.sel=action==='plot-remove'?null:X.sel;}render();return ok;}finally{if(X)X.busy=false;}}
@@ -410,7 +410,7 @@ function frame(dt){if(!X)return;X.clock+=dt;const s=X.ctx.view.authority?.state;
  const R=X.R;if(!R){if(X.drill)drillStep(dt);draw2d();return;}const {view}=X.ctx,T=R.T,c=X.cam,host=view.host;
  // Draw only inside the visible stage with its own aspect, so cellAt() (stage rect) matches the picture exactly.
  const hr=host.getBoundingClientRect(),sr=X.stage.getBoundingClientRect(),w=Math.max(1,sr.width||390),h=Math.max(1,sr.height||400);if(R.cam.aspect!==w/h){R.cam.aspect=w/h;R.cam.updateProjectionMatrix();}
- if(X.view==='drive'&&X.drive&&!X.tour){driveStep(dt);if(!X)return;}if(X.live)liveStep(dt);placeCam(dt);driveSee(R,dt);driveUi();if(X.tank&&!X.visit&&s?.plot&&s.plot!==X.flagPlot){X.flagPlot=s.plot;tankFlag(R,s.plot);}
+ if(X.view==='drive'&&X.drive&&!X.tour){driveStep(dt);if(!X)return;}if(X.live)liveStep(dt);placeCam(dt);tankSync(R);driveSee(R,dt);driveUi();if(X.tank&&!X.visit&&s?.plot&&s.plot!==X.flagPlot){X.flagPlot=s.plot;tankFlag(R,s.plot);}
  for(const o of R.meshes.values()){const hd=o.o.userData.head;if(hd)hd.rotation.y=hd.userData.aim??(X.clock*(o.o.userData.radar?1:.4))%(Math.PI*2);}
  const M4=R._fm||(R._fm=new T.Matrix4()),_q=R._fq||(R._fq=new T.Quaternion()),_v=R._fv||(R._fv=new T.Vector3()),_s=R._fs||(R._fs=new T.Vector3()),up=R._up||(R._up=new T.Vector3(0,1,0));
  for(const t of R.tur.values()){for(const it of t.items){const a=it.aim??(X.clock*.4+it.spin)%(Math.PI*2);if(it.kick)it.kick=Math.max(0,it.kick-dt*5);
@@ -437,9 +437,22 @@ function crewStep(R,p){if(!p)return;const T=R.T,mt=R._m||(R._m=new T.Matrix4()),
 // Leaving through the gate pad (or LEAVE) returns to the shared world at the pad. Drills replay here too.
 const TOUR_KEY='lunar-cq-town-tour-v1',SPEED=15,TANK_R=2.1;
 const reduced=()=>!!root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-function tankModel(R){const v=X.ctx.view.vehicle;let t=null;try{if(v&&v.children.length){const ud=v.userData;v.userData={};try{t=v.clone(true);}finally{v.userData=ud;}const ob=t.getObjectByName('cq-tank-banner');if(ob)ob.parent.remove(ob);t.position.set(0,0,0);t.rotation.set(0,0,0);t.quaternion.identity();t.scale.copy(v.scale);}}catch(_){t=null;}
- if(!t){const b=new R.S.Bld();b.box(0,1.1,0,3.4,1.4,5.2,R.k.C.mid);b.box(0,2.2,-.3,2.2,.9,2.4,R.k.C.dark);b.box(0,2.3,2.2,.35,.35,3,R.k.C.dark);t=b.mesh();}
- t.traverse(o=>{o.frustumCulled=false;o.userData.noPick=true;});return t;}
+// The town's tank is the pilot's real tank (owner, Nov 11): a copy of the world view's vehicle (chassis, weapon, paint, plates,
+// fittings), kept in step with it. X.tank is a holder that stays for the visit; tankSync refills it whenever the world rebuilds
+// its vehicle (a model file that lands while the pilot stands in the town: the world does not tick under this screen, so the
+// town asks it), and while that vehicle waits (js/meshy3d.js tankShow: the loadout or its model files are still on their way)
+// the holder is hidden and a holo marker stands in its place. Never a box, never a stand-in. Geometry and materials stay the
+// world vehicle's own (nothing here disposes them); each mesh keeps its Meshy render hook, which a plain clone() drops.
+function tankModel(R){const t=new R.T.Group();t.userData.build=-1;X.tankWait=null;tankSync(R,t);return t;}
+function tankSync(R,t=X.tank){const view=X.ctx.view,v=view.vehicle;if(!t||!v)return;
+ const gen=typeof Meshy3D!=='undefined'?Meshy3D.generation:0,now=performance.now();if(gen!==X.tankGen||now>=(X.tankDue||0)){X.tankGen=gen;X.tankDue=now+500;try{view.syncLoadout();}catch(_){}}
+ const wait=view.vehicleShow==='wait'||!v.children.length;
+ if(t.userData.build!==view.vehicleBuild){t.userData.build=view.vehicleBuild;for(const c of t.children.slice())if(c.name!=='cq-town-tank-banner')t.remove(c);t.scale.copy(v.scale);delete t.userData.tankId;
+  if(!wait)try{const dup=o=>{const ud=o.userData;o.userData={};let c;try{c=o.clone(false);}finally{o.userData=ud;}c.userData={noPick:true};if(ud.meshy)c.userData.meshy={asset:ud.meshy.asset,U:ud.meshy.U,kind:ud.meshy.kind};if(ud.meshyGroup)c.userData.meshyGroup=true;if(Object.prototype.hasOwnProperty.call(o,'onBeforeRender'))c.onBeforeRender=o.onBeforeRender;c.frustumCulled=false;for(const k of o.children)if(k.name!=='cq-tank-banner')c.add(dup(k));return c;};
+   for(const k of v.children)if(k.name!=='cq-tank-banner')t.add(dup(k));if(v.userData.tankId)t.userData.tankId=v.userData.tankId;}catch(_){for(const c of t.children.slice())if(c.name!=='cq-town-tank-banner')t.remove(c);}}
+ t.visible=!wait;
+ if(wait&&!X.tankWait&&R.S.holoMarker){const m=R.S.holoMarker(0x8fdcf2,{height:4.6,radius:2.3,icon:false});m.userData.tankWait=true;m.traverse(o=>{o.userData.noPick=true;o.frustumCulled=false;});R.g.actors.add(m);X.tankWait=m;}
+ if(X.tankWait){X.tankWait.visible=wait;X.tankWait.position.copy(t.position);}}
 // the town tank's own banner (built from the plot, kept in sync; the world tank's banner geometry is never shared)
 function tankFlag(R,p){if(!X.tank||!p)return;const key=p.banner?JSON.stringify(p.banner):'';if(X.tankFlagKey===key)return;X.tankFlagKey=key;const old=X.tank.getObjectByName('cq-town-tank-banner');if(old){X.tank.remove(old);old.geometry?.dispose?.();}if(!p.banner)return;const m=R.k.banner(p.banner,.42).mesh();m.name='cq-town-tank-banner';m.position.set(-2.1,1.1,-.9);m.rotation.y=Math.PI;m.frustumCulled=false;X.tank.add(m);}
 // what blocks a 4 m cell for the tank: off the plot, blocked terrain (rim, water, cliffs, rocks, vents, crevasses), walls
@@ -460,7 +473,19 @@ function padOf(p,block){const C0=TK.ccCenter(p),c=P.GRID.cell,ci=cellOf(C0.x),cj
 function startDrive(){const R=X?.R,p=plotOf();if(!R||!p)return;const owner=!X.visit,block=blockMap(p,owner),pad=padOf(p,block),C0=TK.ccCenter(p);
  if(!X.tank){X.tank=tankModel(R);R.g.actors.add(X.tank);}X.tankFlagKey=null;if(!X.visit)tankFlag(R,p);
  const h=Math.atan2(C0.x-pad.x,C0.z-pad.z);   // 5D: face the Command Center (along the road, or from the fallback pad south of it; the old fixed heading looked into the reactors at CC10)
- X.drive={x:pad.x,z:pad.z,h,v:0,stick:{x:0,z:0},keys:{},pad,block,owner,left:false,exit:0,plot:p,key:JSON.stringify([p.b,p.w,p.dmg,p.cc,p.site])};X.chase={dist:31,yaw:h+Math.PI};
+ X.drive={x:pad.x,z:pad.z,h,v:0,stick:{x:0,z:0},keys:{},pad,block,owner,left:false,exit:0,plot:p,key:JSON.stringify([p.b,p.w,p.dmg,p.cc,p.site])};
+ // 5E-2d2 (reviewer note: the drive view opened with the tank behind a roof): the camera opens straight behind the hull only when
+ // nothing stands on its line to the tank (three lines a hull's width apart; a wall counts when it is close enough to rise into the
+ // line, a home out to 16 m, a building all the way); otherwise it opens from the nearest side that is clear, or the clearest one.
+ // The hull still faces the Command Center, and the camera is the pilot's to turn from there, as before.
+ let cy=h+Math.PI,cd=31;{const occ=P.occupancy(p),sight=(yaw,dist)=>{let n=0;for(let d=4;d<=Math.min(26,dist-5);d+=2)for(const o of [-2.4,0,2.4]){const x=pad.x+Math.sin(yaw)*d+Math.cos(yaw)*o,z=pad.z+Math.cos(yaw)*d-Math.sin(yaw)*o,i=cellOf(x),j=cellOf(z);if(!block(i,j))continue;const k=occ.get(P.key(i,j));if(d<=(k==='wall'?8:k?26:16))n+=d<14?3:1;}
+   // 5E-2d2 critic round 3 ("a radar dish fills the lower-left under the joystick and a glass dome clips the lower-right"): what stands
+   // beside the lens counts too (the last 9 m before the camera, out to 7 m either side: a building or a home there fills a corner of a
+   // phone), and when no side is clear at the usual 31 m the view opens closer (25 m, then 20 m: the pilot's pinch runs from 9 to 40 m),
+   // where the camera stands over the road the tank is on instead of among the buildings round it
+   for(const d of [dist-9,dist-6,dist-3,dist])for(const o of [-7,-3.5,0,3.5,7]){const x=pad.x+Math.sin(yaw)*d+Math.cos(yaw)*o,z=pad.z+Math.cos(yaw)*d-Math.sin(yaw)*o,i=cellOf(x),j=cellOf(z);if(block(i,j)&&occ.get(P.key(i,j))!=='wall')n+=2;}return n;};
+  let best=Infinity;for(const dist of [31,25,20]){if(!best)break;for(const a of [0,.42,-.42,.84,-.84,1.26,-1.26,1.68,-1.68,2.2,-2.2]){const n=sight(h+Math.PI+a,dist);if(n<best){best=n;cy=h+Math.PI+a;cd=dist;if(!n)break;}}}}
+ X.chase={dist:cd,yaw:cy};
  // the gate pad: a lit ring you drive back onto to leave (the shared world's Command Gate on this side)
  if(X.padMesh){X.padMesh.parent?.remove(X.padMesh);X.padMesh.traverse(o=>o.geometry?.dispose?.());}{const S=R.S,y=P.heightAt(p.site,pad.x,pad.z),b=new S.Bld(),fx=new S.Fx(),grp=new R.T.Group();b.add(S.G.hex,R.k.M(pad.x,y,pad.z,0,0,0,5.2,.25,5.2),R.k.C.dark2);b.add(S.G.hex,R.k.M(pad.x,y+.27,pad.z,0,0,0,4.6,.05,4.6),R.k.C.dark);b.add(S.G.hex,R.k.M(pad.x,y+.3,pad.z,0,0,0,4.75,.03,4.75),R.k.C.cyan,.3);b.add(S.G.hex,R.k.M(pad.x,y+.31,pad.z,0,0,0,4.45,.04,4.45),R.k.C.dark);for(const sx of [-1,1]){b.box(pad.x+sx*6,y+2.2,pad.z,.6,4.4,.9,R.k.C.dark);b.box(pad.x+sx*6,y+4.6,pad.z,.9,.3,1.2,R.k.C.cyan,1);}fx.ringGlow(pad.x,pad.z,y+.7,4.8,1,[.012,.1,.13],32);grp.add(b.mesh(),fx.mesh());X.padMesh=grp;R.g.actors.add(grp);}
  if(!X.visit&&!reduced()){let seen=false;try{seen=localStorage.getItem(TOUR_KEY)==='1';}catch(_){seen=true;}if(!seen){X.tour={t:0,dur:6};try{localStorage.setItem(TOUR_KEY,'1');}catch(_){}}}}
@@ -506,7 +531,7 @@ function placeCam(dt){const R=X.R,T=R.T,c=X.cam,p=plotOf(),pos=R._cpos||(R._cpos
  if(X.tour&&X.drive){const t=(X.tour.t+=dt),C0=TK.ccCenter(p),rad=(P.townH(p.cc)+4)*P.GRID.cell*.75,a=-Math.PI/2+t/X.tour.dur*Math.PI*1.6;pos.set(C0.x+Math.cos(a)*rad,18+rad*.14+6*Math.sin(t*.5),C0.z+Math.sin(a)*rad);look.set(C0.x,6,C0.z);
   if(t>=X.tour.dur){X.tour=null;X.camFrom={p:pos.clone(),t:look.clone()};X.camT=0;if(X.coachStep&&X.ctx)coachUi(X.coachStep);}}   // Session 7T-P: the coach pill shows as the first-visit tour ends (it waited for the next render)
  else if(X.view==='drive'&&X.drive){const D=X.drive,y=P.heightAt(p.site,D.x,D.z),cy=X.chase.yaw,d=chaseDist(D,cy,dt);const hf=.36+.16*Math.max(0,Math.min(1,(p.cc-4)/5))+(X.chase.lift||0);pos.set(D.x+Math.sin(cy)*d,y+d*hf+3.5,D.z+Math.cos(cy)*d);{const L=(P.GRID.n/2-.5)*P.GRID.cell,out=Math.abs(pos.x)>L+2||Math.abs(pos.z)>L+2;pos.y=Math.max(pos.y,P.heightAt(p.site,Math.max(-L,Math.min(L,pos.x)),Math.max(-L,Math.min(L,pos.z)))+(out?(p.site==='canyon'?9.5:3.5):0)+2.5);}/* the rendered ground rises past the grid edge */look.set(D.x-Math.sin(cy)*16,y+4,D.z-Math.cos(cy)*16);}
- else{const tilt=X.place||X.mode==='walls'?1.38:Math.min(c.tilt,1.2),dist=c.dist;pos.set(c.x+Math.sin(c.yaw)*Math.cos(tilt)*dist,Math.sin(tilt)*dist,c.z+Math.cos(c.yaw)*Math.cos(tilt)*dist);look.set(c.x,0,c.z);}
+ else{const tilt=X.place||X.mode==='walls'?1.38:Math.min(c.tilt,1.2),fo=X.drill?drillFocus(X.drill):null,cx=fo?c.x+(fo.x-c.x)*fo.k*FOCUS.near:c.x,cz=fo?c.z+(fo.z-c.z)*fo.k*FOCUS.near:c.z,dist=fo?focusDist(c.dist,fo.k):c.dist;   /* fo: 5E-2d2 critic round 2, the drill camera's assist (drillFocus): toward the first hauler's lane and in by a third while it unloads */pos.set(cx+Math.sin(c.yaw)*Math.cos(tilt)*dist,Math.sin(tilt)*dist,cz+Math.cos(c.yaw)*Math.cos(tilt)*dist);look.set(cx,0,cz);}
  // ease from the last pose after a view change (0.6 s; instant with reduced motion)
  if(X.camFrom&&X.camT<1){X.camT=reduced()?1:Math.min(1,X.camT+dt/.6);const e=X.camT<.5?2*X.camT*X.camT:1-Math.pow(-2*X.camT+2,2)/2;pos.lerpVectors(X.camFrom.p,pos,e);look.lerpVectors(X.camFrom.t,look,e);if(X.camT>=1)X.camFrom=null;}
  R.cam.position.copy(pos);R.cam.lookAt(look);X.camLook=(X.camLook||new T.Vector3()).copy(look);}
@@ -548,6 +573,7 @@ function structBox(id,p,R){const c=P.GRID.cell;
 function townFxStep(R,dt){const D=X.drill,F=D?townFx(R):R.dfx;if(!F)return;const p=plotOf();if(D&&R.dbox?.d!==D)R.dbox={d:D,m:new Map()};F.begin(dt);
  if(D&&p){const fr=D.r.frames[D.fi],list=fr&&fr.s||[],cap=R.S.low?12:36,M=R.dbox.m;let n=0;   // damage stages on standing damaged structures (36 a frame, 12 on LOW; FX3D also caps wear's share of the batch)
   for(let i=0;i<list.length&&n<cap;i++){const s2=list[i],id=s2[0],hp=s2[1];if(hp>=70||hp<=0||D.gone.has(id))continue;let b=M.get(id);if(b===undefined){b=structBox(id,p,R);if(b){let h=0;for(let q=0;q<id.length;q++)h=(h*31+id.charCodeAt(q))|0;b.seed=h;}M.set(id,b);}if(!b)continue;n++;F.wear(b.mat,b.x,b.y+b.hh,b.z,b.hw,b.hh,b.hd,0,hp/100,b.seed);}}   // a structure's box is worked out once a replay
+ if(D?.ships&&F.ship)drillShipsFx(D,F,dt);
  F.end();}
 function startReplay(){const s=X?.ctx.view.authority?.state,p=s?.plot,e=p?.log?.[0];if(!e||X.simulating)return;const g=P.drillGen(p,e.seed,{threat:e.threat,yieldEvery:25}),t0=performance.now();let cpu=0;X.simulating=true;
  const pump=()=>{if(!X){return;}const a=performance.now();let r;do{r=g.next();}while(!r.done&&performance.now()-a<8);cpu+=performance.now()-a;
@@ -558,10 +584,80 @@ function hideStruct(id,p){const R=X.R;if(!R)return;if(id.startsWith('w:')){const
  const he=R.hcell?.get(id);if(he){he[0].setMatrixAt(he[1],new R.T.Matrix4().makeScale(0,0,0));he[0].instanceMatrix.needsUpdate=true;return;}
  for(const t of R.tur.values())for(const it of t.items)if(it.id===id){it.dead=true;t.base.setMatrixAt(it.n,new R.T.Matrix4().makeScale(0,0,0));t.base.instanceMatrix.needsUpdate=true;return;}
  const e=R.meshes.get(id);if(e)e.o.visible=false;}
-function drillStep(dt){const D=X.drill,R=X.R,p=plotOf();D.t+=dt*1.6;const fr=D.r.frames;while(D.fi<fr.length-1&&fr[D.fi+1].t<=D.t)D.fi++;const a=fr[D.fi]||{f:[],s:[]},b=fr[Math.min(fr.length-1,D.fi+1)]||a,f=b.t>a.t?Math.max(0,Math.min(1,(D.t-a.t)/(b.t-a.t))):0;
+// Session 5E-2d2 (owner, Nov 14 + Nov 21): the Parasite dropships of a recorded raid (js/conquest/dropship.js). The plan is made
+// from the finished recording and never read back: every unit still appears at the time and the place the simulation gave it;
+// before that moment it is only shown riding its ship to that exact place. Each raid's ships are patched from its seed.
+// 5E-2d2 critic round 3 ("the ramp is a red light spill, not a plate"; "the hauler's impact lacks the shockwave ring"): the
+// ground AS DRAWN, read from the town's own terrain meshes (townkit.js terrain: a square grid of P.heightAt at its corners,
+// raised 2 to 8 m past the plot's edge, then a ring of far hills). The ships stood at P.heightAt: past the plot's edge that
+// is under the drawn ground (the CC10 fixture's hauler was buried 2.1 to 2.8 m, its ramp under the sand; a ship shot down in
+// its approach lay inside a far hill with its ring, its scorch and most of its fire), and across a lane's cut through a
+// crater rim P.heightAt steps where the mesh slopes (a dust ring there was cut into hard shards). Presentation only: the
+// units' recorded places and the simulation's own heights are not touched (dropship.js planDrill, o.drawn).
+// -> (x,z) => height, or null where the meshes are not the ones this reads (the ships then keep P.heightAt).
+function drillDrawnGround(R){const ms=R.g.terrain.children,sq=m=>{const A=m.geometry?.attributes?.position,n=A?Math.round(Math.sqrt(A.count)):0;return n>1&&n*n===A.count&&A.array[0]===A.array[3]&&A.array[5]>A.array[2];},m=ms.find(sq);if(!m)return null;
+ const a=m.geometry.attributes.position.array,N=Math.round(Math.sqrt(a.length/3)),x0=a[0],z0=a[2],st=a[5]-a[2],lim=(N-1)*st,far=ms.find(o=>o.name==='cq-town-far'),f=far?.geometry?.attributes?.position?.array||null;
+ // the far hills: columns of RN vertices along rays from the middle, A2 rays round; a point lies between two rays, in one of the 2 (RN-1) triangles there
+ let RN=0,A2=0;if(f){const n=f.length/3;for(let i=1;i<n;i++)if(Math.abs(f[i*3+2])>1e-6){RN=i;break;}A2=RN>1&&n%RN===0?n/RN-1:0;}
+ const tri=(x,z,i,j,k)=>{const ax=f[i*3],az=f[i*3+2],bx=f[j*3]-ax,bz=f[j*3+2]-az,cx=f[k*3]-ax,cz=f[k*3+2]-az,d=bx*cz-bz*cx;if(!d)return null;const u=((x-ax)*cz-(z-az)*cx)/d,v=(bx*(z-az)-bz*(x-ax))/d;return u>=-1e-4&&v>=-1e-4&&u+v<=1.0001?f[i*3+1]+u*(f[j*3+1]-f[i*3+1])+v*(f[k*3+1]-f[i*3+1]):null;};
+ const hill=(x,z)=>{if(A2<1)return null;let th=Math.atan2(z,x);if(th<0)th+=Math.PI*2;const c=Math.min(A2-1,Math.floor(th/(Math.PI*2)*A2));for(let r=0;r<RN-1;r++){const v=c*RN+r,y=tri(x,z,v,v+RN,v+1)??tri(x,z,v+1,v+RN,v+RN+1);if(y!==null)return y;}return null;};
+ return (x,z)=>{const u=(x-x0)/st,v=(z-z0)/st;if(u<0||v<0||u>N-1||v>N-1){const y=hill(x,z);if(y!==null)return y;}
+  const i=Math.max(0,Math.min(N-2,Math.floor(u))),j=Math.max(0,Math.min(N-2,Math.floor(v))),fu=Math.max(0,Math.min(1,u-i)),fv=Math.max(0,Math.min(1,v-j)),h=(p,q)=>a[((i+p)*N+j+q)*3+1],h00=h(0,0),h11=h(1,1);   // each square is cut along the diagonal from its (0,0) corner
+  return fv>=fu?h00+(h(0,1)-h00)*fv+(h11-h(0,1))*fu:h00+(h(1,0)-h00)*fu+(h11-h(1,0))*fv;};}
+function drillShips(D,R,p){D.ships=null;const DS=root.ConquestDropship,WK=root.ConquestWorldKit;if(!DS||!WK||!R||!p)return;
+ try{let drawn=null;try{drawn=drillDrawnGround(R);}catch(e){}const plan=DS.planDrill(P,p,D.r,{seed:(D.log?.seed|0)||(D.r.seed|0)||1,hit:X.dropshipHit||null,drawn});   /* X.dropshipHit {shipKey: time}: nothing shoots a ship in the drill today; the capture tool (and a later session) shows one shot down with it */if(!plan.ships.length)return;
+  if(!R.ships||R.ships.variant!==plan.variant){if(R.ships)R.ships.stage.dispose();R.ships={variant:plan.variant,stage:DS.stage(R.S,WK.kit(R.S),{variant:plan.variant,max:8})};R.g.actors.add(R.ships.stage.group);}
+  R.ships.stage.clear();D.ships=plan;D.shipEv=[];D.shipFx=0;}catch(e){D.ships=null;}}
+function drillShipsDraw(D,R,cnt,m){const pl=D.ships,DS=root.ConquestDropship,list=[],rd=D.riders||(D.riders=[]);D.shipNow=list;rd.length=0;
+ for(const s of pl.ships){const q=s.flight.pose(D.t);if(!q.vis)continue;list.push({key:s.key,pose:q,ship:s});
+  if(D.t<s.at&&s.flight.hitAt===null)for(const u of s.units){const im=R.foes[u.k];if(!im||cnt[u.k]>=im.instanceMatrix.count)continue;const o=DS.unitPose(pl,u.id,D.t);if(!o)continue;m.makeRotationY(o.yaw);m.setPosition(o.x,o.y,o.z);im.setMatrixAt(cnt[u.k]++,m);o.k=u.k;rd.push(o);}}
+ for(const e of R.ships.stage.draw(list))D.shipEv.push(e);}
+// the ships' effects (between the town effects' begin and end). 5E-2d2 critic round 2 ("no thrust plume or dust", "units 20 px
+// of yellow on sand", "a faint glow for a wreck"): every ship's plumes, dust, hold and bay light, and a shot-down ship's whole
+// crash are FX3D.ship()'s, drawn every frame from the flight's own pose (the first version asked for a few pooled dust
+// particles a tick: nothing read); each rider gets its lamps' red light on the ground, its headlights and its dust
+// (FX3D.shipRider), which stay on it for 1.6 s after the wave's moment and fade, so the stream never pops.
+const RIDER={r:1.5,s:2.4,b:2.4,w:1,d:1.3};
+function drillShipsFx(D,F,dt){const DS=root.ConquestDropship,pl=D.ships,rate=X.drillRate||1.6,low=!!X.R?.S.low,p=plotOf();if(!F.ship||!DS.fxOf)return;
+ for(const e of D.shipEv.splice(0)){const big=e.kind==='hauler'?1:.6;if(e.k==='hit')F.killBurst(e.x,e.y+3,e.z,5*big);else if(e.k==='crash'){F.blast(e.x,e.y+.5,e.z,7*big,1);F.shatter('parasite',e.x,e.y,e.z,5*big,5*big,0,0);}}   // pooled extras: the flying plates, the shake
+ for(const it of D.shipNow||[]){const q=it.pose;F.ship(DS.fxOf(it.ship.flight,q,D.t,{gy:pl.drawn(q.x,q.z),gnd:pl.drawn,rate,low}));}   // 5E-2d2 critic round 3: on the ground as drawn (drillDrawnGround)
+ for(const o of D.riders||[])F.shipRider(o.x,o.y,o.z,o.yaw,RIDER[o.k]||1.5,o.move,o.land>=0?o.land/rate:-1,o.air,1,o.ramp||o.tau<=0&&!o.air&&o.land<0?2:0,pl.drawn(o.x,o.z));   // waiting in the hold, on the ramp or in the bay: its headlights only
+ const w=pl.waves.find(at=>D.t>=at&&D.t<at+1.6);if(w!==undefined&&p){const k=1-(D.t-w)/1.6;for(const [id,kind,x,z] of D.now||[]){const e=pl.byUnit.get(id);if(!e||e.ship.at!==w||e.ship.flight.hitAt!==null)continue;F.shipRider(x,P.heightAt(p.site,x,z)+(kind==='d'?7:0),z,Math.atan2(-x,-z),RIDER[kind]||1.5,true,-1,kind==='d',k);}}}
+// The drill camera's assist (5E-2d2 critic round 2; the owner: "you see the Parasites getting off the ship"; from the drill's
+// default camera they were 20 px). When the FIRST hauler of a drill comes down and the pilot has not touched anything for
+// 3 s, the build camera eases toward that landing lane and in for the unload, then eases back. When several haulers land at
+// once it is the one on the far side of the town from the camera: its bow ramp faces the camera, so the wave rolls down it
+// toward the pilot, headlights first (on the near lane he saw the ship's stern and the units' backs).
+// In: by a third, and on to FOCUS.dist when a third is still farther than that (the drill's own camera stands 164 to 254 m
+// out to show the whole town; a third in from 254 m left a Hoard Fortress 18 px wide on a phone; round 2 went on to 95 m,
+// the build view's own distance; round 3 to 66 m, below), never closer than 30% of where the pilot had it. It looks at the hold behind the bow
+// (15 m out from the row: the ship above it, the row the units roll to below it).
+// It never writes X.cam: it is an offset on top of the pilot's camera (placeCam), a function of the replay clock alone, so it
+// changes nothing the drill simulates and nothing the pilot can do. Any press, drag, pinch, wheel or key while it runs ends
+// it at once for the rest of the drill: camTouch leaves the camera exactly where the pilot sees it (the offset is written
+// into X.cam at that instant), so nothing jumps and nothing fights him. Whether it runs is decided once, when the hauler is
+// about to touch down: not if anything was touched in the 3 s before. Never with reduced motion. X.drillFocus=false switches
+// it off (the capture tool frames its own pictures).
+// 5E-2d2 critic round 3 (the lead's decision 7; "the ship is about 95 CSS px wide and units about 20 px with the assist"): in
+// to 66 m (it was 95 m), about 0.7 of the distance, so a unit is about 1.4 x as wide on screen. Everything else is kept: the
+// floor (never closer than 30% of the pilot's own distance: from the drill's own camera at a Command Center 10 town, 254 m
+// out, that floor is 76 m), the cancel rules, the 3 s rule, reduced motion, the ease in and out, the point it looks at. At
+// 66 to 76 m the whole hauler (26 m), its ramp and the row the wave rolls to stay inside the 3D view at 390x844, 320x568
+// and in the wide strip at 1366x768 (looked at: conquest-dropship-browser.py assist-on).
+const FOCUS={near:1,zoom:1/3,dist:66,lead:1.4,in:2,after:.5,out:2.4},focusDist=(d,k)=>Math.max(45,d+(Math.min(d*(1-FOCUS.zoom),Math.max(FOCUS.dist,d*.3))-d)*k);
+function drillFocus(D){const pl=D.ships;if(!pl||X.drillFocus===false||D.focusOff)return null;
+ let f=D.focus;if(f===undefined){const c=X.cam,hs=pl.ships.filter(s=>s.kind==='hauler'&&s.flight.hitAt===null),t1=Math.min(...hs.map(s=>s.at)),near=s=>s.row.x*Math.sin(c.yaw)+s.row.z*Math.cos(c.yaw),s=hs.filter(s=>s.at===t1).sort((a,b)=>near(a)-near(b))[0];
+  const fx=s?s.row.x+s.out[0]*15:0,fz=s?s.row.z+s.out[1]*15:0,up=s?pl.drawn(fx,fz)/Math.tan(Math.min(c.tilt,1.2)):0;   // the camera looks at a point on the y = 0 plane: a lane on a rise is centred by looking that much past it
+  f=D.focus=s?{key:s.key,x:fx-Math.sin(c.yaw)*up,z:fz-Math.cos(c.yaw)*up,t0:s.at+s.flight.T.down-FOCUS.lead,t1:s.at+FOCUS.after}:null;}
+ if(!f||D.t<f.t0||D.t>f.t1+FOCUS.out)return null;
+ if(!f.on){if(reduced()||performance.now()-(X.camAt||0)<3000||X.view==='drive'||X.mode!=='defend'||X.place||X.visit||X.tour){D.focusOff=true;return null;}f.on=true;}
+ const sm=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);},k=sm((D.t-f.t0)/FOCUS.in)*(1-sm((D.t-f.t1)/FOCUS.out));return k>0?{x:f.x,z:f.z,k}:null;}
+function camTouch(){if(!X)return;const D=X.drill;X.camAt=performance.now();if(!D||!D.focus||!D.focus.on||D.focusOff)return;   // before the assist has begun a touch only counts toward the 3 s (a pan in the raid's first seconds does not switch it off)
+ const f=X.R&&X.view!=='drive'?drillFocus(D):null;if(f){const c=X.cam;c.x+=(f.x-c.x)*f.k*FOCUS.near;c.z+=(f.z-c.z)*f.k*FOCUS.near;c.dist=focusDist(c.dist,f.k);}D.focusOff=true;}
+function drillStep(dt){const D=X.drill,R=X.R,p=plotOf();D.t+=dt*(X.drillRate??1.6);if(R&&D.ships===undefined)drillShips(D,R,p);   /* X.drillRate: the replay's speed (1.6; the capture tool holds a moment with 0) */const fr=D.r.frames;while(D.fi<fr.length-1&&fr[D.fi+1].t<=D.t)D.fi++;const a=fr[D.fi]||{f:[],s:[]},b=fr[Math.min(fr.length-1,D.fi+1)]||a,f=b.t>a.t?Math.max(0,Math.min(1,(D.t-a.t)/(b.t-a.t))):0;
  const bm=new Map(b.f.map(q=>[q[0],q]));D.now=a.f.map(q=>{const n=bm.get(q[0]);return n?[q[0],q[1],q[2]+(n[2]-q[2])*f,q[3]+(n[3]-q[3])*f]:q;});
  const ev=D.r.events;while(D.ei<ev.length&&ev[D.ei].t<=D.t){const e=ev[D.ei++];if(e.k==='shot')D.shots.push({...e,life:e.ty==='flame'?.35:.25});else if(e.k==='destroyed'){D.gone.add(e.id);const F=R&&townFx(R),b=F&&(R.dbox?.m.get(e.id)||structBox(e.id,p,R));if(b){F.shatter(b.mat,b.x,b.y,b.z,b.size,b.hh*2,0,0);if(b.hot)F.blast(b.x,b.y,b.z,b.size,1);}hideStruct(e.id,p);}}D.shots=D.shots.filter(x=>(x.life-=dt)>0);
- if(R){const T=R.T,m=R._d||(R._d=new T.Matrix4()),sv=R._dv||(R._dv=new T.Vector3()),cnt={r:0,s:0,d:0,w:0,b:0};for(const [,kind,x,z] of D.now){const im=R.foes[kind];if(!im||cnt[kind]>=im.instanceMatrix.count)continue;m.makeRotationY(Math.atan2(-x,-z));m.setPosition(x,(kind==='d'?7:0)+P.heightAt(p.site,x,z),z);im.setMatrixAt(cnt[kind]++,m);}for(const [kk,im] of Object.entries(R.foes)){im.count=cnt[kk];im.visible=cnt[kk]>0;im.instanceMatrix.needsUpdate=true;}
+ if(R){const T=R.T,m=R._d||(R._d=new T.Matrix4()),sv=R._dv||(R._dv=new T.Vector3()),cnt={r:0,s:0,d:0,w:0,b:0};for(const [,kind,x,z] of D.now){const im=R.foes[kind];if(!im||cnt[kind]>=im.instanceMatrix.count)continue;m.makeRotationY(Math.atan2(-x,-z));m.setPosition(x,(kind==='d'?7:0)+P.heightAt(p.site,x,z),z);im.setMatrixAt(cnt[kind]++,m);}if(D.ships)drillShipsDraw(D,R,cnt,m);for(const [kk,im] of Object.entries(R.foes)){im.count=cnt[kk];im.visible=cnt[kk]>0;im.instanceMatrix.needsUpdate=true;}
   const fc={};for(const k2 of Object.keys(R.fx))fc[k2]=0;const from=id=>{const bb=p.b[id];return bb?[P.cellX(bb.i),P.groundY(p.site,bb.i,bb.j)+2,P.cellZ(bb.j)]:null;};
   const put=(kind,x0,y0,z0,x1,z1,scale=1)=>{const im=R.fx[kind];if(fc[kind]>=im.instanceMatrix.count)return;const dx=x1-x0,dz=z1-z0,L=Math.hypot(dx,dz)||1;m.makeRotationY(Math.atan2(dx,dz));m.scale(sv.set(scale,scale,L));m.setPosition(x0,y0,z0);im.setMatrixAt(fc[kind]++,m);};
   for(const sh of D.shots){const o=from(sh.from);if(!o)continue;const kind=FX_OF[sh.ty]||'tracer';
@@ -571,7 +667,7 @@ function drillStep(dt){const D=X.drill,R=X.R,p=plotOf();D.t+=dt*1.6;const fr=D.r
    else put(kind,o[0],o[1],o[2],sh.x,sh.z,kind==='burst'||kind==='rail'?1.6:1);
    for(const t of R.tur.values())for(const it of t.items)if(it.id===sh.from){it.aim=Math.atan2(sh.x-it.x,sh.z-it.z);it.kick=1;}const e=R.meshes.get(sh.from);if(e?.o.userData.head)e.o.userData.head.userData.aim=Math.atan2(sh.x-o[0],sh.z-o[2])+(e.o.rotation.y||0);}
   for(const [k2,im] of Object.entries(R.fx)){im.count=fc[k2];im.visible=fc[k2]>0;im.instanceMatrix.needsUpdate=true;}}
- if(D.t>=D.r.time+1){X.drillResult={...D.r,log:D.log};X.drill=null;if(R){for(const im of [...Object.values(R.foes),...Object.values(R.fx)]){im.count=0;im.visible=false;}for(const e of R.meshes.values()){e.o.visible=true;if(e.o.userData.head)delete e.o.userData.head.userData.aim;}for(const t of R.tur.values())for(const it of t.items){delete it.aim;}R.keys.walls=R.keys.homes=R.keys.tur=null;}render();}}
+ if(D.t>=D.r.time+1){X.drillResult={...D.r,log:D.log};X.drill=null;if(R){R.ships?.stage.clear();for(const im of [...Object.values(R.foes),...Object.values(R.fx)]){im.count=0;im.visible=false;}for(const e of R.meshes.values()){e.o.visible=true;if(e.o.userData.head)delete e.o.userData.head.userData.aim;}for(const t of R.tur.values())for(const it of t.items){delete it.aim;}R.keys.walls=R.keys.homes=R.keys.tur=null;}render();}}
 
 // ------------------------------------------------------------------- 2D fallback ---------------------------------------
 // One pixel per cell in an offscreen canvas (terrain, walls by blend, homes), drawn scaled with no smoothing; buildings,
@@ -587,7 +683,7 @@ function draw2d(){if(!X?.cv)return;const cv=X.cv,p=plotOf();if(!p)return;const r
  if(X.mode==='walls'){for(const d of X.draft)box(P.shapeCells(d.sec)||[],'#ffb347');if(X.draw?.cells)box(X.draw.cells,'#2dff8a');if(X.erase)box(X.erase.keys.map(k=>k.split(',').map(Number)),'#ff3048');}
  if(X.place&&P.BUILDINGS[X.place.type]?.turret){g.strokeStyle='#22e6ff';g.beginPath();g.arc(X0(X.place.i)+cs/2,Y0(X.place.j)+cs/2,P.BUILDINGS[X.place.type].turret.range*P.SITES[p.site].range/P.GRID.cell*cs,0,7);g.stroke();}
  if(X.drill?.gone){g.fillStyle='#05070d';for(const id of X.drill.gone)if(id.startsWith('w:')){const [i,j]=id.slice(2).split(',').map(Number);g.fillRect(X0(i),Y0(j),cs,cs);}}
- if(X.drill?.now){for(const [,kind,x,z] of X.drill.now){g.fillStyle=kind==='d'?'#ff7ae8':kind==='b'?'#ff5a2a':'#ff2bd6';g.beginPath();g.arc(ox+x/P.GRID.cell*cs,oy+z/P.GRID.cell*cs,kind==='s'||kind==='b'?cs*.5:kind==='w'?cs*.2:cs*.3,0,7);g.fill();}}
+ if(X.drill?.now){for(const [,kind,x,z] of X.drill.now){g.fillStyle=kind==='d'?'#ff8a4a':kind==='b'?'#ffb347':'#ff3a1c'/* 5E-2d2 review 2: the one Parasite red and its hot tone (ConquestWorldKit.PAR; the first draft's #ff2030 and #ff7a5c were left here) */;g.beginPath();g.arc(ox+x/P.GRID.cell*cs,oy+z/P.GRID.cell*cs,kind==='s'||kind==='b'?cs*.5:kind==='w'?cs*.2:cs*.3,0,7);g.fill();}}
  if(X.mode==='defend'&&X.drillResult&&!X.drill){g.strokeStyle='#ff3048';g.lineWidth=3;for(const [i,j,k] of X.drillResult.breaches){g.beginPath();g.arc(X0(i)+cs/2,Y0(j)+cs/2,cs*(1.4+Math.min(3,k*.3)),0,7);g.stroke();}}
  if(X.coachStep?.gap&&!X.visit&&!X.drill&&!X.place){const [i,j]=X.coachStep.gap;g.strokeStyle='#ff3048';g.lineWidth=3;g.beginPath();g.arc(X0(i)+cs/2,Y0(j)+cs/2,cs*2,0,7);g.stroke();}}   // Session 7T-P decision 3: the open ring's marker (2D)
 // ------------------------------------------------------------------- personal & social (Phase 2) ---------------------
@@ -670,13 +766,15 @@ function pasteAt(c){const p=plotOf();if(!X.clip||!p)return;const by=new Map();fo
 function input(){const el=X.stage,pts=new Map();let start=null,moved=0,pinch=0,mid=null;
  const drawing=()=>X.view!=='drive'&&X.mode==='walls'&&!X.pan&&!X.place,driving=()=>X.view==='drive'&&!!X.drive&&!X.tour;
  X.onKey=e=>{if(!X?.drive)return;if(e.target?.closest?.('input,textarea,select,[contenteditable]'))return;const k=String(e.key||'').toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){X.drive.keys[k]=e.type==='keydown'&&X.view==='drive';if(X.view==='drive')e.preventDefault();}};root.addEventListener?.('keydown',X.onKey);root.addEventListener?.('keyup',X.onKey);
+ X.onTouch=()=>camTouch();for(const k of ['pointerdown','keydown','wheel'])root.addEventListener?.(k,X.onTouch,true);
+ X.onHeld=e=>{if(e.buttons||e.pointerType==='touch')camTouch();};root.addEventListener?.('pointermove',X.onHeld,true);   // 5E-2d2 review 2: a drag or a pinch HELD for more than 3 s before the touchdown is an input too (only its first press counted: the assist then moved the camera under the finger)   // 5E-2d2 critic round 2: any press, key or wheel (anywhere: the map, its buttons, the sheet and its tabs) ends the drill camera's assist before anything else reads the camera
  // drive view: a drag on the map orbits the chase camera, like the world (the fixed DRIVE joystick drives)
  const orbit=e=>{const dx=e.clientX-start.lx,dy=e.clientY-(start.ly??e.clientY);start.lx=e.clientX;start.ly=e.clientY;if(X.chase){X.chase.yaw-=dx*.008;X.chase.lift=Math.max(-.2,Math.min(.7,(X.chase.lift||0)+dy*.004));}};
  el.addEventListener('pointerdown',e=>{if(e.target.closest?.('button'))return;   // ⟲ ⤢ ✥ sit on the map: tapping them never draws a wall cell
   el.setPointerCapture?.(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;
   if(pts.size===1){start={x:e.clientX,y:e.clientY,lx:e.clientX,cx:X.cam.x,cz:X.cam.z};if(drawing())drawStart(cellAt(e.clientX,e.clientY));}
   else if(pts.size===2){const [a,b]=[...pts.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y);mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};start=null;if(X.draw){X.draw=null;holo();}}});
- const panBy=(dx,dy,cx,cz)=>{const k=X.cam.dist/((el.clientHeight||600)*.9),cs=Math.cos(X.cam.yaw),sn=Math.sin(X.cam.yaw),lim=(P.townH(plotOf()?.cc||1)+6)*P.GRID.cell;X.cam.x=Math.max(-lim,Math.min(lim,cx-(dx*cs+dy*sn)*k));X.cam.z=Math.max(-lim,Math.min(lim,cz-(-dx*sn+dy*cs)*k));};
+ const panBy=(dx,dy,cx,cz)=>{const k=X.cam.dist/((el.clientHeight||600)*.9),cs=Math.cos(X.cam.yaw),sn=Math.sin(X.cam.yaw),lim=(P.townH(plotOf()?.cc||1)+6)*P.GRID.cell,lx=Math.max(lim,Math.abs(cx)),lz=Math.max(lim,Math.abs(cz));X.cam.x=Math.max(-lx,Math.min(lx,cx-(dx*cs+dy*sn)*k));X.cam.z=Math.max(-lz,Math.min(lz,cz-(-dx*sn+dy*cs)*k));};   // lx, lz (5E-2d2 critic round 2): a drag that starts past the pan limit (the drill camera's assist looks at a landing lane, a few metres outside it; a touch leaves the camera there) never snaps back to the limit: it only cannot go farther out
  el.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a.x-b.x,a.y-b.y),m={x:(a.x+b.x)/2,y:(a.y+b.y)/2};if(pinch){if(X.view==='drive'&&X.chase)X.chase.dist=Math.max(9,Math.min(40,X.chase.dist*pinch/d));else X.cam.dist=Math.max(45,Math.min(330,X.cam.dist*pinch/d));}if(mid)panBy(m.x-mid.x,m.y-mid.y,X.cam.x,X.cam.z);pinch=d;mid=m;return;}
   if(!start)return;const dx=e.clientX-start.x,dy=e.clientY-start.y;moved=Math.max(moved,Math.hypot(dx,dy));

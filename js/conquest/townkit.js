@@ -16,12 +16,12 @@
 const P=root.ConquestPlot;
 const wallH=code=>{const {o,l}=P.wdecode(code);return 2.6+1.3*P.blendQ(o,l);};
 // wall look per ore (index 0 = composite): body colour, accent colour, accent glow
-const ORE_LOOK=[[0x8a8f92,0x6a6f72,0],[0x8a8f92,0xa0522d,.15],[0x4a4f58,0xcfe6f0,.55],[0x1e2638,0x22e6ff,1],[0x15131c,0xc9a227,1.1],[0xcfe6f0,0xffffff,1.5],[0xb3122e,0xe0304a,2.2]];   // 5E-2d1 (critic round 3): the same material families as the rebuilt 3D wall tiers (concrete, rusted concrete, steel, dark stone, obsidian + gold, pale glass, ruby), so the map, the thumbnail and the blend buttons match the walls
+const ORE_LOOK=[[0x8a8f92,0x6a6f72,0],[0x8a8f92,0xa0522d,.15],[0x4a4f58,0xcfe6f0,.55],[0x1e2638,0x22e6ff,1],[0x15131c,0xc9a227,1.1],[0xcfe6f0,0xffffff,1.5],[0x820e38,0xff3d6b,2.2]];   // 5E-2d1 (critic round 3): the same material families as the rebuilt 3D wall tiers (concrete, rusted concrete, steel, dark stone, obsidian + gold, pale glass, ruby), so the map, the thumbnail and the blend buttons match the walls
 // ------------------------------------------------------------------- 3D models (style kit) -----------------------------
 function kit(S){const T=S.T,K=S.K,G=S.G,lin=h=>new T.Color(h),_q=new T.Quaternion(),_e=new T.Euler(),_p=new T.Vector3(),_s=new T.Vector3();
  const M=(x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>{_e.set(rx,ry,rz);_q.setFromEuler(_e);return new T.Matrix4().compose(_p.set(x,y,z),_q,_s.set(sx,sy,sz));};
  const C={rust:lin(0x7a4a2c),sand:lin(0x8f7c62),moss:lin(0x3f5a2a),plant:lin(0x3fae4a),glass:lin(0x78aed0),furnace:lin(0xff8a3d),steel:lin(0x6d7884),timber:lin(0x6a4a2e),timberD:lin(0x4a3220),comp:lin(0x8a8676),warm:lin(0xffc47a),
-  paint:[lin(0x9a5a3a),lin(0x5a7a8a),lin(0xc9a04a),lin(0x6a8a4a),lin(0x7a6a52),lin(0xbcae8c)],gold:K.gold,cyan:K.cyan,amber:K.amber,dark:lin(0x353d49),dark2:lin(0x404a57),apron:lin(0x7d848d),mid:K.mid,panel:K.panelA,panelB:K.panelB,roof:K.roof,violet:K.violet,red:K.red,teal:K.teal,ice:K.ice,mag:K.mag};
+  paint:[lin(0x9a5a3a),lin(0x5a7a8a),lin(0xc9a04a),lin(0x6a8a4a),lin(0x7a6a52),lin(0xbcae8c)],gold:K.gold,cyan:K.cyan,amber:K.amber,dark:lin(0x353d49),dark2:lin(0x404a57),apron:lin(0x7d848d),mid:K.mid,panel:K.panelA,panelB:K.panelB,roof:K.roof,violet:K.violet,red:K.red,teal:K.teal,ice:K.ice,par:K.par};
  const LIGHT={cyan:K.cyan,amber:K.amber,violet:K.violet,green:K.teal,red:K.red};let themeLight=null;
  const accent=l=>l>=5?C.gold:themeLight||(l>=3?C.teal:C.cyan);
 // Session 5E-2d1 (owner, Nov 11 + Nov 19): every town model is a slot of the world kit (js/conquest/slots.js, kit/town.js,
@@ -52,10 +52,11 @@ function kit(S){const T=S.T,K=S.K,G=S.G,lin=h=>new T.Color(h),_q=new T.Quaternio
  function home(kind,low){return kb('town-home-'+(['dome','block','tower','green'].includes(kind)?kind:'shop'),{lod:low?1:0,seed:kind.length}).geometry();}
  function person(){return kb('town-person',{}).geometry();}
  function rover(){return kb('town-rover',{}).geometry();}
- function foe(kind){const b=new S.Bld();if(kind==='d'){b.add(G.blob1,M(0,0,0,0,0,0,1.3,.55,1.3),K.chitin);b.box(0,0,0,3.4,.1,.4,K.mag,2.2);b.add(G.octa,M(0,.5,0,0,0,0,.4,.4,.4),K.magHot,2.4);}
-  else if(kind==='w'){b.add(G.blob1,M(0,.5,0,0,0,0,.8,.55,1.1),K.chitin);b.box(0,.6,.8,.5,.12,.12,K.mag,2.4);}
-  else if(kind==='b'){b.add(G.blob1,M(0,2.2,0,0,0,0,3.4,2.4,3.8),K.chitinD||K.chitin);for(const sx of [-1,1])b.box(sx*2.4,2.4,.6,.9,2.6,2.8,K.dark2);b.box(0,3.2,3.4,2.2,.4,.3,K.mag,2.4);b.add(G.octa,M(0,4.8,0,0,0,0,.7,.9,.7),K.magHot,2.2);}
-  else{const s=kind==='s'?2.6:1.7;b.add(G.blob1,M(0,s*.7,0,0,0,0,s,s*.7,s*1.3),K.chitin);b.box(0,s*.95,s*1.15,s*.6,s*.18,.18,K.mag,2.4);b.add(G.octa,M(0,s*1.6,0,0,0,0,.35*s,.45*s,.35*s),K.magHot,2.2);}return b.geometry();}
+ // The town raiders (Session 5E-2d2; owner, Nov 21): the light town models of the Parasite units (js/conquest/kit/parunits.js,
+ // o.town): r the Scavenger, s the Hoard Fortress, d the stolen drone, w the Grabber, b the Wrecker. One instanced draw per
+ // kind in the town view; the front faces +z; the same footprints as before.
+ const FOE={r:'par-raider',s:'par-sentinel',d:'par-drone',w:'par-swarm',b:'par-brute'};
+ function foe(kind){return kb(FOE[kind]||FOE.r,{town:1}).geometry();}
  // Banner: mast + two-colour flag in the chosen shape, emblem as a small lit mark. Shared by the base and the tank.
  function banner(bn,scale=1){const b=new S.Bld(),c1=new T.Color(bn.colors[0]),c2=new T.Color(bn.colors[1]),h=6*scale,w=2.6*scale,fh=1.7*scale;b.box(0,h/2,0,.16*scale,h,.16*scale,C.dark);
   if(bn.shape==='pennant'){b.add(G.cone5,M(w/2,h-fh/2,0,0,0,-Math.PI/2,fh/2,w,.08*scale),c1);b.box(w*.25,h-fh/2,0,w*.5,fh*.18,.1*scale,c2);}
@@ -113,10 +114,15 @@ const T=S.T,k=kitFor(S),n=P.GRID.n,c=P.GRID.cell,half=n*c/2,step=o.step||4,H0=P.
     Pp.push(x,hin+hill,z);const base=TCOL.rim,m=(.95+.14*vn(x*.02,z*.02))*(1-.3*sstep(rin,R1,r));Cc.push(base[0]*.95*m*tint[0],base[1]*.95*m*tint[1],base[2]*.95*m*tint[2],0);}}
   for(let a2=0;a2<A2;a2++)for(let r2=0;r2<RN-1;r2++){const v=a2*RN+r2;I2.push(v,v+RN,v+1,v+1,v+RN,v+RN+1);}
   const g2=new T.BufferGeometry();g2.setAttribute('position',new T.Float32BufferAttribute(Pp,3));g2.setAttribute('aCol',new T.Float32BufferAttribute(Cc,4));g2.setIndex(I2);g2.computeVertexNormals();g2.computeBoundingSphere();const fm=new T.Mesh(g2,S.MAT.solid);fm.name='cq-town-far';out.push(fm);}
+ // 5E-2d2: no boulder on a landing strip. A heavy hauler stands outside each spawn row, on the row's outward side, with its
+ // ramp's foot on the row (js/conquest/dropship.js planDrill: 20.5 m out, a hull 16 m wide and 26 m long); the first capture
+ // showed it settling on top of a rock. A rock whose place is inside a lane's strip (the row to 37 m out, 11 m either side
+ // plus its own size) is not drawn: scenery only, nothing here collides or is simulated.
+ const strip=(x,z,sz)=>lanes.some(L=>{const ox=Math.abs(L.x)>=Math.abs(L.z)?(Math.sign(L.x)||1):0,oz=ox?0:(Math.sign(L.z)||1),al=(x-L.x)*ox+(z-L.z)*oz,ac=Math.abs((x-L.x)*oz-(z-L.z)*ox);return al>-3&&al<37&&ac<11+sz;});
  const pr=new S.Bld(),lamp=(x,y,z,ry,s)=>{if(!Kk){pr.box(x,y+2.3,z,.3,4.6,.3,k.C.dark);pr.box(x,y+4.7,z,.9,.25,.9,k.C.amber,2.2);return;}lampT.main=lampT.det=pr;Kk.place('decor-lamps',lampT,Kk.M(x,y,z,ry,s),{accent:0xffb347});},   // 5E-2d1: yard and street lamps are the kit's town lamp (a square stick with a cube cap stood next to the Meshy items)
   fx=o.glow!==false?new S.Fx():null,reg=S.AT.BLOB||S.AT.SOLID,wc=new T.Color(.09,.23,.34),ic=new T.Color(.55,.72,.82),lim=Math.ceil(clip/c);for(let i=0;i<n;i++)for(let j=0;j<n;j++){if(Math.abs(i-P.MID)>lim||Math.abs(j-P.MID)>lim)continue;const t=P.terrainAt(site,i,j),x=P.cellX(i),z=P.cellZ(j),y=gY(i,j);
-  if(t==='water')pr.box(x,-.35,z,c,.1,c,wc,.35);else if(t==='ice')pr.box(x,y+.06,z,c,.08,c,ic,.12);else if(o.props!==false&&t==='rock'&&(i+j)%2===0)pr.add(S.G.rock,k.M(x+1,y+.6,z+1,0,i*j,0,2.2,1.6,2.2),k.C.rust.clone().multiplyScalar(.6));else if(t==='vent')pr.add(S.G.cone6,k.M(x,y,z,0,i,0,1.6,1.4,1.6),k.C.furnace,.8);}
- if(o.props!==false&&o.far!==false)for(let q=0;q<56;q++){const a=hsh(q,7)*Math.PI*2,r=edge+14+hsh(q,13)*(clip-edge-24),x=Math.cos(a)*r,z=Math.sin(a)*r,sz=1.2+hsh(q,29)*2.6;pr.add(S.G.rock,k.M(x,H(x,z)+sz*.25,z,hsh(q,3)*.4,q,0,sz*1.5,sz,sz*1.2),k.C.rust.clone().multiplyScalar(.55+.25*hsh(q,5)));}
+  if(t==='water')pr.box(x,-.35,z,c,.1,c,wc,.35);else if(t==='ice')pr.box(x,y+.06,z,c,.08,c,ic,.12);else if(o.props!==false&&t==='rock'&&(i+j)%2===0&&!strip(x+1,z+1,2.2))pr.add(S.G.rock,k.M(x+1,y+.6,z+1,0,i*j,0,2.2,1.6,2.2),k.C.rust.clone().multiplyScalar(.6));else if(t==='vent')pr.add(S.G.cone6,k.M(x,y,z,0,i,0,1.6,1.4,1.6),k.C.furnace,.8);}
+ if(o.props!==false&&o.far!==false)for(let q=0;q<56;q++){const a=hsh(q,7)*Math.PI*2,r=edge+14+hsh(q,13)*(clip-edge-24),x=Math.cos(a)*r,z=Math.sin(a)*r,sz=1.2+hsh(q,29)*2.6;if(strip(x,z,sz*1.5))continue;pr.add(S.G.rock,k.M(x,H(x,z)+sz*.25,z,hsh(q,3)*.4,q,0,sz*1.5,sz,sz*1.2),k.C.rust.clone().multiplyScalar(.55+.25*hsh(q,5)));}
  if(site==='crater'&&o.props!==false)for(const d of P.RIM_DEPOSITS){for(let k2=0;k2<6;k2++)pr.add(S.G.rock,k.M(P.cellX(d.i)+2+(k2%3-1)*1.6,.4,P.cellZ(d.j)+2+(k2>2?1.2:-1.2),0,k2,0,1.1,.8,1.1),k.C.rust);pr.box(P.cellX(d.i)+2,.05,P.cellZ(d.j)+2,7,.08,7,k.C.amber,.5);}
  // the plaza: a paved slab with joints every 4 m, a dark curb with an amber light line, four lamp posts and warm light pools
  {const P2=plaza,pave=new T.Color(.38,.375,.37),gh=(x,z)=>hAt(x,z),hi=(x,z,r)=>Math.max(gh(x-r,z-r),gh(x+r,z-r),gh(x-r,z+r),gh(x+r,z+r),gh(x,z)),y0=gh(C0.x,C0.z),nT=Math.max(1,Math.round(2*P2/4)),tw=2*P2/nT;
@@ -157,8 +163,12 @@ const counts=pl=>({walls:[...pl.walls.values()].reduce((a,l)=>a+l.length,0),post
 const cached=(m,key,make)=>{let g=m.get(key);if(!g){g=make();m.set(key,g);}return g;};
 function inst(R,geo,n){const m=new R.T.InstancedMesh(geo,R.S.MAT.solid,Math.max(1,n));m.count=n;m.frustumCulled=false;return m;}
 // R: {T,S,k,wgeo,hgeo,tgeo} (geometry caches kept across rebuilds). Each returns what the caller needs to hide or animate.
+// a box's four sides only (the pad's wall block: its bottom stands on the board and its top is a quad of the cap's colour)
+const SIDES=new WeakMap();function sideBox(S){let g=SIDES.get(S);if(!g){g=S.G.box.clone();g.setIndex(Array.from(S.G.box.index.array).filter((_,i)=>i<12||i>=24));SIDES.set(S,g);}return g;}
 function walls(R,p,pl,low,group,mini){const {T,k}=R,M4=new T.Matrix4(),_q=new T.Quaternion(),_v=new T.Vector3(),_s=new T.Vector3(),wim=new Map(),wcell=new Map(),wpost=new Map();
- for(const [c,keys] of pl.walls){const geo=mini?cached(R.wgeo,'mini:'+c,()=>k.wallMini(c)):cached(R.wgeo,c+':'+low,()=>k.wallGeo(c,low)),m=inst(R,geo,keys.length);const wv=R.wv||1;keys.forEach((kk,n)=>{const [i,j]=kk.split(',').map(Number);if(wv===1)M4.makeTranslation(P.cellX(i),Math.max(R.ymin??-1e9,P.groundY(p.site,i,j)),P.cellZ(j));else M4.compose(_v.set(P.cellX(i),Math.max(R.ymin??-1e9,P.groundY(p.site,i,j)),P.cellZ(j)),_q.identity(),_s.set(1,wv,1));m.setMatrixAt(n,M4);wcell.set(kk,[m,n]);});m.instanceMatrix.needsUpdate=true;group.add(m);wim.set(c,m);}
+ for(const [c,keys] of pl.walls){const geo=mini==='hero'?cached(R.wgeo,'hero:'+c,()=>{const b=new R.S.Bld(),s=P.GRID.cell,h=wallH(c),e=s/2;b.add(sideBox(R.S),k.M(0,h*.5,0,0,0,0,s,h,s),k.C.dark2,.14);b.quad([-e,h,-e],[-e,h,e],[e,h,e],[e,h,-e],k.C.mid,.32);return b.geometry();}):mini?cached(R.wgeo,'mini:'+c,()=>k.wallMini(c)):cached(R.wgeo,c+':'+low,()=>k.wallGeo(c,low)),m=inst(R,geo,keys.length);   /* 'hero' (5E-2d2, the pad's model): one plain gunmetal block a cell, so the wall reads as one clean band. 5E-2d2 section 7 (note 8, seen at 390x844 and 320x568): a light on every cell made a wall five cells thick a field of dots that shimmers at phone size, and a block was three boxes (36 triangles, 72,000 for 2,000 cells, most of them faces no one can see); a block is its four sides and its top now (10 triangles), self-lit like the board it stands on (on LOW the band was black in the dark courtyard), and the lights are the band's lit rim, in the merged mesh (dioramaGen) */
+  const wv=R.wv||1;keys.forEach((kk,n)=>{const [i,j]=kk.split(',').map(Number);if(wv===1)M4.makeTranslation(P.cellX(i),Math.max(R.ymin??-1e9,P.groundY(p.site,i,j)),P.cellZ(j));else M4.compose(_v.set(P.cellX(i),Math.max(R.ymin??-1e9,P.groundY(p.site,i,j)),P.cellZ(j)),_q.identity(),_s.set(1,wv,1));m.setMatrixAt(n,M4);wcell.set(kk,[m,n]);});m.instanceMatrix.needsUpdate=true;group.add(m);wim.set(c,m);}
+ if(mini==='hero')return {wim,wcell,wpost};   // no posts, no rubble: at the pad's scale they are specks
  if(pl.posts.length){const m=inst(R,mini?cached(R.wgeo,'post:mini',()=>k.postMini()):cached(R.wgeo,'post:'+low,()=>k.post(low)),pl.posts.length);pl.posts.forEach((kk,n)=>{const [i,j]=kk.split(',').map(Number),h=wallH(p.w[kk]|0);M4.compose(_v.set(P.cellX(i),Math.max(R.ymin??-1e9,P.groundY(p.site,i,j)),P.cellZ(j)),_q.identity(),_s.set(1,(h+1.2)/5.2*(R.wv||1),1));m.setMatrixAt(n,M4);wpost.set(kk,[m,n]);});m.instanceMatrix.needsUpdate=true;group.add(m);}
  if(pl.rubble.length){const m=inst(R,cached(R.wgeo,'rubble',()=>k.rubble()),pl.rubble.length);pl.rubble.forEach((kk,n)=>{const [i,j]=kk.split(',').map(Number);_q.setFromAxisAngle(_s.set(0,1,0),(i*7+j*3)%4*Math.PI/2);M4.compose(_v.set(P.cellX(i),Math.max(R.ymin??-1e9,P.groundY(p.site,i,j)),P.cellZ(j)),_q,_s.set(1,1,1));m.setMatrixAt(n,M4);});m.instanceMatrix.needsUpdate=true;group.add(m);}
  return {wim,wcell,wpost};}
@@ -205,9 +215,18 @@ function standIn(S,k,t,lvl){const T=S.T,b=new S.Bld();if(t==='home'){b.box(0,1.4
  const z=P.sizeOf(t,0),W=z.w*P.GRID.cell-1,D=z.d*P.GRID.cell-1,H=2.4+Math.max(1,lvl)*1.1;b.box(0,H/2,0,W,H,D,k.C.mid);b.box(0,H+.1,0,W*.86,.2,D*.86,P.VITALS[t]?k.C.gold:k.C.cyan,P.VITALS[t]?1.3:.8);return b.geometry();}
 // 5D: a generator, so the shared world can build the model in slices across idle time (iPhone: 65-106 ms in one task before);
 // diorama() drains it in one go (the same output, used by the hub, the tests and the Home Sector thumbnail)
-function* dioramaGen(S,p,o={}){const T=S.T,k=kitFor(S),low=!!o.low,R={T,S,k,wv:o.wv||1,ymin:o.floor??-6,wgeo:o.cache?.wgeo||new Map(),hgeo:o.cache?.hgeo||new Map(),tgeo:o.cache?.tgeo||new Map()},g=new T.Group(),town=new T.Group(),pl=plan(p),h=P.townH(p.cc),c=P.GRID.cell,half=Math.min((h+2.5)*c,P.GRID.n*c/2);   // never past the site grid (its edge row took the off-grid heights)
+// o.hero (5E-2d2; owner, Nov 21: "hero pieces only: it is noise at phone size"; the world's pad passes it, the hub does not): the
+// board, the walls as one clean lit band, the Command Center and up to nine more buildings (one of each kind, the vital and
+// the largest first), the banner and the halo. The buildings keep their places round the Command Center but are drawn larger
+// (up to 2.3x, as far as the innermost wall allows), since the homes, turrets, lamps and rocks that stood between them are not
+// drawn: about ten pieces that read at phone size instead of several hundred specks. counts stays the town's own plan.
+// On LOW the hero buildings are the kit's own LOW models, not the plain stand-in blocks (drawn 2.3x as large, nine blocks read
+// as black cubes; seen at 390x844 LOW): ten models weigh less than the homes and turrets the pad no longer draws.
+function heroPick(pl){const sc=e=>{const z=P.sizeOf(e[1].t,0);return (e[1].t==='cc'?1e9:0)+(P.VITALS[e[1].t]?1e6:0)+z.w*z.d*1e3+e[2]*10;},seen=new Set(),out=[];
+ for(const e of pl.builds.slice().sort((a,b)=>sc(b)-sc(a))){if(out.length>=10)break;const t=e[1].t;if(t==='gate'||seen.has(t))continue;seen.add(t);out.push(e);}return out;}
+function* dioramaGen(S,p,o={}){const T=S.T,k=kitFor(S),low=!!o.low,hero=!!o.hero,R={T,S,k,wv:o.wv||1,ymin:o.floor??-6,wgeo:o.cache?.wgeo||new Map(),hgeo:o.cache?.hgeo||new Map(),tgeo:o.cache?.tgeo||new Map()},g=new T.Group(),town=new T.Group(),pl=plan(p),h=P.townH(p.cc),c=P.GRID.cell,half=Math.min((h+2.5)*c,P.GRID.n*c/2);   // never past the site grid (its edge row took the off-grid heights)
  g.add(town);const sc=o.scale||1,vy=o.vy||1,bv=o.bv||1;town.scale.set(sc,sc*vy,sc);   // bv: buildings, turrets and homes stretched upward about their own base (walls keep vy)
- const tm=terrain(S,p.site,p.cc,p,{step:low?12:8,clip:half,props:!low,glow:!low,far:false,floor:R.ymin});for(const m of tm){const a=m.geometry?.attributes?.aCol;if(a&&m.material===S.MAT.solid&&a.count>500){for(let i=0;i<a.count;i++)a.setW(i,Math.max(a.getW(i),.32));a.needsUpdate=true;}town.add(m);}   // owner gate: the board is self-lit (the courtyard is dark)
+ const tm=terrain(S,p.site,p.cc,p,{step:low?12:8,clip:half,props:!low&&!hero,glow:!low,far:false,floor:R.ymin});for(const m of tm){const a=m.geometry?.attributes?.aCol;if(a&&m.material===S.MAT.solid&&a.count>500){for(let i=0;i<a.count;i++)a.setW(i,Math.max(a.getW(i),.32));a.needsUpdate=true;}town.add(m);}   // owner gate: the board is self-lit (the courtyard is dark)
  yield;   // terrain done
  // The board is a cut block of the site: skirts from the ground's edge down to a base plate under its lowest point (the old
  // plinth top sat at height 0, buried ridge terraces and the crater bowl under it and z-fought with flat ground).
@@ -219,24 +238,34 @@ function* dioramaGen(S,p,o={}){const T=S.T,k=kitFor(S),low=!!o.low,R={T,S,k,wv:o
   const g2=new T.BufferGeometry();g2.setAttribute('position',new T.Float32BufferAttribute(Pp,3));g2.setAttribute('normal',new T.Float32BufferAttribute(Nn,3));g2.setAttribute('aCol',new T.Float32BufferAttribute(A,4));g2.setIndex(I);g2.computeBoundingSphere();town.add(new T.Mesh(g2,S.MAT.solid));}
  {const b=new S.Bld();b.box(0,base-.2,0,2*half+2,.4,2*half+2,k.C.dark2);for(const [x,z,w,d] of [[0,-half-1,2*half+2.4,.5],[0,half+1,2*half+2.4,.5],[-half-1,0,.5,2*half+2.4],[half+1,0,.5,2*half+2.4]])b.box(x,base-.1,z,w,.3,d,k.C.cyan,.5);town.add(b.mesh());}
  yield;   // terrain, skirts and plinth done
- const hY=(x,z)=>Math.max(R.ymin,P.heightAt(p.site,x,z)),gY2=(i,j)=>Math.max(R.ymin,P.groundY(p.site,i,j)),W=walls(R,p,pl,true,town,true),mg=Merge(T),M4=new T.Matrix4(),NM=new T.Matrix4(),_q=new T.Quaternion(),_v=new T.Vector3(),_z=new T.Vector3(),_one=new T.Vector3(1,bv,1),_nv=new T.Vector3(1,1/bv,1),up=new T.Vector3(0,1,0),theme=p.theme||null;let nT=0,nH=0,nB=0;
+ const hY=(x,z)=>Math.max(R.ymin,P.heightAt(p.site,x,z)),gY2=(i,j)=>Math.max(R.ymin,P.groundY(p.site,i,j)),W=walls(R,p,pl,true,town,hero?'hero':true),mg=Merge(T),M4=new T.Matrix4(),NM=new T.Matrix4(),_q=new T.Quaternion(),_v=new T.Vector3(),_z=new T.Vector3(),_one=new T.Vector3(1,bv,1),_nv=new T.Vector3(1,1/bv,1),up=new T.Vector3(0,1,0),theme=p.theme||null;let nT=0,nH=0,nB=0;
+ // 5E-2d2 section 7 (note 8): the wall band's lights are its rim: a lit strip along every side of a wall cell that has no wall
+ // beside it, so a wall of any thickness reads as one band drawn round with light (in the merged mesh: no draw more)
+ if(hero){const rb=new S.Bld(),e=c/2,t=c*.24,lit=k.C.cyan,has=(i,j)=>W.wcell.has(i+','+j);for(const kk of W.wcell.keys()){const [i,j]=kk.split(',').map(Number),x=P.cellX(i),z=P.cellZ(j),y=gY2(i,j)+wallH(p.w[kk]|0)*R.wv+.12;
+   if(!has(i-1,j))rb.quad([x-e,y,z-e],[x-e,y,z+e],[x-e+t,y,z+e],[x-e+t,y,z-e],lit,.6);if(!has(i+1,j))rb.quad([x+e-t,y,z-e],[x+e-t,y,z+e],[x+e,y,z+e],[x+e,y,z-e],lit,.6);
+   if(!has(i,j-1))rb.quad([x-e,y,z-e],[x-e,y,z-e+t],[x+e,y,z-e+t],[x+e,y,z-e],lit,.6);if(!has(i,j+1))rb.quad([x-e,y,z+e-t],[x-e,y,z+e],[x+e,y,z+e],[x+e,y,z+e-t],lit,.6);}
+  if(rb.n){const rg=rb.geometry();M4.identity();mg.add(rg,M4);rg.dispose();}}
  yield;   // walls done
- let yc=0;
- for(const [id,b,lvl,building] of pl.builds){if(++yc%40===0)yield;const f=fp(b),y=hY(f.x,f.z);_q.setFromAxisAngle(up,-(b.r|0)*Math.PI/2);M4.compose(_v.set(f.x,y,f.z),_q,_one);NM.compose(_z,_q,_nv);mg.add(low&&b.t!=='cc'?cached(R.tgeo,'si:'+b.t+':'+Math.max(1,lvl),()=>standIn(S,k,b.t,lvl)):cached(R.tgeo,'d:'+b.t+':'+Math.max(1,lvl)+':'+(theme?.finish||'')+(theme?.light||''),()=>k.building(b.t,Math.max(1,lvl),theme).geometry()),M4,NM);nB++;
-  if(b.t==='radar'&&!low){M4.compose(_v.set(f.x,y+k.headY('radar',lvl)*bv,f.z),_q.setFromAxisAngle(up,.7),_one);NM.compose(_z,_q,_nv);mg.add(cached(R.tgeo,'dh:radar:'+Math.max(1,lvl),()=>k.head('radar',Math.max(1,lvl)).geometry()),M4,NM);}}
+ let yc=0,hz=1;const Cc=ccCenter(p),blds=hero?heroPick(pl):pl.builds;
+ if(hero){let rm=0,lim=half-c;for(const e of blds){const f=fp(e[1]),z=P.sizeOf(e[1].t,e[1].r|0);rm=Math.max(rm,Math.max(Math.abs(f.x-Cc.x),Math.abs(f.z-Cc.z))+Math.max(z.w,z.d)*c*.6);}
+  for(const kk of Object.keys(p.w||{})){const [i,j]=kk.split(',').map(Number);lim=Math.min(lim,Math.max(Math.abs(P.cellX(i)-Cc.x),Math.abs(P.cellZ(j)-Cc.z))-c);}
+  hz=Math.max(1,Math.min(2.3,lim*.9/Math.max(1,rm)));_one.set(hz,bv,hz);_nv.set(1/hz,1/bv,1/hz);}
+ for(const [id,b,lvl,building] of blds){if(++yc%40===0)yield;const f=fp(b);f.x=Cc.x+(f.x-Cc.x)*hz;f.z=Cc.z+(f.z-Cc.z)*hz;const y=hY(f.x,f.z);_q.setFromAxisAngle(up,-(b.r|0)*Math.PI/2);M4.compose(_v.set(f.x,y,f.z),_q,_one);NM.compose(_z,_q,_nv);mg.add(low&&!hero&&b.t!=='cc'?cached(R.tgeo,'si:'+b.t+':'+Math.max(1,lvl),()=>standIn(S,k,b.t,lvl)):cached(R.tgeo,'d:'+b.t+':'+Math.max(1,lvl)+':'+(theme?.finish||'')+(theme?.light||''),()=>k.building(b.t,Math.max(1,lvl),theme).geometry()),M4,NM);nB++;
+  if(b.t==='radar'&&(!low||hero)){M4.compose(_v.set(f.x,y+k.headY('radar',lvl)*bv,f.z),_q.setFromAxisAngle(up,.7),_one);NM.compose(_z,_q,_nv);mg.add(cached(R.tgeo,'dh:radar:'+Math.max(1,lvl),()=>k.head('radar',Math.max(1,lvl)).geometry()),M4,NM);}}
  yield;   // buildings done
- for(const [kk,list] of pl.turrets){const [t,l]=kk.split(':'),bg=low?cached(R.tgeo,'si:'+t,()=>standIn(S,k,t,1)):cached(R.tgeo,kk+':'+(theme?.finish||'')+(theme?.light||'')+':b',()=>k.building(t,+l,theme).geometry()),hg=low?null:cached(R.tgeo,kk+':'+(theme?.finish||'')+(theme?.light||'')+':h',()=>k.head(t,+l).geometry());
+ if(!hero)for(const [kk,list] of pl.turrets){const [t,l]=kk.split(':'),bg=low?cached(R.tgeo,'si:'+t,()=>standIn(S,k,t,1)):cached(R.tgeo,kk+':'+(theme?.finish||'')+(theme?.light||'')+':b',()=>k.building(t,+l,theme).geometry()),hg=low?null:cached(R.tgeo,kk+':'+(theme?.finish||'')+(theme?.light||'')+':h',()=>k.head(t,+l).geometry());
   for(const [,b] of list){if(++yc%40===0)yield;const x=P.cellX(b.i),z=P.cellZ(b.j),y=gY2(b.i,b.j);_q.setFromAxisAngle(up,(b.i*7+b.j*3)%6);M4.compose(_v.set(x,y,z),low?_q:_q.identity(),_one);NM.compose(_z,_q,_nv);mg.add(bg,M4,NM);if(hg){M4.compose(_v.set(x,y+k.headY(t,+l)*bv,z),_q.setFromAxisAngle(up,(b.i*7+b.j*3)%6),_one);NM.compose(_z,_q,_nv);mg.add(hg,M4,NM);}nT++;}}
  yield;   // turrets done
- for(const [kind,list] of pl.homes){const geo=low?cached(R.hgeo,'si:'+kind,()=>standIn(S,k,'home',kind.length)):cached(R.hgeo,kind+true,()=>k.home(kind,true));for(const hm of list){if(++yc%40===0)yield;const x=P.cellX(hm.i)+c/2,z=P.cellZ(hm.j)+c/2;M4.compose(_v.set(x,hY(x,z),z),_q.setFromAxisAngle(up,(hm.seed%4)*Math.PI/2),_one);NM.compose(_z,_q,_nv);mg.add(geo,M4,NM);nH++;}}
+ if(!hero)for(const [kind,list] of pl.homes){const geo=low?cached(R.hgeo,'si:'+kind,()=>standIn(S,k,'home',kind.length)):cached(R.hgeo,kind+true,()=>k.home(kind,true));for(const hm of list){if(++yc%40===0)yield;const x=P.cellX(hm.i)+c/2,z=P.cellZ(hm.j)+c/2;M4.compose(_v.set(x,hY(x,z),z),_q.setFromAxisAngle(up,(hm.seed%4)*Math.PI/2),_one);NM.compose(_z,_q,_nv);mg.add(geo,M4,NM);nH++;}}
  const C0=ccCenter(p),cy=hY(C0.x,C0.z);
- {const hb=new S.Bld(),r2=Math.max(C0.w,C0.d)*c;hb.add(S.G.cyl,k.M(0,0,0,0,0,0,r2,.1,r2),p.cc>=9?k.C.gold:k.C.cyan,.7);const hg=hb.geometry();M4.makeTranslation(C0.x,cy+.16,C0.z);mg.add(hg,M4);hg.dispose();}   // owner gate: a halo under the Command Center (gold from CC9) so the eye finds it on the model
- if(p.banner){const bg=k.banner(p.banner,3.2).geometry();M4.compose(_v.set(C0.x+C0.w*c/2+3,cy,C0.z-C0.d*c/2-2),_q.identity(),_one);NM.compose(_z,_q,_nv);mg.add(bg,M4,NM);bg.dispose();}
- if(p.theme?.decor?.length){const dg=k.decor(p.theme.decor,C0.x,C0.z,C0.w*c+6,C0.d*c+6,p.theme.light).geometry();M4.identity();if(dg.attributes.position.count)mg.add(dg,M4);dg.dispose();}
+ {const hb=new S.Bld(),r2=Math.max(C0.w,C0.d)*c*hz;hb.add(S.G.cyl,k.M(0,0,0,0,0,0,r2,.1,r2),p.cc>=9?k.C.gold:k.C.cyan,.7);const hg=hb.geometry();M4.makeTranslation(C0.x,cy+.16,C0.z);mg.add(hg,M4);hg.dispose();}   // owner gate: a halo under the Command Center (gold from CC9) so the eye finds it on the model
+ if(p.banner){const bg=k.banner(p.banner,3.2).geometry();M4.compose(_v.set(C0.x+(C0.w*c/2+3)*hz,cy,C0.z-(C0.d*c/2+2)*hz),_q.identity(),_one);NM.compose(_z,_q,_nv);mg.add(bg,M4,NM);bg.dispose();}
+ if(p.theme?.decor?.length&&!hero){const dg=k.decor(p.theme.decor,C0.x,C0.z,C0.w*c+6,C0.d*c+6,p.theme.light).geometry();M4.identity();if(dg.attributes.position.count)mg.add(dg,M4);dg.dispose();}
  yield;   // before the merge (one big Float32 build)
  if(mg.n){const m=new T.Mesh(mg.geometry(),S.MAT.solid);m.userData.merged=true;town.add(m);}
- damageFx(R,p,town);
- g.userData={lift:(.4-base)*sc*vy,counts:{walls:[...W.wim.values()].reduce((a,m)=>a+m.count,0),posts:W.wpost.size,rubble:pl.rubble.length,turrets:nT,homes:nH,builds:nB},kit:!low,plan:pl,R,half:half*sc,ccY:cy*sc};
+ if(!hero)damageFx(R,p,town);
+ const shown={walls:[...W.wim.values()].reduce((a,m)=>a+m.count,0),posts:W.wpost.size,rubble:hero?0:pl.rubble.length,turrets:nT,homes:nH,builds:nB};
+ g.userData={lift:(.4-base)*sc*vy,counts:hero?counts(pl):shown,shown,hero,kit:!low,plan:pl,R,half:half*sc,ccY:cy*sc};
  return g;}
 function diorama(S,p,o={}){const it=dioramaGen(S,p,o);let r;do r=it.next();while(!r.done);return r.value;}
 

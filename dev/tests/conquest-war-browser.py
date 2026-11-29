@@ -13,7 +13,12 @@ async def close_ctx(ctx):
  await ctx.close()
 async def swipe_to_end(page,sel):   # a real finger (as conquest-plot-ui.py): touchstart, 12 small moves 16 ms apart, touchend, through the app's touch guard
  box=await page.locator(sel).bounding_box();cdp=await page.context.new_cdp_session(page);vw=page.viewport_size;sx=min(max(box['x']+box['width']/2,20),vw['width']-20);sy=min(box['y']+box['height']*0.7,vw['height']*0.8)
- for _ in range(10):
+ # 5E-2d2 (Nov 29): as many swipes as the screen needs, at most 24 (it was a fixed 10: about 2,260 px. The War Map's side column
+ # grows with the war's own clock, an assault card and its alerts were out that day, and the same test failed on main 29 px
+ # short of the end). The check that the last card is reached is unchanged.
+ end='(()=>{const d=document.querySelector(".cq-dialog.cq-warmap");return !d||d.scrollTop+d.clientHeight>=d.scrollHeight-1;})()'
+ for n in range(24):
+  if n>=10 and await page.evaluate(end):break
   await cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':sx,'y':sy}]})
   for k in range(1,13):
    await cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':sx,'y':sy-k*18}]});await page.wait_for_timeout(16)

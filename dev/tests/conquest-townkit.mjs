@@ -8,7 +8,7 @@ const ctx2d=new Proxy({},{get:(o,k)=>k in o?o[k]:k==='createImageData'?(w,h)=>({
 const document={createElement:()=>({width:0,height:0,style:{},getContext:()=>ctx2d}),fonts:{check:()=>true}};
 class ImageData{constructor(w,h){this.width=w;this.height=h;this.data=new Uint8ClampedArray(w*h*4);}}class Path2D{moveTo(){}lineTo(){}rect(){}}
 const c=vm.createContext({console,document,performance:{now:()=>0},ImageData,Path2D});
-for(const f of ['js/vendor/three.lunar.min.js','js/rules.js','js/conquest/world.js','js/conquest/combat.js','js/conquest/plot.js','js/conquest/slots.js','js/conquest/worldkit.js','js/conquest/kit/settler.js','js/conquest/kit/military.js','js/conquest/kit/nature.js','js/conquest/kit/town.js','js/conquest/style.js','js/conquest/townkit.js'])vm.runInContext(fs.readFileSync(f,'utf8'),c,{filename:f});
+for(const f of ['js/vendor/three.lunar.min.js','js/rules.js','js/conquest/world.js','js/conquest/combat.js','js/conquest/plot.js','js/conquest/slots.js','js/conquest/worldkit.js','js/conquest/kit/settler.js','js/conquest/kit/military.js','js/conquest/kit/nature.js','js/conquest/kit/town.js','js/conquest/kit/items.js','js/conquest/kit/parunits.js','js/conquest/kit/parstruct.js','js/conquest/kit/warmodels.js','js/conquest/style.js','js/conquest/townkit.js'])vm.runInContext(fs.readFileSync(f,'utf8'),c,{filename:f});
 const {THREE:T,ConquestStyle:CS,ConquestPlot:P,ConquestTownKit:TK}=c;let n=0;const ok=(v,m)=>{assert.ok(v,m);n++;};
 const now=Date.UTC(2026,10,9);
 // a CC10 town: rings in several blends, a gate, turrets of four types and levels, damage on walls and a ruined turret
@@ -30,6 +30,16 @@ for(const q of ['high','low']){const S=CS.create(T,{low:q==='low'}),low=q==='low
   ok(bad===0,q+' '+site+': the diorama uses only the Conquest style materials (no new shader programs)');
   ok(draws<=20,q+' '+site+': the diorama is '+draws+' draws (merged static part + instanced walls)');
   if(site==='ridge')console.log(' '+q+' CC10 diorama: '+draws+' draws, '+Math.round(tris/1000)+'k triangles');
+  // 5E-2d2 (owner, Nov 21: "hero pieces only: it is noise at phone size"): the model the world's pad draws (o.hero). The same
+  // town (its counts are the plan's), every standing wall cell still in its place as one plain block, no turret, home, lamp or
+  // rubble piece, the buildings drawn larger and never past the innermost wall; lighter than the whole model, style materials only.
+  {const hd=TK.diorama(S,p,{low,scale:.1,hero:true});let hdraws=0,hbad=0,htris=0,hwalls=0,merged=0,cell=0;hd.traverse(o=>{if(!o.isMesh)return;hdraws++;if(o.material!==S.MAT.solid&&o.material!==S.MAT.fx&&!o.material?.userData?.conquestStyle)hbad++;const ix=o.geometry.index,t=(ix?ix.count:o.geometry.attributes.position.count)/3;htris+=t*(o.isInstancedMesh?Math.max(1,o.count):1);if(o.isInstancedMesh){hwalls+=o.count;cell=Math.max(cell,t);}if(o.userData.merged)merged+=t;});
+   ok(cell>0&&cell<=10,q+' '+site+': a wall cell of the hero model is the faces a pilot can see, '+cell+' triangles (5E-2d2 section 7: four sides and a top; the lights are the band\'s rim in the merged mesh)');
+   ok(JSON.stringify(hd.userData.counts)===JSON.stringify(dc),q+' '+site+': the hero model is the same town (counts '+JSON.stringify(hd.userData.counts)+')');
+   ok(hbad===0&&hdraws<=draws,q+' '+site+': the hero model uses only the style materials, in no more draws ('+hdraws+' against '+draws+')');
+   ok(hwalls>=dc.walls&&hwalls<=dc.walls+dc.rubble+dc.posts,q+' '+site+': every standing wall cell is on the hero model ('+hwalls+' blocks for '+dc.walls+' cells)');
+   ok(htris<tris,q+' '+site+': the hero model is lighter than the whole one ('+Math.round(htris)+' against '+Math.round(tris)+' triangles)');
+   if(site==='ridge')console.log(' '+q+' CC10 hero model: '+hdraws+' draws, '+Math.round(htris/1000)+'k triangles ('+Math.round(merged/1000)+'k in the merged buildings and board)');}
   const dfx=TK.damageFx(R,p,new T.Group());ok(dfx&&dfx.src.length===5&&dfx.src.filter(x=>x.spark).length===1,q+' '+site+': damaged walls smoke and the ruined turret sparks ('+dfx?.src.length+' sources)');}
  // LOW is lighter than HIGH for every wall blend
  if(!low){const S2=CS.create(T,{low:true}),kh=TK.kit(S),kl=TK.kit(S2);let lighter=0,heavier=0,th=0,tl=0;for(let o=0;o<=6;o++)for(let l=o?1:0;l<=(o?3:0);l++){const code=P.wcode(o,l),a=kl.wallGeo(code,true).index.count,b=kh.wallGeo(code,false).index.count;th+=b;tl+=a;if(a<b)lighter++;if(a>b)heavier++;}ok(heavier===0&&lighter>=12&&tl<th*.8,'LOW walls are never heavier than HIGH, lighter for '+lighter+' of 19 blend looks, '+Math.round(100*tl/th)+'% of HIGH in all');
