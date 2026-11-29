@@ -651,3 +651,5 @@
 .cq-hub-standing{border-color:#ffd96a55}.cq-hub-standing h3{color:#ffd96a}.cq-hub-standing .cq-hub-big{color:#ffe9a8}
 .cq-standing-trust{color:#7fe0a0!important;font-weight:700}.cq-standing-note{opacity:.75}
 .cq-standing-held{border-color:#ffb34799}.cq-standing-held .cq-hub-big{color:#ffb347}
+/* 5E-2d2 critic round 3 (reviewer note 10: "the hull figures have no backing on bright scenes"; "HULL is unreadable over the tower"): the vital row's lettering carries a dark halo (three shadows, no box: the row stays as light as it was over the dark Moon) */
+.cq-vital{text-shadow:0 1px 2px #000,0 0 2px #000,0 0 7px rgba(4,10,18,.95)}

@@ -478,9 +478,14 @@ function startDrive(){const R=X?.R,p=plotOf();if(!R||!p)return;const owner=!X.vi
  // nothing stands on its line to the tank (three lines a hull's width apart; a wall counts when it is close enough to rise into the
  // line, a home out to 16 m, a building all the way); otherwise it opens from the nearest side that is clear, or the clearest one.
  // The hull still faces the Command Center, and the camera is the pilot's to turn from there, as before.
- let cy=h+Math.PI;{const occ=P.occupancy(p),sight=yaw=>{let n=0;for(let d=4;d<=26;d+=2)for(const o of [-2.4,0,2.4]){const x=pad.x+Math.sin(yaw)*d+Math.cos(yaw)*o,z=pad.z+Math.cos(yaw)*d-Math.sin(yaw)*o,i=cellOf(x),j=cellOf(z);if(!block(i,j))continue;const k=occ.get(P.key(i,j));if(d<=(k==='wall'?8:k?26:16))n+=d<14?3:1;}return n;};
-  let best=sight(cy);for(const a of [.42,-.42,.84,-.84,1.26,-1.26,1.68,-1.68,2.2,-2.2]){if(!best)break;const n=sight(h+Math.PI+a);if(n<best){best=n;cy=h+Math.PI+a;}}}
- X.chase={dist:31,yaw:cy};
+ let cy=h+Math.PI,cd=31;{const occ=P.occupancy(p),sight=(yaw,dist)=>{let n=0;for(let d=4;d<=Math.min(26,dist-5);d+=2)for(const o of [-2.4,0,2.4]){const x=pad.x+Math.sin(yaw)*d+Math.cos(yaw)*o,z=pad.z+Math.cos(yaw)*d-Math.sin(yaw)*o,i=cellOf(x),j=cellOf(z);if(!block(i,j))continue;const k=occ.get(P.key(i,j));if(d<=(k==='wall'?8:k?26:16))n+=d<14?3:1;}
+   // 5E-2d2 critic round 3 ("a radar dish fills the lower-left under the joystick and a glass dome clips the lower-right"): what stands
+   // beside the lens counts too (the last 9 m before the camera, out to 7 m either side: a building or a home there fills a corner of a
+   // phone), and when no side is clear at the usual 31 m the view opens closer (25 m, then 20 m: the pilot's pinch runs from 9 to 40 m),
+   // where the camera stands over the road the tank is on instead of among the buildings round it
+   for(const d of [dist-9,dist-6,dist-3,dist])for(const o of [-7,-3.5,0,3.5,7]){const x=pad.x+Math.sin(yaw)*d+Math.cos(yaw)*o,z=pad.z+Math.cos(yaw)*d-Math.sin(yaw)*o,i=cellOf(x),j=cellOf(z);if(block(i,j)&&occ.get(P.key(i,j))!=='wall')n+=2;}return n;};
+  let best=Infinity;for(const dist of [31,25,20]){if(!best)break;for(const a of [0,.42,-.42,.84,-.84,1.26,-1.26,1.68,-1.68,2.2,-2.2]){const n=sight(h+Math.PI+a,dist);if(n<best){best=n;cy=h+Math.PI+a;cd=dist;if(!n)break;}}}}
+ X.chase={dist:cd,yaw:cy};
  // the gate pad: a lit ring you drive back onto to leave (the shared world's Command Gate on this side)
  if(X.padMesh){X.padMesh.parent?.remove(X.padMesh);X.padMesh.traverse(o=>o.geometry?.dispose?.());}{const S=R.S,y=P.heightAt(p.site,pad.x,pad.z),b=new S.Bld(),fx=new S.Fx(),grp=new R.T.Group();b.add(S.G.hex,R.k.M(pad.x,y,pad.z,0,0,0,5.2,.25,5.2),R.k.C.dark2);b.add(S.G.hex,R.k.M(pad.x,y+.27,pad.z,0,0,0,4.6,.05,4.6),R.k.C.dark);b.add(S.G.hex,R.k.M(pad.x,y+.3,pad.z,0,0,0,4.75,.03,4.75),R.k.C.cyan,.3);b.add(S.G.hex,R.k.M(pad.x,y+.31,pad.z,0,0,0,4.45,.04,4.45),R.k.C.dark);for(const sx of [-1,1]){b.box(pad.x+sx*6,y+2.2,pad.z,.6,4.4,.9,R.k.C.dark);b.box(pad.x+sx*6,y+4.6,pad.z,.9,.3,1.2,R.k.C.cyan,1);}fx.ringGlow(pad.x,pad.z,y+.7,4.8,1,[.012,.1,.13],32);grp.add(b.mesh(),fx.mesh());X.padMesh=grp;R.g.actors.add(grp);}
  if(!X.visit&&!reduced()){let seen=false;try{seen=localStorage.getItem(TOUR_KEY)==='1';}catch(_){seen=true;}if(!seen){X.tour={t:0,dur:6};try{localStorage.setItem(TOUR_KEY,'1');}catch(_){}}}}

@@ -192,7 +192,10 @@ void main(){
  float at=vAtm;L=normalize(mix(L,uDaySunV,at));vec3 base=vCol.rgb;float a=vCol.a,spec=.16,shin=56.,wrap=0.,glassK=0.,frK=1.;vec3 emit=vec3(0.);
  if(a<0.&&uHigh>.5){float sc=-a*10.+.02,code=floor(sc),wear=fract(sc)/.9;vec3 an=abs(vNW);vec3 wp=vec3(vWP.x+uOrigin.x,vWP.y,vWP.z+uOrigin.y);
   bool top=an.y>.6;vec2 uv=top?wp.xz:(an.x>an.z?vec2(wp.z,wp.y):vec2(wp.x,wp.y));
-  vec4 tA=texture2D(uDetail,uv*.047+vec2(.31,.17)),tB=texture2D(uDetail,uv*.23+vec2(.7,.13));float nA=tA.a,nB=tB.a,m=nA*.62+nB*.38;vec2 bump=vec2(0.);
+  // 5E-2d2 critic round 3 (reviewer note 7, "the close view still tiles the triple-crater cluster in diagonal rows"): on soil (code 11,
+  // the town's ground) the fine map is read through a slow warp from the large map (its tone and its height, a third of a tile at
+  // most), so its 4.3 m copies no longer line up in rows. No extra lookup; every other material reads the fine map exactly as before.
+  vec4 tA=texture2D(uDetail,uv*.047+vec2(.31,.17));float soil=step(10.5,code)*step(code,11.5);vec4 tB=texture2D(uDetail,uv*.23+vec2(.7,.13)+soil*vec2(.34*(tA.a-.5),.26*(tA.r-.5)));float nA=tA.a,nB=tB.a,m=nA*.62+nB*.38;vec2 bump=vec2(0.);
   if(code<1.5){        // armour plate: staggered panel seams, per-panel tone, grime in the low noise, fine scuffs
    vec2 pu=uv/vec2(2.1,1.3);pu.x+=.5*mod(floor(pu.y),2.);vec2 fp=fract(pu);float ed=min(min(fp.x,1.-fp.x)*2.1,min(fp.y,1.-fp.y)*1.3),seam=1.-smoothstep(.012,.05,ed),hl=smoothstep(.05,.075,ed)*(1.-smoothstep(.075,.12,ed));
    base*=(.92+.16*sh1(floor(pu)))*(1.-.5*seam)*(1.+.1*hl)*(.93+.14*nB);base*=1.-(.18+.3*wear)*smoothstep(.5,.82,nA);spec=.42;shin=38.;}

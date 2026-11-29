@@ -592,7 +592,13 @@ WK.model('town-lab',(b,o)=>{const p=TP(b,o),{L,M}=p,{glow,circ}=b.k,hi=b.hi,hw=o
 // ore looks, index 0 = composite: [body colour, accent colour, accent glow, surface, wear]. The tiers follow the owner's
 // wall reference, one material each: concrete (composite), rusted concrete (Ferrite), steel plate (Ilmenite), dark stone
 // (Armalcolite), obsidian with gold flecks (Tranquillityite), pale glass (Selenite Glass), ruby (Moonheart).
-const ORE=[[0x8a8f92,0x7fe9ff,0,'concrete',.3],[0x8a8f92,0xa0522d,0,'concrete',.85],[0x4a4f58,0x5fa8ff,.55,'metal',.3],[0x1e2638,0x22e6ff,1,'rock',0],[0x15131c,0xc9a227,.6,'rock',0],[0xcfe6f0,0xffffff,1.5,'glass',.2],[0xb3122e,0xe0304a,1.6,'rock',0]];
+const ORE=[[0x8a8f92,0x7fe9ff,0,'concrete',.3],[0x8a8f92,0xa0522d,0,'concrete',.85],[0x4a4f58,0x5fa8ff,.55,'metal',.3],[0x1e2638,0x22e6ff,1,'rock',0],[0x15131c,0xc9a227,.6,'rock',0],[0xcfe6f0,0xffffff,1.5,'glass',.2],[0x820e38,0xff3d6b,1.2,'rock',0]];
+// 5E-2d2 critic round 3 (Moonheart, the last entry): the owner's reference (docs/art/references/08-wall-blends.png) is a DEEP ruby,
+// dark wine at its edges with a crimson-pink glow inside. The game drew a candy-red block (body #b3122e, light red merlon tops, a
+// glowing red deck slab), and from the Defense Drill's camera a Moonheart ring was a wide band of the Parasites' own red: the red
+// ship and its units landed against it and merged (the round's one item marked clearly below). Now the body is a darker wine,
+// the merlon tops stay ruby, and the glow is a crimson-pink core (blue above green; the Parasite red is orange-red, green above
+// blue): the top wall and the enemy no longer share a hue or a value.
 // town-wall: ONE wall cell, 4.02 x 4.02 m in plan, instanced up to 2,000 times. o.ore 0..6, o.lvl 1..3, o.h = height
 // (the merlon tops stand at o.h + 0.22, as the old coping did). A fortification: a sloped plinth (the bottom 20%), the body
 // in the tier's material, a thin lit strip under the deck in the tier's light (cyan on concrete, rust-amber on rusted
@@ -608,7 +614,7 @@ WK.model('town-wall',(b,o)=>{const {mat,glow,tint,rect,hash}=b.k,hi=b.hi,ore=Mat
  // the tier's light: a part glow that keeps its colour on screen (cyan, rust-amber, gold), or the accent glow
  const lit=(k,kg)=>ore===0?pad(b,ac,k):ore===1?pad(b,0xe0935a,k*.9,1.5):ore===4?pad(b,ac,k*1.1,1.5):glow(ac,Math.min(2,kg));
  const body=tint(mat(bc,sf,wr,0),ore===5?.84:.9),foot=tint(body,.8),acc=ore===1?tint(mat(ac,'concrete',.9,0),.8):lit(.45,g*(.55+.25*lvl)),cap=o.mini?lit(.16,Math.max(.14,g*.18)):lit(.45,Math.max(.55,g*.8)),
-  cope=tint(body,.58),mer=tint(body,1.14,.006),rimM=ore===5?tint(body,1.22):tint(body,1.55,.02),yt=h+.22,mh=h*.15,yd=yt-mh,ys=yd-h*.05,yp=h*.2,mw=W*.3,mc=W/2-mw/2-.3,z=W/2,
+  cope=tint(body,.58),mer=tint(body,1.14,.006),rimM=ore===5?tint(body,1.22):ore===6?tint(body,1.16,.012):tint(body,1.55,.02),yt=h+.22,mh=h*.15,yd=yt-mh,ys=yd-h*.05,yp=h*.2,mw=W*.3,mc=W/2-mw/2-.3,z=W/2,
   deck=(w,y,m)=>b.quad([-w/2,y,-w/2],[w/2,y,-w/2],[w/2,y,w/2],[-w/2,y,w/2],m,[0,y-1,0]),F=(fn)=>{for(let k=0;k<4;k++)b.at(0,0,0,k*HP,fn);},
   merlon=(x,zz)=>{band(b,x,yd,zz,mw,mh,mw,mer);strip0(b,x,yt,zz,mw,mw,rimM);if(hi)strip0(b,x,yt+.012,zz,mw-.3,mw-.3,mer);};   // a merlon: its top is the lighter rim (HIGH: round a darker inset)
  if(!hi){   // LOW: the plinth, the body, the lit strip, the deck and two merlons on a diagonal (so two show on every side)
@@ -628,10 +634,10 @@ WK.model('town-wall',(b,o)=>{const {mat,glow,tint,rect,hash}=b.k,hi=b.hi,ore=Mat
   else if(ore===4){const c=ph*.3,fc=tint(body,1.9,.01);for(const t of [0,1])q.quad([-pw/2+c,py+ph*t,zp],[pw/2-c,py+ph*t,zp],[pw/2,py+ph/2,zp],[-pw/2,py+ph/2,zp],t?fc:tint(fc,.7),[0,py,0]);   // Tranquillityite: obsidian, a faceted panel
    for(let k=0;k<2+lvl;k++){const x=(hash(k*7+3)-.5)*W*.84,y=yp+.2+(yb-.5)*hash(k*13+5),s=.13+.1*hash(k*5+1);q.quad([x-s,y,zq],[x+s*.3,y-s*.6,zq],[x+s,y+s*.2,zq],[x-s*.2,y+s*.7,zq],acc,[x,y,0]);}}   // gold flecks, one more per blend level
   else if(ore===5){strip(q,0,py,zp,pw,ph,tint(body,.72));strip(q,0,py+ph-.05,zq,pw,.05,acc);strip(q,-pw/2,py,zq,.05,ph,acc);strip(q,-W/2+.06,yp,zp,.06,yb,acc);bar(pw*.5);}   // Selenite Glass: a pane, white edge highlights
-  else{strip(q,0,py,zp,pw,ph,glow(ac,.2+.07*lvl));strip(q,0,py+ph*.2,zq,pw*.42,ph*.6,glow(0xff5a6e,.7+.2*lvl));}});                                              // Moonheart: ruby, the emissive core in every face
+  else{strip(q,0,py,zp,pw,ph,glow(ac,.1+.04*lvl));strip(q,0,py+ph*.2,zq,pw*.42,ph*.6,glow(0xff6a8c,.45+.12*lvl));}});   /* 5E-2d2 critic round 3: a soft glow inside a dark face (it was a bright red panel round a near-white bar) */                                              // Moonheart: ruby, the emissive core in every face
  if(ore===4){const n=lvl,P=[[0,0],[1.05,0],[-1.05,0]];for(let k=0;k<n;k++)b.at(P[k][0],yd,P[k][1],k*1.3,q=>q.loft([{p:b.k.circ(.13,3),y:0},{p:b.k.circ(.015,3),y:.5+.14*lvl+.1*(k%2)}],pad(b,ac,.7,1.5),{top:false}),.14+.05*(k%2));}   // Tranquillityite: the gold needle crest
  else if(ore===5){const w=glow(0xffffff,1.9);b.quad([-W*.42,yd+.03,-.12],[W*.42,yd+.03,-.12],[W*.42,yd+.03,.12],[-W*.42,yd+.03,.12],w,[0,-1,0]);}   // Selenite Glass: the glint line
- else if(ore===6)deck(.92,yd+.03,glow(ac,1.7));                                                                                                       // Moonheart: the deep-glow core slab
+ else if(ore===6)deck(.7,yd+.03,glow(0xff6a8c,1.3));                                                                                                       // Moonheart: the deep-glow core slab
 });
 // town-post: the corner post (1.9 x 5.5 x 1.9) that stands on a wall cell: a taller armoured pier; its top light is a cyan
 // slit under a chamfered cap (LOW: a lit block).

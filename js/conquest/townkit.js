@@ -16,7 +16,7 @@
 const P=root.ConquestPlot;
 const wallH=code=>{const {o,l}=P.wdecode(code);return 2.6+1.3*P.blendQ(o,l);};
 // wall look per ore (index 0 = composite): body colour, accent colour, accent glow
-const ORE_LOOK=[[0x8a8f92,0x6a6f72,0],[0x8a8f92,0xa0522d,.15],[0x4a4f58,0xcfe6f0,.55],[0x1e2638,0x22e6ff,1],[0x15131c,0xc9a227,1.1],[0xcfe6f0,0xffffff,1.5],[0xb3122e,0xe0304a,2.2]];   // 5E-2d1 (critic round 3): the same material families as the rebuilt 3D wall tiers (concrete, rusted concrete, steel, dark stone, obsidian + gold, pale glass, ruby), so the map, the thumbnail and the blend buttons match the walls
+const ORE_LOOK=[[0x8a8f92,0x6a6f72,0],[0x8a8f92,0xa0522d,.15],[0x4a4f58,0xcfe6f0,.55],[0x1e2638,0x22e6ff,1],[0x15131c,0xc9a227,1.1],[0xcfe6f0,0xffffff,1.5],[0x820e38,0xff3d6b,2.2]];   // 5E-2d1 (critic round 3): the same material families as the rebuilt 3D wall tiers (concrete, rusted concrete, steel, dark stone, obsidian + gold, pale glass, ruby), so the map, the thumbnail and the blend buttons match the walls
 // ------------------------------------------------------------------- 3D models (style kit) -----------------------------
 function kit(S){const T=S.T,K=S.K,G=S.G,lin=h=>new T.Color(h),_q=new T.Quaternion(),_e=new T.Euler(),_p=new T.Vector3(),_s=new T.Vector3();
  const M=(x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>{_e.set(rx,ry,rz);_q.setFromEuler(_e);return new T.Matrix4().compose(_p.set(x,y,z),_q,_s.set(sx,sy,sz));};
