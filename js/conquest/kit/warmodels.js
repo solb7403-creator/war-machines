@@ -358,9 +358,10 @@ WK.model('par-shuttle',shuttle,{aoH:2.2,aoMin:.72});
 // longer part of this model: the style draws it as two glow layers that turn against each other (style.js S.warScenery),
 // over the static surface here. (d) The piers' four black raking poles read as thorns: they are steel cable stays now,
 // each with a turnbuckle, on a hazard-painted anchor block.
-const PORT={size:[16,14.6,6.2],cy:6.5,rIn:4.95};
+const PORT={size:[16,14.6,6.2],cy:6.5,rIn:4.95,rCore:1.25};   // rCore: the open gate's dark core, a quarter of the opening (critic round 3)
 function portal(b,o){const K=b.k,{tint,glow,col}=K,hi=b.hi,P=parPal(b,false),M=K.pal.mil,st=o.state==='open'?'open':o.state==='suppressed'?'sup':'dorm',open=st==='open',sup=st==='sup',dorm=st==='dorm',cy=PORT.cy,r0=PORT.rIn,sd=(o.seed|0)||1,D=Math.PI/180;
  const lampM=dorm?P.redDim:P.red,seamM=open?P.redHot:sup?P.redLow:P.redDim,veinM=open?P.red:P.redLow,emM=open?P.redHot:sup?P.weld:P.redLow,capM=open?P.redHot:sup?P.weld:P.redLow,sc=m=>sup?tint(m,.58):m;   // dormant: steady and dim (P.redDim / redLow never pulse)
+ const VL=dorm&&!hi?1.5:1;   // 5E-2d2 critic round 3: the dormant gate's veins are 1.5x thicker on LOW (at 1x they broke up into dots at phone size)
  const RP=(a,r,z)=>[Math.cos(a)*r,cy+Math.sin(a)*r,z],ang=(a,fn)=>b.at(0,cy,0,0,fn,0,a-HP);   // ring coordinates; a frame whose +y is the ring's radius at angle a
  // ---- the ring: twelve stolen segments ----
  const S=P.plateSet,SEG=[[P.iron,P.ironL,6.5,.8],[P.rust,P.scrap,6.35,.7],[P.plateMil,P.blue,6.6,.85],[P.iron,S[2],6.45,.76],[S[1],P.white,6.3,.66],[P.hazard,P.hazardD,6.55,.8],[P.gold,P.goldD,6.75,.95],[S[0],P.white,6.4,.7],[P.plateMilD,P.plateMil,6.6,.85],[P.iron,S[4],6.45,.76],[S[2],P.rust,6.3,.68],[P.scrap,P.ironL,6.5,.8]];
@@ -374,7 +375,7 @@ function portal(b,o){const K=b.k,{tint,glow,col}=K,hi=b.hi,P=parPal(b,false),M=K
   if(hi&&k%2===1)ang(ac,p=>qb(p,0,r1-.02,0,.5,.14,d*2+.16,sc(P.ironL),'b'));});
  // ---- the seams: the infection glows between every two segments; veins creep from them across both faces ----
  for(let k=0;k<12;k++){const a=(-75+k*30)*D;if(k===0||k===11)continue;ang(a,p=>qb(p,0,r0+.04,0,.34,1.3,1.16,seamM,'blr'));
-  if(open||!sup||k%2)for(const f of [1,-1]){if(!hi&&f<0)continue;const dir=(k+(f>0?0:1))%2?1:-1,z=f*.92,h=q=>hz(sd+k*13+(f>0?0:7),q),pts=[RP(a,r0+.25,z*.8)];for(let i=1;i<=(hi?4:2);i++)pts.push(RP(a+dir*i*(hi?4.2:8)*D,r0+.3+(hi?.26:.5)*i+.2*h(i),z+f*.02));vein(b,pts,sup?.06:.085,veinM);
+  if(open||!sup||k%2)for(const f of [1,-1]){if(!hi&&f<0)continue;const dir=(k+(f>0?0:1))%2?1:-1,z=f*.92,h=q=>hz(sd+k*13+(f>0?0:7),q),pts=[RP(a,r0+.25,z*.8)];for(let i=1;i<=(hi?4:2);i++)pts.push(RP(a+dir*i*(hi?4.2:8)*D,r0+.3+(hi?.26:.5)*i+.2*h(i),z+f*.02));vein(b,pts,sup?.06:.085*VL,veinM);
    if(hi&&k%3===0&&!sup){const q=pts[2];vein(b,[q,RP(a+dir*10*D,r0+.35+.3*h(9),z),RP(a+dir*15*D,r0+.2,z*.9)],.055,open?P.red:P.redLow);}}}
  // ---- the emitters on the inner face, the keystone's crest ----
  for(const a of [30,90,150,210,330]){ang(a*D,p=>{skin(p,[[[-.42,r0+.05,-.34],[.42,r0+.05,-.34],[.42,r0+.05,.34],[-.42,r0+.05,.34]],[[-.16,r0-.62,-.16],[.16,r0-.62,-.16],[.16,r0-.62,.16],[-.16,r0-.62,.16]]],sup?P.weld:P.ironL,{z:emM});p.gem(0,r0-.72,0,.17,.24,.17,emM);});
@@ -410,14 +411,25 @@ function portal(b,o){const K=b.k,{tint,glow,col}=K,hi=b.hi,P=parPal(b,false),M=K
   const lx=-sx*4.2,lz=f*2.1;crate(b,P,lx,.36,lz,1.5,1,1.2,P.crate,.15*f);crate(b,P,lx+sx*.2,1.36,lz,1,.75,.95,P.crateD,-.2);if(hi){crate(b,P,lx-sx*1.5,.1,lz+f*.3,1.1,.8,1,S[f>0?1:0],.4);tank(b,P,lx+sx*1.25,.2,lz+f*.35,.36,1.5);sacks(b,P,lx-sx*.3,0,f*2.3,4,7+f,.5);}}
  // ---- the opening ----
  if(dorm){   // dormant: a web of veins strung across the opening around a sleeping ember (30%: tint(P.redDim, .47) is 30% of P.red; its halo is the style's, which breathes it)
-  const nV=hi?7:4;for(let k=0;k<nV;k++){const a=(20+k*360/nV+30*hz(sd,k+60))*D,pts=[RP(a,r0-.05,0)],n=hi?4:2;for(let i=1;i<=n;i++){const t=i/n,rr=(r0-.2)*(1-t)+.3*t,aa=a+(hz(sd,k*7+i)-.5)*.5*(1-t);pts.push(RP(aa,rr,(hz(sd,k*5+i+30)-.5)*.5*(1-t)));}vein(b,pts,.085,k%2?P.redDim:P.redLow);
+  const nV=hi?7:4;for(let k=0;k<nV;k++){const a=(20+k*360/nV+30*hz(sd,k+60))*D,pts=[RP(a,r0-.05,0)],n=hi?4:2;for(let i=1;i<=n;i++){const t=i/n,rr=(r0-.2)*(1-t)+.3*t,aa=a+(hz(sd,k*7+i)-.5)*.5*(1-t);pts.push(RP(aa,rr,(hz(sd,k*5+i+30)-.5)*.5*(1-t)));}vein(b,pts,.085*VL,k%2?P.redDim:P.redLow);
    if(hi){const q=pts[2],a2=a+(k%2?1:-1)*.5;vein(b,[q,RP((a+a2)/2,r0*.72,.1),RP(a2,r0-.1,0)],.05,P.redLow);}}
   blob(b,0,cy,0,.5,.5,.42,P.growth);b.gem(0,cy,0,.34,.42,.34,tint(P.redDim,.47));b.pool(0,1.6,0,2.4,1,WK.PAR.red,.1);}
  if(open){   // open: the event surface (steady glow: a deep core, the Parasite red, a hot pulsing rim; the turning swirl over it is the style's two glow layers), arcs between the emitters
-  const sg=(hex,k)=>({c:col(hex).map(v=>v*k),a:1,j:0}),deep=sg(WK.PAR.deep,.12),mid=sg(WK.PAR.red,.3),hotS=sg(WK.PAR.hot,.5),n=hi?24:12,g=(m0,m1)=>[m0,m0,m1,m1],prof=[[r0+.02,.05],[4.72,.08],[4.5,.1],[3.3,.2],[1.7,.27],[0,.3]];
-  for(const f of [1,-1])b.at(0,cy,0,0,q=>rev(q,0,0,0,prof,n,sg2=>sg2===0?P.redHot:sg2===1?g(hotS,mid):sg2===2?g(mid,deep):g(deep,deep),{rot:.1}),f*HP);
+  // 5E-2d2 critic round 3 ("the open disc is a flat three-tone swirl"): the surface has DEPTH now. A hot rim half a metre wide against the
+  // ring (it was a 0.25 m line), the Parasite red falling away inward to a deep red, and a DARK CORE a quarter of the radius wide
+  // (about #3a0008 on screen): a boss that stands 0.2 m proud of the surface, in front of the style's two swirl layers, so nothing
+  // additive ever washes it out and the swirl's arms are seen to run in under its edge. SPARKS STREAM IN to it: comet-shaped streaks of
+  // hot light on inward spirals (the point leads, toward the core; longer and closer together the nearer they are to it), in front
+  // of the swirl on both faces. They are part of this model's one solid draw (two triangles each, no new draw, no new program) and
+  // flicker with the solid shader's own time pulse; the swirl turns under them.
+  const sg=(hex,k)=>({c:col(hex).map(v=>v*k),a:1,j:0}),deep=sg(WK.PAR.deep,.12),mid=sg(WK.PAR.red,.3),hotS=sg(WK.PAR.hot,.5),core=sg(WK.PAR.deep,.012),lip=sg(WK.PAR.deep,.09),n=hi?24:12,g=(m0,m1)=>[m0,m0,m1,m1],RC=PORT.rCore,
+   prof=[[r0+.02,.05],[4.5,.1],[3.7,.17],[2.5,.24],[RC+.06,.28],[RC,.5],[0,.52]];
+  for(const f of [1,-1])b.at(0,cy,0,0,q=>rev(q,0,0,0,prof,n,sg2=>sg2===0?P.redHot:sg2===1?g(hotS,mid):sg2===2?g(mid,deep):sg2===3?g(deep,lip):sg2===4?g(lip,core):g(core,core),{rot:.1}),f*HP);
+  {const NS=hi?16:9;for(let k=0;k<NS;k++){const u=(k+.5)/NS,rh=RC+.2+2.9*Math.pow(u,1.4)+.25*(hz(sd,k+300)-.5),len=1.25-.6*u,w=.1+.05*(1-u),a=k*2.4+hz(sd,k+320)*.8,at=a-.2-.12*(1-u),sp=k%3?P.redHot:P.red,
+     H=RP(a,rh,0),S1=RP(a-w/rh,rh+.24,0),S2=RP(a+w/rh,rh+.24,0),Tl=RP(at,rh+len,0);
+    for(const f of [1,-1]){const z=f*.62;face(b,[[H[0],H[1],z],[S1[0],S1[1],z],[Tl[0],Tl[1],z],[S2[0],S2[1],z]],sp,[0,cy,-f*9]);}}}
   const E=[30,90,150,210,330];for(let k=0;k<E.length;k++){const a=E[k]*D,c=E[(k+1)%E.length]*D+(k===E.length-1?TAU:0),pts=[];for(let i=0;i<=(hi?5:2);i++){const t=i/(hi?5:2);pts.push(RP(a+(c-a)*t,r0-.7-.5*Math.sin(t*Math.PI)*(.5+hz(sd,k*9+i)),(hz(sd,k*4+i)-.5)*.9));}for(let i=1;i<pts.length;i++)b.tube(pts[i-1],pts[i],.07,P.redHot,{n:3});}
-  b.halo(0,cy,0,7,WK.PAR.red,.16);b.pool(0,.1,3.6,6,3,WK.PAR.red,.26);b.pool(0,.1,-3.6,6,3,WK.PAR.red,.26);}
+  for(let k=0;k<6;k++){const q=RP(k*TAU/6+.5,4.25,0);b.halo(q[0],q[1],q[2],2.5,WK.PAR.red,.13);}b.pool(0,.1,3.6,6,3,WK.PAR.red,.26);b.pool(0,.1,-3.6,6,3,WK.PAR.red,.26);}   // (round 3: the bloom is six halos round the rim; it was one 7 m halo over the middle, which no core could stay dark under)
  if(sup){   // suppressed: four LDF damper clamps on the ring, lock beams into a hub; cyan says who switched it off
   for(const a of [45,135,225,315])ang(a*D,p=>{const r1=6.95;qb(p,0,r0-.2,0,1.7,r1-r0+.2,2.2,M.hull2,'');
    for(const f of [1,-1]){qb(p,0,r0+.15,f*1.13,1.3,1.5,.08,M.plate,f>0?'k':'f');qb(p,0,r0+.62,f*1.18,.92,.2,.05,M.cyan,f>0?'k':'f');if(hi){qb(p,0,r0+1.75,f*1.13,1.5,.12,.06,M.gold,f>0?'k':'f');for(const x of [-.72,.72])qb(p,x,r0-.2,f*1.02,.14,r1-r0+.2,.18,M.hull,f>0?'k':'f');}}
@@ -610,5 +622,5 @@ function ldfPost(b,o){const K=b.k,{mat,rect}=K,T=K.T,M=K.pal.mil,hi=b.hi,sd=(o.s
 }
 WK.model('ldf-post',ldfPost,{aoH:2.6,aoMin:.66});
 
-root.ConquestWarModels={hauler:{size:HAUL.size,hinge:[0,HAUL.deckY,HAUL.zH+.02],rampLen:HAUL.rampLen,rampW:HAUL.rampW,closedAngle:HAUL.closed,openAngle:HAUL.open,deckY:HAUL.deckY},shuttle:SHUT,portal:{size:PORT.size,cy:PORT.cy,rIn:PORT.rIn},ldf:{size:LDF.size,variants:LDF.variants,light:sd=>[ldfMir(sd)*LDF.mast[0],LDF.lightY,LDF.mast[1]]}};   // light(seed): the lantern on the post's mast, in the model's space (the style's searchlight sweeps from it)
+root.ConquestWarModels={hauler:{size:HAUL.size,hinge:[0,HAUL.deckY,HAUL.zH+.02],rampLen:HAUL.rampLen,rampW:HAUL.rampW,closedAngle:HAUL.closed,openAngle:HAUL.open,deckY:HAUL.deckY},shuttle:SHUT,portal:{size:PORT.size,cy:PORT.cy,rIn:PORT.rIn,rCore:PORT.rCore},ldf:{size:LDF.size,variants:LDF.variants,light:sd=>[ldfMir(sd)*LDF.mast[0],LDF.lightY,LDF.mast[1]]}};   // light(seed): the lantern on the post's mast, in the model's space (the style's searchlight sweeps from it)
 })(typeof globalThis!=='undefined'?globalThis:window);
