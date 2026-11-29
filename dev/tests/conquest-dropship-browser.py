@@ -11,6 +11,8 @@ Shipped client (index.html), the real Worker on the fixture server, a fully buil
     first hauler's lane and in (by a third, on to 66 m when that is still farther: critic round 3, it was 95 m; never closer
     than 30% of the pilot's own distance) for the unload; a key or a press ends it at once and leaves the camera exactly
     where the pilot sees it; never within 3 s of an input, never with reduced motion
+    (review 1: the assist is for the drill's first landing; in a small town whose first wave flies shuttles only it goes
+    to the first shuttle's drop: asserted in the shuttle part, picture shuttle-assist-on)
  3. the whole raid view stays inside its budget with every ship of a wave on screen: 16 programs and 150 draw calls
  4. a ship shot down (X.dropshipHit: nothing shoots one in the drill today): the hit flash, the fall, the wreck; its units
     are never shown riding it, and the simulation's result is untouched
@@ -174,6 +176,13 @@ async def main(a):
      sh={}
      for name,t in [('approach',24-9.5),('flare',24-6.4),('hover',24-5.4),('bay',24-4.5),('drop-1',24-3.2),('drop-2',24-1.8),('drop',24-.55),('moment',24.05),('after',24+.6),('lift',24+3.2)]:
       sh[name]=await at(t,shut,'shuttle-'+name,dist=70 if touch else 60)
+      if name=='drop-1':   # review 1: the assist also runs in a drill whose first landing is a shuttle (a new pilot's first drills have no hauler)
+       first=min(s['at'] for s in s2['ships']);assert first==24 and not any(s['kind']=='hauler' and s['at']==first for s in s2['ships']),'the small town\'s first landing is shuttles only: '+json.dumps(s2['ships'])
+       a0=await assist(24-2.2);await page.screenshot(path=str(out/f'shuttle-assist-on-{tag}.png'),timeout=180000)
+       keys=[s['key'] for s in s2['ships'] if s['kind']=='shuttle' and s['at']==first];want=max(66,a0['cam']['dist']*.3)
+       assert a0['on'] and not a0['off'] and a0['focus'] and a0['focus']['key'] in keys and abs(a0['d']-want)<.5 and ((a0['look'][0]-a0['focus']['x'])**2+(a0['look'][1]-a0['focus']['z'])**2)**.5<1,'with no hauler in the first wave the assist goes to the first shuttle\'s drop: '+json.dumps(a0)
+       a1=await assist(24-2.2,motion='reduce');assert a1['off'] and not a1['on'],'no assist with reduced motion (shuttle): '+json.dumps(a1)
+       await page.evaluate('()=>{ConquestPlotView.state.drillFocus=false;}');res['shuttleAssist']={'d':a0['d'],'focus':a0['focus']}
      P2=lambda n:ph(sh[n])[shut['key']]
      assert P2('approach')['phase']=='approach' and P2('flare')['phase']=='flare',[P2('approach'),P2('flare')]
      gy=P2('moment')['y'];assert P2('hover')['phase']=='hover' and P2('hover')['ramp']==0 and P2('hover')['bay']<.05,'the shuttle hovers with its bay shut: '+json.dumps(P2('hover'))

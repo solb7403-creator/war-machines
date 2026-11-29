@@ -344,6 +344,11 @@ jobs:
         run: python dev/tests/conquest-dropship-browser.py
       - name: The Citadel's tier III ship (HIGH, LOW)
         run: python dev/tests/conquest-citadel-ship.py
+      # 5E-2d2 review 2: the job's comment named this test and no step ran it. The owner's own case (a loadout changed on
+      # another device, a slow model download) and a fresh device, on the website and in Telegram, on a phone; the full
+      # matrix (computer sizes, failed, offline, late, LOW, 2D) is run before a release that touches the login path.
+      - name: The pilot's real tank at login (website and Telegram, phone)
+        run: python dev/tests/login-tank-browser.py --only web-phone,tg-phone --scenario fresh,changed
       - uses: actions/upload-artifact@v4
         if: always()
         with:

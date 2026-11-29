@@ -51,7 +51,7 @@ const MATS={
  moonheart:{n:18,sh:[2,2,0,3],c:['#ff2e4a','#b3122e','#ff6a7e','#7a0a1e'],v:5.4,sp:'#ff8a9a',dust:'#5a0e1c',crack:'#ff5a70',g:'#ff2e4a',em:.8,burst:1},  // cracks and bursts with crimson glow
  crate:{n:9,sh:[1,1,3],c:['#8a6a3a','#6b4f2a','#a8844a'],v:3.8,sp:null,dust:'#7a6444',crack:'#1a120a'},
  rock:{n:10,sh:[0,0,2],c:['#6f6a66','#56514e','#8a8580'],v:3.2,sp:null,dust:'#77726e',crack:'#161413'},
- parasite:{n:13,sh:[1,1,3,0],c:['#3d3c40','#6e3b22','#9aa3ab','#c9a23f','#242327'],v:5,sp:'#ff7a5c',dust:'#2a2224',crack:'#ff2030',rivet:'#c9a23f'}};   // Parasite machines (owner, Nov 21: stolen human steel): plundered plates and gold rivets fly off; the red burst is killBurst
+ parasite:{n:13,sh:[1,1,3,0],c:['#3d3c40','#6e3b22','#9aa3ab','#c9a23f','#242327'],v:5,sp:'#ff8a4a',dust:'#2a2224',crack:'#ff3a1c',rivet:'#c9a23f'}};   // Parasite machines (owner, Nov 21: stolen human steel): plundered plates and gold rivets fly off; the red burst is killBurst
 // chunk templates (unit size, a few triangles each): block, plate, shard, sliver. Built once as flat position/normal arrays.
 const TPL=(()=>{
  const out=[],tri=(P,N,a,b,c)=>{const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;for(const p of [a,b,c]){P.push(p[0],p[1],p[2]);N.push(nx,ny,nz);}};

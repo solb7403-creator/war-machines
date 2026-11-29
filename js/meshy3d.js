@@ -105,7 +105,8 @@ const Meshy3D=(()=>{
  function decoder(){
   if(typeof MeshoptDecoder!=='undefined')return Promise.resolve();
   if(decoderPromise)return decoderPromise;
-  decoderPromise=new Promise((ok,no)=>{if(typeof document==='undefined')return no(Error('Meshy3D: no decoder'));const el=document.createElement('script');el.src=new URL('../../vendor/meshopt_decoder.js',BASE).href+(typeof window!=='undefined'&&window.BUILD?'?v='+window.BUILD:'');el.async=true;el.onload=()=>ok();el.onerror=()=>{decoderPromise=null;no(Error('Meshy3D: decoder load'));};document.head.appendChild(el);});
+  decoderPromise=new Promise((ok,no)=>{if(typeof document==='undefined')return no(Error('Meshy3D: no decoder'));const el=document.createElement('script');el.src=new URL('../../vendor/meshopt_decoder.js',BASE).href+(typeof window!=='undefined'&&window.BUILD?'?v='+window.BUILD:'');el.async=true;const fail=m=>{if(tm){clearTimeout(tm);tm=0;decoderPromise=null;no(Error(m));}};let tm=setTimeout(()=>fail('Meshy3D: decoder timeout'),WAIT_MS());   /* 5E-2d2 review 2: a decoder load that never answers fails like one that errors (WAIT_MS, a model file's own limit), so the tank falls back to its code-built version instead of waiting forever */
+   el.onload=()=>{if(tm){clearTimeout(tm);tm=0;}ok();};el.onerror=()=>fail('Meshy3D: decoder load');document.head.appendChild(el);});
   return decoderPromise;
  }
  // ---- lazy per-item store ----

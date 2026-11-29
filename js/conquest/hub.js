@@ -87,7 +87,7 @@ async function hero3d(me){if(!H||H!==me||H.disposed)return;const gfx=typeof gfxM
   earth.add(new T.Mesh(new T.SphereGeometry(158,low?24:48,low?12:24),new T.MeshBasicMaterial({color:0x4fb4ff,transparent:true,opacity:.18,side:T.BackSide,depthWrite:false,fog:false})));}
  earth.position.set(170,150,-1100);sc.add(earth);
  // the warfront glowing on the far horizon (the one Parasite red, ConquestWorldKit.PAR), and the pilot's base and tank in front
- const glow=new T.MeshBasicMaterial({color:root.ConquestWorldKit?.PAR.red??0xff2030,fog:false}),cyan=new T.MeshBasicMaterial({color:0x22e6ff}),amber=new T.MeshBasicMaterial({color:0xffb347});
+ const glow=new T.MeshBasicMaterial({color:root.ConquestWorldKit?.PAR.red??0xff3a1c,fog:false}),cyan=new T.MeshBasicMaterial({color:0x22e6ff}),amber=new T.MeshBasicMaterial({color:0xffb347});
  for(let i=0;i<(low?6:12);i++){const m=new T.Mesh(new T.OctahedronGeometry(2+i%3,0),glow);m.position.set(-500+i*90+(i%2)*30,-6-(i%3)*4,-760-(i%4)*40);sc.add(m);}
  const pad=new T.Mesh(new T.RingGeometry(6.2,6.7,64),cyan);pad.rotation.x=-Math.PI/2;pad.position.y=.06;sc.add(pad);
  const baseG=new T.Group();sc.add(baseG);const steel=new T.MeshPhongMaterial({color:0x4a5664,shininess:20,flatShading:true}),dark=new T.MeshPhongMaterial({color:0x222932,shininess:10,flatShading:true});

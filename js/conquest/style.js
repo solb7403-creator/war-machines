@@ -169,7 +169,12 @@ void main(){
 #endif
  wp=modelMatrix*wp;vWP=wp.xyz;vNW=normalize(mat3(modelMatrix)*nw);vec3 rc=uRimCol*2.2;vec2 uvA=(wp.xz+uOrigin-uAtmoBox.xy)*uAtmoBox.zw;vAtm=texture2D(uAtmoMap,uvA).r;vShd=texture2D(uShadowMap,uvA).r*vAtm;
  // HIGH tints each vertex's rim by the nearest friendly / Parasite site; LOW keeps the neutral rim (no per-vertex loop).
- if(uHigh>.5){vec2 w=wp.xz+uOrigin;float best=0.;for(int i=0;i<8;i++){vec4 s=uSite[i];if(s.z<=0.)continue;float f=1.-smoothstep(s.z*.6,s.z*1.25,length(w-s.xy));if(f>best){best=f;rc=mix(uRimCol*2.2,s.w>0.?vec3(.06,.62,.8):vec3(.9,.05,.08),f*uSiteRim);}}}
+ // 5E-2d2 review 1 ("a cluster of glossy faceted crimson lumps ... in front of the wall": the scenery's boulders inside a Parasite
+ // site took the whole red rim and read as ruby crystals, which the owner's Parasites must not have): natural ground cover (rock,
+ // soil, ice: surface codes 10, 11, 14) takes a fifth of a hostile site's rim; what the Parasites built takes all of it. And the
+ // hostile rim is the one Parasite red (ConquestWorldKit.PAR 0xff3a1c in linear light, green above blue: it was a crimson with
+ // blue above green, the drift to plum the palette rules out).
+ if(uHigh>.5){vec2 w=wp.xz+uOrigin;float best=0.,sc0=-aCol.w*10.+.02,hk=(aCol.w<0.&&((sc0>=10.&&sc0<12.)||sc0>=14.))?.2:1.;for(int i=0;i<8;i++){vec4 s=uSite[i];if(s.z<=0.)continue;float f=1.-smoothstep(s.z*.6,s.z*1.25,length(w-s.xy));if(f>best){best=f;rc=mix(uRimCol*2.2,s.w>0.?vec3(.06,.62,.8):vec3(.9,.07,.03),f*uSiteRim*(s.w>0.?1.:hk));}}}
  vRim=rc;}`;
 // Surface codes (Session 5E-2d1, js/conquest/worldkit.js SURF): a vertex alpha below zero is no emission but a material whose
 // detail the HIGH branch paints from world-anchored coordinates and the shared detail texture (two fetches): armour panel

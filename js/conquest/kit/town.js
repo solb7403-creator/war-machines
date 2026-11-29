@@ -606,7 +606,7 @@ const ORE=[[0x8a8f92,0x7fe9ff,0,'concrete',.3],[0x8a8f92,0xa0522d,0,'concrete',.
 // is set in the deck between the merlons (a row of cells reads from the drill's camera as a dark ruby wall set with a line of
 // lit stones), on LOW too. Every light is a lozenge (a cut stone's glint: a lit rectangle in a face read as a window, and lit
 // seams across the deck as a pink lattice). MH is a rose (blue above green), MHH its pink-white heart: never the Parasites' orange-red.
-const MH=0xff5a86,MHH=0xffb4cc;
+const MH=0xff5a86,MHH=0xffb4cc,MHM=0xff8fb2;
 const mhGem=(q,x,y,z,hw,hh,m)=>q.quad([x,y-hh,z],[x+hw,y,z],[x,y+hh,z],[x-hw,y,z],m,[x,y,z-1]);   // a lozenge standing in a face
 function mhTop(b,y,m,hot){const L=(r,yy,mm)=>b.quad([-r,yy,0],[0,yy,-r],[r,yy,0],[0,yy,r],mm,[0,yy-1,0]);if(m)L(.66,y,m);L(m?.32:.44,y+.012,hot);}   // the stone in the deck (HIGH: a heart in a halo; LOW: the heart)
 // town-wall: ONE wall cell, 4.02 x 4.02 m in plan, instanced up to 2,000 times. o.ore 0..6, o.lvl 1..3, o.h = height
@@ -630,7 +630,7 @@ WK.model('town-wall',(b,o)=>{const {mat,glow,tint,rect,hash}=b.k,hi=b.hi,ore=Mat
  if(!hi){   // LOW: the plinth, the body, the lit strip, the deck and two merlons on a diagonal (so two show on every side)
   b.loft(o.mini?[R(W+.3,0),R(W,ys),R(W,yd)]:[R(W+.34,0),R(W,yp),R(W,ys),R(W,yd)],(r)=>r===(o.mini?1:2)?cap:r||o.mini?body:foot,{top:false});deck(W,yd,cope);
   for(const s of [-1,1])merlon(s*mc,-s*mc);
-  if(ore===6&&!o.mini){mhTop(b,yd+.03,null,glow(MHH,1.5));F(q=>mhGem(q,0,h*.5,z+.03,W*.055,h*.17,glow(MHH,1.6)));}   // Moonheart on LOW: the same lit seams and a heart in each face (round 4: "LOW is flat dark-red cubes with no crystal read at all")
+  if(ore===6&&!o.mini){mhTop(b,yd+.03,null,glow(MHH,1.5));F(q=>mhGem(q,0,h*.5,z+.03,W*.065,h*.19,glow(MHM,1.15)));}   // Moonheart on LOW: the same lit seams and a heart in each face (round 4: "LOW is flat dark-red cubes with no crystal read at all")
   return;}
  b.loft([R(W+.34,0),R(W,yp),R(W,ys),R(W,yd)],(r)=>r===2?cap:r?body:foot,{top:false});deck(W,yd,cope);
  for(const sx of [-1,1])for(const sz of [-1,1])merlon(sx*mc,sz*mc);
@@ -647,7 +647,7 @@ WK.model('town-wall',(b,o)=>{const {mat,glow,tint,rect,hash}=b.k,hi=b.hi,ore=Mat
    for(let k=0;k<2+lvl;k++){const x=(hash(k*7+3)-.5)*W*.84,y=yp+.2+(yb-.5)*hash(k*13+5),s=.13+.1*hash(k*5+1);q.quad([x-s,y,zq],[x+s*.3,y-s*.6,zq],[x+s,y+s*.2,zq],[x-s*.2,y+s*.7,zq],acc,[x,y,0]);}}   // gold flecks, one more per blend level
   else if(ore===5){strip(q,0,py,zp,pw,ph,tint(body,.72));strip(q,0,py+ph-.05,zq,pw,.05,acc);strip(q,-pw/2,py,zq,.05,ph,acc);strip(q,-W/2+.06,yp,zp,.06,yb,acc);bar(pw*.5);}   // Selenite Glass: a pane, white edge highlights
   else{const c=ph*.3,fc=tint(body,1.5,.012);for(const t of [0,1])q.quad([-pw/2+c,py+ph*t,zp],[pw/2-c,py+ph*t,zp],[pw/2,py+ph/2,zp],[-pw/2,py+ph/2,zp],t?fc:tint(body,.66),[0,py,0]);   // Moonheart: a cut ruby (two facets, the upper one catching the light)
-   mhGem(q,0,py+ph*.5,zq,pw*.2,ph*.46,glow(MH,.55+.12*lvl));mhGem(q,0,py+ph*.5,zq+.012,pw*.075,ph*.28,glow(MHH,1.5+.15*lvl));}});   // and the light inside it: a small pink-white heart in a soft halo (5E-2d2 critic rounds 3 and 4, see MH)
+   mhGem(q,0,py+ph*.5,zq,pw*.3,ph*.56,glow(MH,.26+.05*lvl));mhGem(q,0,py+ph*.5,zq+.008,pw*.19,ph*.43,glow(MH,.6+.1*lvl));mhGem(q,0,py+ph*.5,zq+.016,pw*.085,ph*.27,glow(MHM,1.05+.12*lvl));}});   /* three steps of light, the widest the faintest, the heart a pink (review 1: one hard pink-white lozenge on a dark face was "a playing-card read"; the reference is a soft glow from inside) */   // and the light inside it: a small pink-white heart in a soft halo (5E-2d2 critic rounds 3 and 4, see MH)
  if(ore===4){const n=lvl,P=[[0,0],[1.05,0],[-1.05,0]];for(let k=0;k<n;k++)b.at(P[k][0],yd,P[k][1],k*1.3,q=>q.loft([{p:b.k.circ(.13,3),y:0},{p:b.k.circ(.015,3),y:.5+.14*lvl+.1*(k%2)}],pad(b,ac,.7,1.5),{top:false}),.14+.05*(k%2));}   // Tranquillityite: the gold needle crest
  else if(ore===5){const w=glow(0xffffff,1.9);b.quad([-W*.42,yd+.03,-.12],[W*.42,yd+.03,-.12],[W*.42,yd+.03,.12],[-W*.42,yd+.03,.12],w,[0,-1,0]);}   // Selenite Glass: the glint line
  else if(ore===6)mhTop(b,yd+.03,glow(MH,1.4),glow(MHH,1.7));                                                                                                       // Moonheart: the deep-glow core slab
