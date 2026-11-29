@@ -6790,6 +6790,52 @@ If your context was cleared, read docs/conquest/audit/SESSION_05E2D2_BRIEF.md fi
      PROPOSAL only. LOW's stair-stepped edges: LOW is 1x by the owner's resolution rule. The HEAT panel over a far enemy
      at 320 wide: in the leftovers builder's note 10. Capture faults the critic listed (a boulder in the line-up, subjects
      under the top bar, a wall in front of one hive, tiny LDF posts) are the tools' and are fixed in the tools.
+- **Round 3 (Nov 29, the last planned; an independent read-only critic on 390x844 and 1366x768, HIGH and LOW, 320x568
+  sampled; captures of the merged tree `d32bea3`, sharp).** AT BAR: the commanders, the portal gate (all three states,
+  every size, LOW too), the LDF posts ("a strong signature; each of the nine has a different centrepiece"), the hauler
+  in the Citadel ("the owner's sentence on screen"), the shuttle on a phone. CLOSE: the six units (all tell apart at 390
+  and 320; the Scavenger is the weakest, the Wrecker reads as a barge, the Grabber's claws are lost), the faction read in
+  the world ("instantly hostile and red against the blue ground; no magenta, chitin or alien shapes left", but "toys
+  beside the Meshy tank": measured hull `#700a07`, 90% saturated, a fifth of each unit near black), the pack, the drone
+  (its round red nose lamp is "still a cyclops eye"), the wrecks, the hauler in the drill, the crash, variety, the hives
+  (the glossy faceted sac "reads as a ruby crystal or a raw organ, the nearest thing to alien left"), the cover walls,
+  the town with the real tank (a dish and a dome close to the lens at the opening). Leftovers: notes 1, 2, 3, 4, 8 FIXED;
+  5, 6, 7, 10 PARTLY. **CLEARLY BELOW, one item: the faction read in the town's Defense Drill**: the fixture town's top
+  wall (Moonheart) is the reddest and biggest thing on screen, and the red ship and units land against it and merge.
+- **The lead's decisions on round 3 (builders U, S and G in their own worktrees; the walls and the leftovers by the lead):**
+  1. **The Moonheart wall is drawn as the owner's reference shows it** (`docs/art/references/08-wall-blends.png`: a deep,
+     dark ruby with a crimson-pink glow inside; the game drew a candy-red block with light red merlon tops and a glowing
+     red deck, which from the drill's camera is a wide band of the Parasites' own red): a darker wine body, dark merlon
+     tops, the glow kept to a core line, its hue the reference's crimson-pink (blue above green: the Parasite red is
+     orange-red, green above blue, so the two no longer share a hue or a value). **Not done: the critic's steel-blue
+     walls.** The six blends are the owner's materials and a player's top wall has to stay the ruby he was shown.
+  2. Units' paint: the hull on screen at about 60 to 65% saturation (it measured 90%), no face darker than about
+     `#1c1416` (tracks, shadow sides), a grime gradient in vertex colour, the veins forked with a hot core. **The one
+     Parasite red stays `#ff3a1c`** (the critic asked for `#ff2030` again; round 1's measurement stands).
+  3. Silhouettes, inside the unchanged slot boxes: the Scavenger's engine block and two stacks stand above its turret
+     line and its rack overhangs the rear; the Wrecker has a V-plough of pale girder teeth and a vent slit where the lit
+     rectangles read as windows; the Grabber's claws are 1.6x and pale steel; the Siphon's spike is longer with a bright
+     tip.
+  4. The drone has a rectangular two-lens camera under its nose and its glow sits in seams and rotor hubs (the owner's
+     list of what goes names "a drone with an eye": a round red nose lamp is still one).
+  5. Generals: the ambush general's crossed blades are thicker on a backing disc. Not changed: the shield general's cyan
+     ring (it sits outside the Parasite-red pool and under a standard no pilot has; the doctrine colours are the PATTERN
+     table's).
+  6. Wrecks: a ground scorch 1.3x the footprint, a few spilled crates, every pose resting on two edges.
+  7. Ships: the drill's assist comes in to about 66 m (it was 95 m: a unit was still 20 px), the ramp is a hazard-striped
+     plate with bright edge lights that reads from above, the shuttle's bay has two door flaps and a floodlight cone
+     down to its ring, the hauler's impact has the shuttle's ring at 1.5x, a wreck burns 6 to 8 s on a scorch mark.
+  8. Structures: the infection sacs of the hives, masts and raid spire are matte and dark, glow only in their vein
+     seams and are held by steel straps over about half of them; a cover wall segment carries one pale stolen panel and
+     one hazard stripe; the open portal has a dark core, a hot rim and sparks streaming in; the dormant veins are 1.5x
+     on LOW.
+  9. Leftovers: note 6 (banks) and note 7 (the town ground's rows) once more; the town drive view's opening keeps
+     buildings out of the first 12 m in front of the lens.
+  10. **Not changed, with the reason:** the LDF mast's height (the critic's own "strong signature"); the dark cone with a
+     red triangle beside the Citadel's ship and the Citadel banner over the PRACTICE line (7B's stand-ins and HUD: open
+     items for row 7B-V); the hull figures' backing and the objective button at 320x568 (the HUD's layout is Session
+     5D's; open item).
+  A 4th round, if any, judges item 1 only.
 - **Found by the lead in the same pictures:** the heavy hauler settled on top of a boulder of the town's scenery: no
   decorative rock is drawn on a lane's landing strip now (`townkit.js` terrain: the row to 37 m out, 11 m either side).
 
