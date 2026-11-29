@@ -1232,7 +1232,7 @@ function create(T,opts={}){
  // (the model's nose is dark and carries a two-lens camera under it); a small red glow sits on each of the four rotor hubs
  // instead (four quads where there was one, in the same batched draw), so the drone is still red from every side.
  S.drone=()=>{const Kk=KW();if(!droneFx){const X=new Fx(),RT=(root.ConquestParUnits||{}).droneRotors||[];X.flat(0,-1.2,0,1.6,1.7,AT.BLOB,E(PAR.red,.35),0);
-   for(const [hx,ry,hz,rr] of RT){X.flat(hx,.75+ry+.012,hz,rr*1.5,rr*1.5,AT.BLOB,E(0xa9bccf,.3),0);X.flat(hx,.75+ry+.014,hz,rr*1.24,rr*1.24,AT.RING,E(0xa9bccf,.16),0);X.bill(hx,.75+ry+.03,hz,.17,AT.BLOB,E(PAR.red,.5));}droneFx=keep(X.geometry());}
+   for(const [hx,ry,hz,rr] of RT){X.flat(hx,.75+ry+.012,hz,rr*1.5,rr*1.5,AT.BLOB,E(0xa9bccf,.3),0);X.flat(hx,.75+ry+.014,hz,rr*1.24,rr*1.24,AT.RING,E(0xa9bccf,.16),0);X.bill(hx,.75+ry+.02,hz,.14,AT.BLOB,E(PAR.red,.42));}droneFx=keep(X.geometry());}
   const g=new T.Group(),body=new T.Group();body.position.y=.75;body.add(new T.Mesh(Kk.geometry('par-drone',{}),MAT.par));g.add(body);
   const gun=new T.Group();g.add(gun);const mk=markers();mk.position.y=3;g.add(mk);g.userData.gun=gun;g.userData.marker=mk;g.userData.slot='par-drone';g.userData.glowFx=droneFx;g.userData.glowK=1;g.scale.setScalar(1.65);return g;};   // 1.65: today's drone footprint (4.6 x 4.9 m)
 

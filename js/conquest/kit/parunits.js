@@ -694,8 +694,9 @@ function bruteTown(b,o){const sd=o.seed|0,H=P.hullSet,R=K.rect,CZ=-2.15;
 // disc in each (S.drone); the HEART was the dead sensor canopy: the nose and the collar behind it glowed red.
 // 5E-2d2 critic round 3 ("its nose is one round glowing red lamp: still a cyclops eye"; the owner's list of what goes names
 // "a drone with an eye"): NO lamp in the nose. The nose is a dead, dark canopy under a patch plate, and slung under it on
-// a yoke hangs a stolen CAMERA: a rectangular dark housing with TWO small pale lenses side by side under a visor (a
-// machine's stereo camera: two lenses in a box never read as an eye). The infection glows where it has got in: the
+// a yoke hangs a stolen CAMERA: a rectangular dark housing with TWO small pale lenses side by side under a visor, a wide
+// one and a small one beside a gold sensor strip (seen in the game: two equal lenses read as a pair of eyes; a wide lens,
+// a small lens and a strip read as a camera module). The infection glows where it has got in: the
 // SEAMS (the collar behind the nose and two panel joints round the fuselage, the spine and flank roots, the belly's
 // edges) and the four ROTOR HUBS (each motor's cap and a band under it). The town model the same.
 const DRONE_PIVOT=[0,.42,.66];
@@ -710,14 +711,16 @@ const DRONE_ROTORS=[[1,1],[-1,1],[1,-1],[-1,-1]].map(([sx,sz])=>[sx*.94,.865,sz*
 function droneHull(b,o){const sd=o.seed|0,hi=b.hi,hull=P.hull,hl=P.hullL,st=P.iron,H=P.hullSet;
  // the fuselage: oxide patchwork over a dark belly, ONE pale stolen panel on the right flank; the HEART is the dead sensor canopy
  const RG=[ring8(.36,.2,.06,.66,-.96),ring8(.66,.42,.1,.65,-.7),ring8(.74,.46,.11,.63,.32),ring8(.6,.36,.1,.6,.68),ring8(.58,.34,.1,.6,.74),ring8(.3,.16,.05,.54,1.0)];
- skin(b,RG,(r,i)=>{if(i===0||i===1||i===7)return r===4?tint(P.ironD,1.3):P.ironD;if(r===0)return i===4?tint(st,1.2):st;if(r===3)return P.red;if(r===4)return i===4?pick(H,sd+3):P.glassDead;
+ skin(b,RG,(r,i)=>{if(i===0||i===1||i===7)return r===4?tint(P.ironD,1.3):P.ironD;if(r===0)return i===4?tint(st,1.2):st;if(r===3)return P.red;if(r===4)return i===4?pick(H,sd+3):P.ironD;
    if(r===1)return i===4?hull:i===3||i===5?hl:i===2?pick(H,sd):pick(H,sd+2);return i===4?hull:i===3||i===5?hl:i===2?P.plateMil:pick(H,sd+1);},[0,.63,0]);
  fan(b,RG[0],P.ironD,[0,.66,0]);fan(b,RG[5],P.ironD,[0,.54,0]);
  // the seams: two panel joints round the fuselage (top and flanks) where the growth glows through
  for(const [w,h,ch,z] of [[.75,.47,.11,.3],[.67,.43,.1,-.69]])skin(b,[ring8(w,h,ch,.635,z-.022),ring8(w,h,ch,.635,z+.022)],(r,i)=>i===0||i===1||i===7?null:P.redDim,[0,.63,z]);
  // the camera: a dark rectangular housing on a yoke under the nose, two pale lenses in dark rims under a visor
- b.at(0,.425,.99,0,q=>{cb(q,0,-.085,0,.36,.17,.2,P.ironD,{bot:1});for(const s of [-1,1]){zdisc(q,s*.088,0,.1004,.068,hi?8:6,P.weld);zdisc(q,s*.088,0,.103,.046,hi?8:6,tint(P.plateMil,1.18,.02));}
-  if(hi){q.quad([-.2,.09,.06],[.2,.09,.06],[.2,.072,.17],[-.2,.072,.17],P.iron,[0,-1,0]);cb(q,0,-.05,-.13,.1,.1,.08,P.goldD);}});
+ b.at(0,.425,.99,0,q=>{cb(q,0,-.085,0,.4,.17,.2,P.ironD,{bot:1});const pale=tint(P.plateMil,1.18,.02);
+  zdisc(q,-.095,0,.1004,.072,hi?8:6,P.weld);zdisc(q,-.095,0,.103,.05,hi?8:6,pale);zdisc(q,.05,.012,.1004,.048,6,P.weld);zdisc(q,.05,.012,.103,.03,6,pale);
+  q.quad([.115,-.05,.102],[.17,-.05,.102],[.17,.05,.102],[.115,.05,.102],P.goldD,[0,0,-9]);
+  if(hi){q.quad([-.22,.09,.06],[.22,.09,.06],[.22,.072,.17],[-.22,.072,.17],P.iron,[0,-1,0]);cb(q,0,-.05,-.13,.1,.1,.08,P.goldD);}});
  for(const s of [-1,1])b.tube([s*.2,.58,.88],[s*.2,.47,.96],.022,st,{n:3});
  stern(b,0,.595,-.965,q=>vent(q,0,0,.24,.13,2,{low:1,f:0}));
  side(b,1,.34,.52,-.3,q=>trophy(q,0,0,.4,.24,sd));
@@ -750,10 +753,10 @@ function droneGun(b,o){const hi=b.hi;b.cyl(0,-.1,0,.1,.1,P.ironD,{n:hi?7:5,bot:t
 // glowing hubs, it had 116): the oxide fuselage with a dark nose, the camera under it, a glowing spine seam and stern,
 // dark rotor discs in thin coloured rims with a red hub
 function droneTown(b,o){const sd=o.seed|0,H=P.hullSet,pf=[[-.96,.5],[.74,.42],[1.0,.52],[.72,.84],[-.7,.86],[-.96,.72]];
- xpr(b,pf,-.37,.37,i=>i===0?P.ironD:i===1?P.hullD:i===2?P.glassDead:i===3?P.hull:i===4?P.hullL:P.red,{capA:false,capB:false});
+ xpr(b,pf,-.37,.37,i=>i===0?P.ironD:i===1?P.hullD:i===2?P.ironD:i===3?P.hull:i===4?P.hullL:P.red,{capA:false,capB:false});
  fan(b,pf.map(p=>[-.37,p[1],p[0]]),pick(H,sd),[0,.64,0]);fan(b,pf.map(p=>[.37,p[1],p[0]]),P.plateMil,[0,.64,0]);
  b.quad([-.12,.868,-.6],[.12,.868,-.6],[.12,.865,.5],[-.12,.865,.5],P.red,[0,0,0]);
- cb(b,0,.26,.88,.42,.17,.2,P.ironD,{bot:1});for(const s of [-1,1])b.quad([s*.04,.3,.982],[s*.17,.3,.982],[s*.17,.4,.982],[s*.04,.4,.982],P.plateMil,[0,.35,0]);
+ cb(b,0,.26,.88,.42,.17,.2,P.ironD,{bot:1});b.quad([-.17,.29,.982],[-.03,.29,.982],[-.03,.41,.982],[-.17,.41,.982],P.plateMil,[0,.35,0]);b.quad([.05,.32,.982],[.12,.32,.982],[.12,.39,.982],[.05,.39,.982],P.plateMil,[0,.35,0]);
  const HX=(x,y,z,r,rot)=>Array.from({length:6},(_,i)=>{const a=i/6*TAU+rot;return [x+Math.cos(a)*r,y,z+Math.sin(a)*r];});
  [P.goldD,pick(H,sd),P.rust,P.ironL].forEach((gm,k)=>{const [hx,,hz2]=DRONE_ROTORS[k],sx=Math.sign(hx),sz=Math.sign(hz2);b.tube([sx*.3,.66,sz>0?.24:-.52],[hx,.7,hz2],.07,P.iron,{n:3});
   fan(b,HX(hx,.86,hz2,.46,.3),gm,[hx,-9,hz2]);fan(b,HX(hx,.875,hz2,.4,.3),P.ironD,[hx,-9,hz2]);fan(b,HX(hx,.8,hz2,.46,.3),P.ironD,[hx,9,hz2]);
