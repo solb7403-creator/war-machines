@@ -94,14 +94,25 @@ function vent(b,x,y,w,h,n,o={}){const ins=[x,y+h/2,-1],g=o.glow||P.red,fm=o.fram
 // least 0.22 m wide on a tank (r .12: three CSS pixels at chase distance on a phone), it runs over TOP and upper side
 // faces, where the chase camera looks, bends two or three times, tapers to half and throws a short branch at a bend.
 // o.low = a TRUNK: it stays on LOW (two straight pieces, no branch), so LOW keeps fewer veins, never none.
-function vein(b,a,c,nr,o={}){if(!b.hi&&!o.low)return b;const n=b.hi?(o.n||3):Math.min(2,o.n||2),amp=o.amp??.16,r=o.r??.12,sd=o.seed||1,m=o.m||P.red,ns=b.hi?4:3,d=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],L=Math.hypot(d[0],d[1],d[2])||1;
- let px=d[1]*nr[2]-d[2]*nr[1],py=d[2]*nr[0]-d[0]*nr[2],pz=d[0]*nr[1]-d[1]*nr[0];const pl=Math.hypot(px,py,pz)||1;px/=pl;py/=pl;pz/=pl;let prev=a;
- // the glowing strip rides on a bed of dark infected tissue half as wide again (red on an oxide-red hull had nothing to stand against)
- const nl=Math.hypot(nr[0],nr[1],nr[2])||1,up=[nr[0]/nl,nr[1]/nl,nr[2]/nl],bed=o.bed===0?null:mix(P.strap,P.fleshD,1),lift=(p,k)=>[p[0]+up[0]*k,p[1]+up[1]*k,p[2]+up[2]*k];
- for(let k=1;k<=n;k++){const t=k/n,off=k<n?(hz(sd,k)-.5)*2*amp:0,q=[a[0]+d[0]*t+px*off,a[1]+d[1]*t+py*off,a[2]+d[2]*t+pz*off],r0=r*(1-.45*(k-1)/n),r1=r*(1-.45*k/n);
-  if(bed)b.tube(prev,q,r0*1.5,bed,{n:ns,r2:r1*1.5,caps:k===n});b.tube(lift(prev,r0*.75),lift(q,r1*.75),r0,m,{n:ns,r2:r1,caps:k===n});
-  if(b.hi&&o.br!==0&&k<n&&(k===1||k===3)){const sg=hz(sd,k+20)<.5?-1:1,bl=L/n*(.5+.3*hz(sd,k+30)),u=.5/L,e=[q[0]+(d[0]*u+px*sg*.85)*bl,q[1]+(d[1]*u+py*sg*.85)*bl,q[2]+(d[2]*u+pz*sg*.85)*bl];if(bed)b.tube(q,e,r1*.95,bed,{n:3,r2:r1*.4,caps:true});b.tube(lift(q,r1*.6),lift(e,r1*.3),r1*.62,m,{n:3,r2:r1*.25,caps:true});}
-  prev=q;}return b;}
+// 5E-2d2 critic round 3 ("the veins read as straight orange strips on a red hull"): a root GROWS now. On HIGH a trunk runs
+// a little over half the way with one bend, then FORKS two or three ways (by seed) into twigs that fan out, bend once and
+// taper to a point, and throws one short twig off its first bend; the trunk and the first half of every twig carry a
+// thin HOT CORE (the kit's hot red) over the red, on a bed of dark tissue wider than before (1.7 x), so it reads as a
+// living thing lying on the plate. o.sp = how far the twigs may fan out to each side (a narrow fender), o.n 1 = a plain
+// run that joins two roots (no fork). LOW keeps the trunk: two straight pieces, as before.
+function vein(b,a,c,nr,o={}){if(!b.hi&&!o.low)return b;const hi=b.hi,amp=o.amp??.16,r=o.r??.12,sd=o.seed||1,m=o.m||P.red,d=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],L=Math.hypot(d[0],d[1],d[2])||1;
+ let px=d[1]*nr[2]-d[2]*nr[1],py=d[2]*nr[0]-d[0]*nr[2],pz=d[0]*nr[1]-d[1]*nr[0];const pl=Math.hypot(px,py,pz)||1;px/=pl;py/=pl;pz/=pl;
+ // the glowing strip rides on a bed of dark infected tissue (red on an oxide-red hull had nothing to stand against)
+ const nl=Math.hypot(nr[0],nr[1],nr[2])||1,up=[nr[0]/nl,nr[1]/nl,nr[2]/nl],bed=o.bed===0?null:mix(P.strap,P.fleshD,1),lift=(p,k)=>[p[0]+up[0]*k,p[1]+up[1]*k,p[2]+up[2]*k],
+  at=(t,off)=>[a[0]+d[0]*t+px*off,a[1]+d[1]*t+py*off,a[2]+d[2]*t+pz*off],bw=hi?1.7:1.5,
+  seg=(p,q,r0,r1,n,cap,core)=>{if(bed)b.tube(p,q,r0*bw,bed,{n,r2:r1*bw,caps:cap});b.tube(lift(p,r0*.75),lift(q,r1*.75),r0,m,{n,r2:r1,caps:cap});if(core)b.tube(lift(p,r0*1.5),lift(q,r1*1.5),r0*.4,P.redHot,{n:3,r2:r1*.4,caps:cap});};
+ if(!hi||o.n===1){const n=hi?4:3;if(o.n===1)seg(a,c,r,r*.8,n,true,hi);else{const mid=at(.5,(hz(sd,1)-.5)*2*amp);seg(a,mid,r,r*.78,n,false,0);seg(mid,c,r*.78,r*.55,n,true,0);}return b;}
+ const nf=hz(sd,7)<.45?2:3,tf=.48+.1*hz(sd,3),o1=(hz(sd,1)-.5)*2*amp,k1=at(tf*.5,o1),F=at(tf,(hz(sd,2)-.5)*amp),sp=Math.min(.3*L,o.sp??.34);
+ seg(a,k1,r,r*.88,4,false,1);seg(k1,F,r*.88,r*.74,4,false,1);
+ for(let i=0;i<nf;i++){const u=(i/(nf-1)-.5)*2,w=sp*u*(.8+.4*hz(sd,10+i)),len=1-.2*Math.abs(u)*hz(sd,20+i),mid=at(tf+(1-tf)*.5*len,w*.7+(hz(sd,30+i)-.5)*amp*.5),tip=at(tf+(1-tf)*len,w);
+  seg(F,mid,r*.62,r*.42,3,false,1);seg(mid,tip,r*.42,r*.08,3,true,0);}
+ if(o.br!==0){const sg=hz(sd,40)<.5?-1:1,e=at(tf*.5+.2,o1+sg*Math.min(sp*1.1,L*.24));seg(k1,e,r*.5,r*.08,3,true,0);}
+ return b;}
 // a knot of infected tissue where the growth breaks out of a seam: two soft dark red lumps (never a shell, a spike or a crystal)
 function knot(b,x,y,z,r,sd=1){if(!b.hi)return b;const a=hz(sd,1)*TAU;b.ball(x,y-r*.3,z,r*.85,mix(P.strap,P.flesh,1),true);b.ball(x+Math.cos(a)*r*.6,y-r*.2,z+Math.sin(a)*r*.6,r*.55,mix(P.strap,P.fleshL,1),true);return b;}
 // a looted crate (stolen supply paint by seed), strapped down
@@ -179,19 +190,28 @@ function trophy(b,x,y,w=.62,h=.44,sd=1){const ins=[x,y+h/2,-1],x0=x-w/2,x1=x+w/2
 // six swept stacks are gone (two short ones at the stern corners). The HEART is the engine: a glowing grille on its top
 // (facing up), one on its stern (facing back), one each side and a slot on its front face over the cab roof. Loot under
 // rope nets on rear panniers and a tail basket. Twin guns on a ring over the cab, their shield lower than the engine.
-const RAIDER_PIVOT=[0,1.44,.4],RE={z:-1.42,y0:1.02,y1:1.62,y2:2.24};   // RE: the engine (centre z, the deck, the shoulder where its head flares out over the panniers, its top)
+// 5E-2d2 critic round 3 ("the Scavenger reads as a generic small tank from the chase camera: the weakest of the six"),
+// inside the same 2.9 x 2.6 x 5.4 slot box (the sim owns the hit box and the muzzle; the gun's pivot has not moved):
+//  - the ENGINE BLOCK stands 40% above the turret line (its head 2.4 m; the guns' line is 1.74 m, their shield is lower
+//    now and tops out at 1.8 m), with only a low scoop on it;
+//  - TWO TALL EXHAUST STACKS, a truck's, stand at the engine's front corners outside its width (2.6 m, the box's full
+//    height: 1.6 m of pipe over the fenders), a hot red throat in each and a red vent band round it that faces forward
+//    and back, so the engine reads from the FRONT, where the chase camera stands, and from behind;
+//  - the hull and its tracks end 1.1 m short of the box's stern and the LOOT RACK OVERHANGS behind them (26% of the
+//    hull's length: a cantilevered frame on two struts, crates and sacks under a net, hanging over nothing).
+const RAIDER_PIVOT=[0,1.44,.4],RE={z:-.95,y0:1.02,y1:1.7,y2:2.4},RST=-1.62;   // RE: the engine (centre z, the deck, the shoulder where its head flares out over the panniers, its top); RST: the hull's stern (the rack hangs out behind it, to -2.68)
 function raiderHull(b,o){const sd=o.seed|0,hi=b.hi,hull=P.hull,hl=P.hullL,dk=P.hullD,st=P.iron,eng=P.ironL,H=P.hullSet,R=K.rect,{z:EZ,y0:E0,y1:E1,y2:E2}=RE;
- const W=[[-1.55,.37,.34],[-.62,.37,.34],[.32,.37,.34],[1.22,.37,.34],[1.72,.6,.2],[-1.98,.57,.22]];
- for(const s of [-1,1])track(b,s,1.1,.56,-2.3,2.05,.9,{cf:.55,hf:.5,cr:.45,hr:.42,wheels:W,wt:.05,hub:s>0?P.goldD:P.rust,wheel2:P.scrap,lowSkip:[4,5]});
+ const W=[[-.98,.37,.34],[-.25,.37,.34],[.48,.37,.34],[1.22,.37,.34],[1.72,.6,.2],[-1.32,.57,.22]];
+ for(const s of [-1,1])track(b,s,1.1,.56,RST,2.05,.9,{cf:.55,hf:.5,cr:.45,hr:.42,wheels:W,wt:.05,hub:s>0?P.goldD:P.rust,wheel2:P.scrap,lowSkip:[4,5]});
  // the tub and the long low hull: a shallow glacis running to a blunt nose (oxide red-brown: lit glacis, shaded flanks)
- cb(b,0,.26,-.1,1.66,.4,4.2,P.ironD);
- xpr(b,[[-2.25,.5],[2.3,.45],[2.62,.62],[2.55,.8],[1.35,1.02],[-2.25,1.02]],-.86,.86,i=>i===0?null:i===3?hl:i===2?tint(hl,1.12,.01):i===4?hull:dk,{cap:dk});
+ cb(b,0,.26,.24,1.66,.4,3.6,P.ironD);
+ xpr(b,[[RST+.04,.5],[2.3,.45],[2.62,.62],[2.55,.8],[1.35,1.02],[RST+.04,1.02]],-.86,.86,i=>i===0?null:i===3?hl:i===2?tint(hl,1.12,.01):i===4?hull:dk,{cap:dk});
  // the glacis: ONE pale plundered plate (the accent) and the trophy, a small scorched panel of a conquered colony's flag;
  // the hazard ram bar across the nose is the Scavenger's one hazard element
  b.at(0,.91,1.98,0,q=>{const e=sd%2?1:-1;plate(q,e*.34,-.44,.78,.8,pick(P.plateSet,sd),{t:.05});trophy(q,-e*.42,-.3,.56,.4,sd);if(hi)scorch(q,e*.5,.2,.3,sd+4);},-1.39);   // (.91: on the glacis; at .84 the old plate lay a centimetre under it and never showed)
  if(hi){b.at(0,.5,2.61,0,q=>plate(q,0,0,1.9,.24,P.hazard,{haz:8,t:.07,bolts:0,joint:0,grime:0}));for(const s of [-1,1])b.tube([s*.6,.62,2.5],[s*.6,.62,2.63],.05,P.ironD,{n:4});}else cb(b,0,.5,2.6,1.9,.24,.1,P.hazard);
  // fenders: the right one whole (a patch plate that never matched), the left front torn off; a patch plate on the right flank
- blk(b,1.1,.9,-.1,.62,.06,4.3,pick(H,sd),{ch:.03});blk(b,-1.1,.9,-1.2,.62,.06,2.1,P.scrap,{ch:.03});
+ blk(b,1.1,.9,.215,.62,.06,3.63,pick(H,sd),{ch:.03});blk(b,-1.1,.9,-.88,.62,.06,1.44,P.scrap,{ch:.03});
  side(b,1,1.385,.42,.95,q=>plate(q,0,0,1.25,.46,pick(H,sd+2),{t:.04}));if(hi)side(b,-1,1.385,.84,.2,q=>q.quad([0,0,0],[.5,0,0],[.42,.1,.02],[0,.06,0],P.rust,[0,0,-1]));
  // the cab: a faceted pod, dead glass with the red glow behind it
  b.loft([{p:R(1.36,1.8,0,0,.5),y:1.02},{p:R(1.24,1.5,0,0,.42),y:1.3},{p:R(1.02,1.16,0,0,.38),y:1.44}],(r,i)=>r===1?hl:(i===1||i===3)?dk:hull,{topMat:P.ironD});
@@ -200,53 +220,65 @@ function raiderHull(b,o){const sd=o.seed|0,hi=b.hi,hull=P.hull,hl=P.hullL,dk=P.h
  // the bare roll cage, run back into the engine
  for(const s of [-1,1]){const n=hi?5:3;b.tube([s*.82,1.02,1.62],[s*.74,1.56,.98],.045,st,{n});b.tube([s*.74,1.56,.98],[s*.74,1.56,-.5],.045,st,{n});if(hi)b.tube([s*.74,1.56,.3],[s*.8,1.02,.3],.035,st,{n:4});}
  // ---- the oversized engine: a block between the panniers, a head wider than the cab ----
- ab(b,0,E0,EZ,1.56,E1-E0,1.72,st,.07);
- b.loft([{p:R(1.6,1.76,.1,0,EZ),y:E1-.06},{p:R(2.14,1.86,.16,0,EZ),y:E1+.14},{p:R(2.14,1.86,.16,0,EZ),y:E2-.12},{p:R(1.9,1.62,.12,0,EZ),y:E2}],(r,i)=>r===0?P.ironD:r===2?tint(eng,1.25,.01):(i%2?tint(eng,.86):eng),{topMat:st});
- // the HEART: the grille on the engine's top (up), on its stern (back), on both sides, and a slot on its front face
- deck(b,0,E2+.006,EZ-.2,q=>vent(q,0,-.5,1.44,1.0,4,{low:1,heart:1,frame:P.ironD,f:.06}));
- stern(b,0,E1+.14,EZ-.936,q=>vent(q,0,0,1.5,.44,3,{low:1,heart:1,frame:P.ironD}));
- for(const s of [-1,1])side(b,s,1.076,E1+.16,EZ,q=>vent(q,0,0,1.3,.4,3,{low:1,frame:P.ironD}));
- b.at(0,E1+.2,EZ+.936,0,q=>vent(q,0,0,1.5,.34,2,{low:1,heart:1,frame:P.ironD}));
- // the intake scoop (gold: the Scavenger is proud of this engine), its throat red hot; two short stacks at the stern corners
- xpr(b,[[-1.1,E2],[-.62,E2],[-.5,E2+.05],[-.5,E2+.28],[-.68,E2+.32],[-1.1,E2+.1]],-.36,.36,i=>i===2?P.redHot:i===3||i===4?P.gold:P.goldD,{cap:P.goldD});
- if(hi)for(const x of [-.13,.13])cb(b,x,E2+.05,-.49,.05,.23,.04,P.ironD);
- for(const s of [-1,1])stack(b,[[s*.74,E2-.3,-2.12],[s*.8,E2+.06,-2.26],[s*.83,E2+.2,-2.4]],.1,s>0?P.goldD:P.rust);
+ ab(b,0,E0,EZ,1.56,E1-E0,1.2,st,.07);
+ b.loft([{p:R(1.6,1.24,.1,0,EZ),y:E1-.06},{p:R(2.14,1.34,.16,0,EZ),y:E1+.14},{p:R(2.14,1.34,.16,0,EZ),y:E2-.12},{p:R(1.9,1.1,.12,0,EZ),y:E2}],(r,i)=>r===0?P.ironD:r===2?tint(eng,1.25,.01):(i%2?tint(eng,.86):eng),{topMat:st});
+ // the HEART: the grille on the engine's top (up), on its stern (back), on both sides, and a slot on its front face (over the cab roof and the guns)
+ deck(b,0,E2+.006,EZ-.2,q=>vent(q,0,-.3,1.44,.6,3,{low:1,heart:1,frame:P.ironD,f:.06}));
+ stern(b,0,E1+.14,EZ-.676,q=>vent(q,0,0,1.5,.44,3,{low:1,heart:1,frame:P.ironD}));
+ for(const s of [-1,1])side(b,s,1.076,E1+.16,EZ,q=>vent(q,0,0,.9,.4,3,{low:1,frame:P.ironD}));
+ b.at(0,E1+.2,EZ+.676,0,q=>vent(q,0,0,1.5,.42,2,{low:1,heart:1,frame:P.ironD}));
+ // a low intake scoop (gold: the Scavenger is proud of this engine), its throat red hot
+ xpr(b,[[EZ+.08,E2],[EZ+.44,E2],[EZ+.55,E2+.03],[EZ+.55,E2+.12],[EZ+.4,E2+.14],[EZ+.08,E2+.05]],-.36,.36,i=>i===2?P.redHot:i===3||i===4?P.gold:P.goldD,{cap:P.goldD});
+ if(hi)for(const x of [-.13,.13])cb(b,x,E2+.03,EZ+.56,.05,.1,.04,P.ironD);
+ // the two tall exhaust stacks (critic round 3): a truck's, at the engine's front corners, outside its width, from the
+ // fenders to the top of the box; a heat sleeve low down, a red vent band high up (it faces every way: front and back),
+ // a hot throat. One gold, one rust, the rust one a hand shorter: they never matched.
+ for(const s of [-1,1]){const x=s*1.24,z=EZ+.45,top=s>0?2.55:2.44,m=s>0?P.goldD:P.rust,n=hi?6:4;
+  stack(b,[[x,.96,z],[x,top,z]],.1,m);b.tube([x,top-.5,z],[x,top-.26,z],.118,P.red,{n});
+  if(hi){b.tube([x,1.12,z],[x,1.72,z],.14,P.ironD,{n:6});for(const y of [top-.52,top-.38,top-.24])b.tube([x,y,z],[x,y+.035,z],.132,P.ironD,{n:6});b.tube([x,1.9,z],[s*1.06,1.96,z-.1],.03,st,{n:3});}}
  // the growth: roots out of the engine over the TOP faces (down the right fender, down the glacis, over the engine head)
- vein(b,[.98,.98,-.5],[1.14,.98,1.7],[0,1,0],{seed:sd+9,n:4,low:1});vein(b,[-.3,1.06,1.44],[-.62,.87,2.36],[0,1,.2],{seed:sd+5,n:3,r:.11,low:1});
- if(hi){knot(b,.62,E2+.02,-.95,.14,sd);vein(b,[.6,E2+.02,-1.0],[1.0,E2-.06,-.62],[0,1,0],{seed:sd+11,n:2,r:.1});vein(b,[-.74,E2+.02,-1.5],[-1.07,E1+.2,-1.0],[-1,.6,0],{seed:sd+13,n:3,r:.1});vein(b,[.3,1.46,.9],[.1,1.46,-.3],[0,1,0],{seed:sd+6,n:3,r:.08,amp:.1});}
+ vein(b,[.98,.98,-.12],[1.14,.98,1.7],[0,1,0],{seed:sd+9,sp:.16,low:1});vein(b,[-.3,1.06,1.44],[-.62,.87,2.36],[0,1,.2],{seed:sd+5,r:.11,low:1});
+ if(hi){knot(b,.62,E2+.02,EZ+.3,.14,sd);vein(b,[.6,E2+.02,EZ+.26],[1.0,E2-.06,EZ+.56],[0,1,0],{seed:sd+11,r:.08});vein(b,[-.74,E2+.02,EZ-.2],[-1.07,E1+.2,EZ+.3],[-1,.6,0],{seed:sd+13,r:.1});vein(b,[.3,1.46,.9],[.1,1.46,-.2],[0,1,0],{seed:sd+6,r:.08,amp:.1,sp:.2});}
  // red that survives shade: a glowing strip along the lower edge of both flanks and under the nose
- for(const s of [-1,1])skirt(b,[[s*1.4,.78,-2.2],[s*1.4,.78,1.9]],.14,[0,.8,0],{lean:.04});skirt(b,[[-.8,.3,2.5],[.8,.3,2.5]],.14,[0,.4,0]);
- // ---- loot: panniers on both rear fenders, a tail basket, all under rope nets ----
+ for(const s of [-1,1])skirt(b,[[s*1.4,.78,RST+.1],[s*1.4,.78,1.9]],.14,[0,.8,0],{lean:.04});skirt(b,[[-.8,.3,2.5],[.8,.3,2.5]],.14,[0,.4,0]);
+ // ---- loot: a pannier on each fender beside the engine, and the rack that overhangs the stern, under rope nets ----
  for(const s of [-1,1]){const x=s*1.13;
-  if(hi){for(const z of [-2.12,-.72]){b.tube([x-.28,.96,z],[x-.28,1.5,z],.03,st,{n:4});b.tube([x+.28,.96,z],[x+.28,1.42,z],.03,st,{n:4});}b.tube([x+.28,1.42,-2.12],[x+.28,1.42,-.72],.03,st,{n:4});b.tube([x+.28,1.2,-2.12],[x+.28,1.2,-.72],.025,st,{n:4});}
-  crate(b,x,.96,-1.75,.5,.4,.56,s*.12,{m:s>0?P.crate:P.crateD,mark:s>0?P.gold:P.flagLDF2});sack(b,x,.96,-1.08,.25,.52,{lx:s*.05,lz:.06,rot:s,m:s>0?P.sackL:P.sack});
-  if(hi)net(b,x,.96,-1.42,.58,.66,1.36,4);}
- if(hi){for(const s of [-1,1]){b.tube([s*.7,.62,-2.3],[s*.7,.62,-2.62],.035,st,{n:4});b.tube([s*.7,.62,-2.62],[s*.7,1.06,-2.62],.035,st,{n:4});}b.tube([-.7,1.06,-2.62],[.7,1.06,-2.62],.035,st,{n:4});b.tube([-.7,.62,-2.62],[.7,.62,-2.62],.035,st,{n:4});
-  crate(b,-.32,.62,-2.45,.56,.36,.28,0,{mark:P.gold});sack(b,.4,.62,-2.45,.17,.44,{rot:1,m:P.sackL});}
- else{cb(b,-.32,.62,-2.46,.56,.4,.34,P.crate);cb(b,.4,.62,-2.46,.36,.36,.34,P.sackL);}
+  if(hi){for(const z of [-1.56,-.76]){b.tube([x-.28,.96,z],[x-.28,1.5,z],.03,st,{n:4});b.tube([x+.28,.96,z],[x+.28,1.42,z],.03,st,{n:4});}b.tube([x+.28,1.42,-1.56],[x+.28,1.42,-.76],.03,st,{n:4});b.tube([x+.28,1.2,-1.56],[x+.28,1.2,-.76],.025,st,{n:4});}
+  crate(b,x,.96,-1.3,.5,.4,.46,s*.12,{m:s>0?P.crate:P.crateD,mark:s>0?P.gold:P.flagLDF2});sack(b,x,.96,-.92,.2,.46,{lx:s*.05,lz:.04,rot:s,m:s>0?P.sackL:P.sack});
+  if(hi)net(b,x,.96,-1.16,.58,.6,.8,3);}
+ // the rack (critic round 3): a deck cantilevered 1.06 m behind the tracks on two struts, a rail round it, loot piled on it
+ blk(b,0,.86,-2.14,2.3,.07,1.04,P.scrap,{ch:.03,bot:1});
+ for(const s of [-1,1])b.tube([s*.8,.44,RST+.02],[s*.98,.86,-2.58],.055,st,{n:hi?5:3});
+ if(hi){for(const s of [-1,1]){for(const z of [-1.7,-2.62])b.tube([s*1.11,.92,z],[s*1.11,1.38,z],.03,st,{n:4});b.tube([s*1.11,1.38,-1.7],[s*1.11,1.38,-2.62],.03,st,{n:4});}b.tube([-1.11,1.38,-2.62],[1.11,1.38,-2.62],.03,st,{n:4});b.tube([-1.11,1.14,-2.62],[1.11,1.14,-2.62],.025,st,{n:4});
+  crate(b,-.5,.93,-2.16,.84,.5,.7,.08,{mark:P.gold});crate(b,-.44,1.43,-2.2,.5,.3,.44,-.3,{m:P.crateD,lid:P.gold,strap:P.gold});sack(b,.52,.93,-2.12,.32,.72,{rot:1,lz:-.04,m:P.sackL});b.cyl(.06,.93,-2.42,.19,.5,P.rust,{n:7,topMat:P.ironD});
+  net(b,0,.93,-2.16,2.0,.82,.92,4);}
+ else{cb(b,-.5,.93,-2.16,.84,.6,.7,P.crate,{top:P.crateD});cb(b,.52,.93,-2.14,.56,.56,.6,P.sackL);}
 }
 function raiderGun(b,o){const sd=o.seed|0,hi=b.hi,n=hi?10:6,D=doc(o);
  b.cyl(0,0,0,.44,.1,P.ironD,{n,topMat:P.iron});if(hi)b.cyl(0,.1,0,.36,.05,P.gold,{n});
  blk(b,0,.1,.02,.46,.3,.62,P.hullD,{ch:.05});
- // the gun shield: two mismatched plates either side of the cradle, lower than the engine behind them (critic round 2)
- for(const s of [-1,1])b.at(s*.4,.08,.36,s*.16,q=>D?plate(q,0,0,.42,.44,D.paint,{t:.05,edge:P.gold,stripe:P.gold,sy:.42,sh:.12,bolt:P.gold,joint:.03,grime:0}):plate(q,0,0,.42,.44,s>0?pick(P.hullSet,sd+1):P.ironL,{t:.05,joint:.03}));
+ // the gun shield: two mismatched plates either side of the cradle; critic round 3: lower still (it tops out at 1.84 m), so the engine stands 40% above the turret line
+ for(const s of [-1,1])b.at(s*.4,.08,.36,s*.16,q=>D?plate(q,0,0,.42,.32,D.paint,{t:.05,edge:P.gold,stripe:P.gold,sy:.42,sh:.14,bolt:P.gold,joint:.03,grime:0}):plate(q,0,0,.42,.32,s>0?pick(P.hullSet,sd+1):P.ironL,{t:.05,joint:.03}));
  for(const s of [-1,1]){const x=s*.19,y=.3;b.tube([x,y,.2],[x,y,1.0],.085,P.ironD,{n:hi?7:4});b.tube([x,y,1.0],[x,y,1.66],.052,P.ironL,{n:hi?6:4});b.tube([x,y,1.56],[x,y,1.74],.085,P.ironD,{n:hi?6:4,caps:true});
   if(hi){b.tube([x,y,1.0],[x,y,1.04],.1,P.gold,{n:7});b.tube([x,y,.2],[x,y,.24],.1,P.gold,{n:7});zdisc(b,x,y,1.745,.05,6,P.redLow);}}
  // ammo drums, a red-lit sight
- if(hi){for(const s of [-1,1])xwheel(b,s*.24,s*.44,.22,-.08,.17,8,P.scrap,P.gold);cb(b,0,.4,.1,.12,.1,.26,P.ironD);b.quad([-.05,.42,.235],[.05,.42,.235],[.05,.48,.235],[-.05,.48,.235],P.red,[0,.45,0]);}
+ if(hi){for(const s of [-1,1])xwheel(b,s*.24,s*.44,.22,-.08,.17,8,P.scrap,P.gold);cb(b,0,.4,.1,.12,.06,.26,P.ironD);b.quad([-.05,.405,.235],[.05,.405,.235],[.05,.45,.235],[-.05,.45,.235],P.red,[0,.43,0]);}
 }
-// the town raider (one piece, at most the 162 triangles it had): the same oxide hull, the tall engine whose whole top glows
-// (the town raid is watched from above), the pale glacis plate, the red strip along both flanks
+// the town raider (one piece; 190 triangles: critic round 3 added the two stacks and the rack, it had 156): the same hull,
+// the tall engine whose whole top glows (the town raid is watched from above) between two tall stacks with red tops, the
+// pale glacis plate, the red strip along both flanks, the loot rack hanging out behind the tracks
 function raiderTown(b,o){const {z:EZ,y2:E2}=RE;
- for(const s of [-1,1])track(b,s,1.1,.56,-2.3,2.05,.9,{cf:.55,hf:.5,cr:.45,hr:.42,lod:0});
- xpr(b,[[-2.25,.5],[2.3,.45],[2.62,.7],[1.35,1.02],[-2.25,1.02]],-.86,.86,i=>i===0?null:i===2?P.hullL:P.hull,{cap:P.hullD});
+ for(const s of [-1,1])track(b,s,1.1,.56,RST,2.05,.9,{cf:.55,hf:.5,cr:.45,hr:.42,lod:0});
+ xpr(b,[[RST+.04,.5],[2.3,.45],[2.62,.7],[1.35,1.02],[RST+.04,1.02]],-.86,.86,i=>i===0?null:i===2?P.hullL:P.hull,{cap:P.hullD});
  b.quad([-.2,.76,2.42],[.62,.76,2.42],[.62,.985,1.56],[-.2,.985,1.56],P.plateMil,[0,-2,0]);
  b.loft([{p:K.rect(1.3,1.7,0,0,.5),y:1.02},{p:K.rect(1.02,1.16,0,0,.38),y:1.44}],(r,i)=>i===2?P.glassDead:P.hull,{topMat:P.ironD});b.quad([-.6,1.03,1.365],[.6,1.03,1.365],[.56,1.2,1.21],[-.56,1.2,1.21],P.red,[0,1,0]);
- cb(b,0,1.02,EZ,2.0,E2-1.02,1.8,P.ironL,{top:P.red});
- for(const s of [-1,1]){b.quad([s*1.005,1.6,-2.1],[s*1.005,1.6,-.8],[s*1.005,2.06,-.8],[s*1.005,2.06,-2.1],P.red,[0,1.8,EZ]);b.quad([s*1.44,.72,-2.2],[s*1.44,.72,1.9],[s*1.4,.9,1.9],[s*1.4,.9,-2.2],P.redDim,[0,.8,0]);
-  cb(b,s*1.13,.94,-1.4,.56,.5,1.3,s>0?P.crate:P.sackL);b.tube([s*.19,1.74,.5],[s*.19,1.74,2.1],.08,P.ironD,{n:3});}
- b.quad([-.8,1.5,-2.325],[.8,1.5,-2.325],[.8,2.06,-2.325],[-.8,2.06,-2.325],P.red,[0,1.8,EZ]);b.quad([-.8,1.72,-.515],[.8,1.72,-.515],[.8,2.1,-.515],[-.8,2.1,-.515],P.red,[0,1.8,EZ]);
- cb(b,0,E2,-.84,.72,.32,.6,P.goldD,{top:P.gold});cb(b,0,1.44,.42,.7,.4,.6,P.hullD);cb(b,0,.62,-2.5,1.3,.4,.34,P.crate);
+ cb(b,0,1.02,EZ,2.0,E2-1.02,1.3,P.ironL,{top:P.red});
+ for(const s of [-1,1]){b.quad([s*1.005,1.7,EZ-.5],[s*1.005,1.7,EZ+.5],[s*1.005,2.24,EZ+.5],[s*1.005,2.24,EZ-.5],P.red,[0,1.8,EZ]);b.quad([s*1.44,.72,RST+.1],[s*1.44,.72,1.9],[s*1.4,.9,1.9],[s*1.4,.9,RST+.1],P.redDim,[0,.8,0]);
+  cb(b,s*1.13,.94,-1.14,.56,.5,.84,s>0?P.crate:P.sackL);b.tube([s*.19,1.74,.5],[s*.19,1.74,2.1],.08,P.ironD,{n:3});
+  b.tube([s*1.24,.96,EZ+.45],[s*1.24,2.14,EZ+.45],.11,s>0?P.goldD:P.rust,{n:3});b.tube([s*1.24,2.14,EZ+.45],[s*1.24,2.58,EZ+.45],.13,P.red,{n:3});}
+ b.quad([-.8,1.6,EZ-.655],[.8,1.6,EZ-.655],[.8,2.26,EZ-.655],[-.8,2.26,EZ-.655],P.red,[0,1.8,EZ]);b.quad([-.8,1.86,EZ+.655],[.8,1.86,EZ+.655],[.8,2.3,EZ+.655],[-.8,2.3,EZ+.655],P.red,[0,1.8,EZ]);
+ cb(b,0,E2,EZ+.3,.72,.14,.44,P.goldD,{top:P.gold});cb(b,0,1.44,.42,.7,.4,.6,P.hullD);
+ cb(b,0,.86,-2.14,2.2,.1,1.04,P.scrap,{bot:1});cb(b,-.2,.96,-2.16,1.4,.62,.72,P.crate,{top:P.sackL});
 }
 
 // ------------------------------------------------------------------ par-breacher: the Siphon ----------------------------
@@ -281,24 +313,27 @@ function breacherHull(b,o){const sd=o.seed|0,hi=b.hi,hull=P.hull,hl=P.hullL,dk=P
  b.tube([0,3.98,-2.45],[0,3.98,-1.5],.06,st,{n:4});
  blk(b,0,3.9,-1.98,.46,.2,.46,P.ironD,{ch:.05});if(hi){b.tube([0,4.1,-1.98],[0,4.2,-1.98],.035,P.ironL,{n:4});b.cyl(0,4.19,-1.98,.2,.045,P.gold,{n:6,bot:true});}
  // the hose is infected: red-brown, its joints glowing; from the top tank's valve, down the right flank, to the lance
- const hose=mix(P.strap,P.fleshL,1),HP_=[[.3,TY2-.1,-1.02],[.5,3.0,-.82],[.98,2.3,-.74],[1.07,1.74,-.6],[1.07,1.72,.1],[.9,1.56,.62],[.42,1.62,1.2],[.22,1.5,1.72]];
+ const hose=mix(P.strap,P.fleshL,1),HP_=[[.3,TY2-.1,-1.02],[.5,3.0,-.82],[.98,2.3,-.74],[1.07,1.74,-.6],[1.07,1.72,.1],[.9,1.56,.5],[.42,1.62,.9],[.2,1.44,1.36]];
  if(hi)b.pipe(HP_,.085,hose,{n:6,joint:P.red});else for(let i=1;i<HP_.length;i++)b.tube(HP_[i-1],HP_[i],.09,hose,{n:3});
  if(hi)for(const s of [-1,1]){b.tube([s*.6,TY,TZ1],[s*.6,TY,TZ1+.12],.11,P.goldD,{n:6,caps:true});b.tube([s*.6,TY,TZ1+.08],[s*.3,TY+.6,TZ1+.12],.05,hose,{n:4});}
  // the infection has found the oxygen: thick roots out of the valve over the white tanks, and along both sponsons
- vein(b,[.12,3.87,-1.3],[.44,3.66,-2.7],[.4,.9,0],{seed:sd+7,n:4,low:1});vein(b,[-.3,3.78,-1.2],[-.95,2.76,-1.5],[-.8,.5,0],{seed:sd+9,n:3,r:.11,low:1});
- vein(b,[-1.5,1.37,-1.2],[-1.62,1.37,.5],[0,1,0],{seed:sd+4,n:3,r:.11,low:1});
- if(hi){knot(b,.1,3.87,-1.2,.14,sd+2);vein(b,[1.0,2.76,-1.4],[1.14,2.2,-2.7],[1,.2,0],{seed:sd+10,n:3,r:.1});vein(b,[1.5,1.37,-1.1],[1.42,1.37,.55],[0,1,0],{seed:sd+5,n:3,r:.1});vein(b,[-.3,1.36,.68],[-.9,1.64,.1],[0,1,0],{seed:sd+6,n:3,r:.09});}
+ vein(b,[.12,3.87,-1.3],[.44,3.66,-2.7],[.4,.9,0],{seed:sd+7,sp:.22,low:1});vein(b,[-.3,3.78,-1.2],[-.95,2.76,-1.5],[-.8,.5,0],{seed:sd+9,r:.11,sp:.24,low:1});
+ vein(b,[-1.5,1.37,-1.2],[-1.62,1.37,.5],[0,1,0],{seed:sd+4,r:.11,sp:.2,low:1});
+ if(hi){knot(b,.1,3.87,-1.2,.14,sd+2);vein(b,[1.0,2.76,-1.4],[1.14,2.2,-2.7],[1,.2,0],{seed:sd+10,r:.1,sp:.2});vein(b,[1.5,1.37,-1.1],[1.42,1.37,.55],[0,1,0],{seed:sd+5,r:.1,sp:.2});vein(b,[-.3,1.36,.68],[-.9,1.64,.1],[0,1,0],{seed:sd+6,r:.09,sp:.2});}
  // ---- the siphon lance: a ram housing on the nose (its hazard sides are the Siphon's one hazard element), the trophy on its roof ----
- const LY=1.08;ab(b,0,.62,1.16,1.3,.86,.84,dk,.09);
- for(const s of [-1,1])side(b,s,.655,.7,1.16,q=>plate(q,0,0,.72,.66,P.hazard,{haz:5,t:.04,grime:0}));
- deck(b,0,1.485,1.16,q=>trophy(q,sd%2?.16:-.16,-.26,.72,.5,sd));
- // the shaft, the COUPLING where it feeds (the siphon core: it glows), the pale hardened point
- const n=hi?8:5;b.tube([0,LY,1.56],[0,LY,1.96],.39,P.ironD,{n,caps:true});b.tube([0,LY,1.9],[0,LY,2.3],.25,st,{n});b.tube([0,LY,2.28],[0,LY,2.56],.34,P.red,{n,caps:true});
- b.tube([0,LY,2.54],[0,LY,2.72],.22,P.plateMil,{n:6});b.tube([0,LY,2.72],[0,LY,3.09],.22,tint(P.plateMil,1.2,.02),{n:6,r2:.02});
- if(hi){b.tube([0,LY,1.94],[0,LY,2.01],.41,P.goldD,{n});for(const z of [2.26,2.54])b.tube([0,LY,z],[0,LY,z+.05],.37,P.gold,{n});b.tube([0,LY,2.62],[0,LY,2.66],.24,P.ironD,{n:6});
-  for(const s of [-1,1]){b.tube([s*.78,1.0,.9],[s*.5,1.06,1.85],.07,st,{n:5});b.tube([s*.5,1.06,1.85],[s*.3,LY,2.3],.045,P.goldD,{n:5});}}
+ // 5E-2d2 critic round 3 ("the spike about a quarter longer, with a bright tip"): the lance ends where it did (3.09 m: the
+ // slot box's nose), so the housing stands 0.38 m further back on the glacis and its fat barrel is a short collar: 1.89 m of
+ // lance stands out ahead of the housing (it was 1.51), the last 0.3 m of the pale point a glowing HOT TIP.
+ const LY=1.08,LZ=.78;ab(b,0,.62,LZ,1.3,.86,.84,dk,.09);
+ for(const s of [-1,1])side(b,s,.655,.7,LZ,q=>plate(q,0,0,.72,.66,P.hazard,{haz:5,t:.04,grime:0}));
+ deck(b,0,1.485,LZ,q=>trophy(q,sd%2?.16:-.16,-.26,.72,.5,sd));
+ // the collar, the shaft, the COUPLING where it feeds (the siphon core: it glows), the pale hardened point, the hot tip
+ const n=hi?8:5;b.tube([0,LY,LZ+.4],[0,LY,LZ+.72],.39,P.ironD,{n,caps:true});b.tube([0,LY,LZ+.68],[0,LY,2.06],.22,st,{n});b.tube([0,LY,2.04],[0,LY,2.3],.32,P.red,{n,caps:true});
+ b.tube([0,LY,2.28],[0,LY,2.48],.2,P.plateMil,{n:6});b.tube([0,LY,2.48],[0,LY,2.82],.2,tint(P.plateMil,1.2,.02),{n:6,r2:.1});b.tube([0,LY,2.8],[0,LY,3.09],.105,P.redHot,{n:6,r2:.015});
+ if(hi){b.tube([0,LY,LZ+.7],[0,LY,LZ+.77],.41,P.goldD,{n});for(const z of [2.02,2.28])b.tube([0,LY,z],[0,LY,z+.05],.35,P.gold,{n});b.tube([0,LY,2.4],[0,LY,2.44],.22,P.ironD,{n:6});b.tube([0,LY,2.78],[0,LY,2.82],.125,P.gold,{n:6});
+  for(const s of [-1,1]){b.tube([s*.78,1.0,.6],[s*.46,1.06,1.56],.07,st,{n:5});b.tube([s*.46,1.06,1.56],[s*.28,LY,2.06],.045,P.goldD,{n:5});}}
  // red that survives shade: a glowing strip under the skirts of both flanks, under the lance housing and across the stern
- for(const s of [-1,1])skirt(b,[[s*1.985,.56,-2.95],[s*1.985,.56,.7]],.14,[0,.6,-1.1],{lean:.03});skirt(b,[[-.6,.46,1.59],[.6,.46,1.59]],.14,[0,.5,0]);skirt(b,[[-1.1,.5,-3.02],[1.1,.5,-3.02]],.14,[0,.6,0]);
+ for(const s of [-1,1])skirt(b,[[s*1.985,.56,-2.95],[s*1.985,.56,.7]],.14,[0,.6,-1.1],{lean:.03});skirt(b,[[-.6,.46,LZ+.43],[.6,.46,LZ+.43]],.14,[0,.5,0]);skirt(b,[[-1.1,.5,-3.02],[1.1,.5,-3.02]],.14,[0,.6,0]);
  // ---- loot: stolen oxygen bottles on the left, a crate and a sack on the right, a conquered colony's flag on a pole ----
  for(let k=0;k<3;k++){const z=-2.5+k*.4;b.cyl(-1.56,1.35,z,.16,.62,P.tank,{n:hi?7:4,band:r=>P.tank,topMat:P.goldD});if(hi)b.cyl(-1.56,1.6,z,.166,.12,P.strapR,{n:7,top:false});}
  if(hi){b.tube([-1.9,1.35,-2.7],[-1.9,1.75,-2.7],.025,st,{n:3});b.tube([-1.9,1.35,-1.5],[-1.9,1.75,-1.5],.025,st,{n:3});b.tube([-1.9,1.75,-2.7],[-1.9,1.75,-1.5],.025,st,{n:3});}
@@ -483,16 +518,22 @@ const SWARM_PIVOT=[0,1.0,-.1];
 function bar(b,a,c,w0,w1,y,t,m,o={}){const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz)||1,nx=-dz/L*.5,nz=dx/L*.5,p=[[a[0]+nx*w0,a[1]+nz*w0],[c[0]+nx*w1,c[1]+nz*w1],[c[0]-nx*w1,c[1]-nz*w1],[a[0]-nx*w0,a[1]-nz*w0]],ins=[(a[0]+c[0])/2,y+t/2,(a[1]+c[1])/2],V=(i,yy)=>[p[i][0],yy,p[i][1]];
  for(let i=0;i<4;i++){const j=(i+1)%4;b.quad(V(i,y),V(j,y),V(j,y+t),V(i,y+t),m,ins);}
  b.quad(V(0,y+t),V(1,y+t),V(2,y+t),V(3,y+t),o.top||tint(m,1.2,.012),ins);if(o.bot!==0)b.quad(V(0,y),V(1,y),V(2,y),V(3,y),tint(m,.7),ins);return b;}
-const SWARM_V=[{ang:1.05,len:.78,open:1,ay:.6,az:.36},{ang:.3,len:.58,open:.55,hold:1},{ang:.72,len:.74,open:.8,flag:1}];   // ay, az: where a boom starts (the raised pair lower and further forward, so it is long and still ends under 1.4 m)
+// 5E-2d2 critic round 3 ("the Grabber's claws are lost at phone size"): the pincers are 1.6 TIMES AS LONG, half as wide
+// again and PALE STEEL (the kit's tooth colour, about #d8c9a8) on shorter booms, so the claw is the biggest pale thing on
+// the buggy; and two of the three variants (1 and 2) fly a PENNANT from a whip aerial raked up from a rear corner of the
+// rack to the top of the 1.4 m slot box (the buggy's cage is 1.22 m: nothing may stand higher than the box). Found on
+// the way: variant 0's raised claws stood 1.49 m, outside the box (the style test builds one seed); every variant ends
+// under 1.4 m now.
+const SWARM_V=[{ang:1.25,len:.72,open:1,ay:.6,az:.36},{ang:.2,len:.36,open:.55,hold:1,whip:1},{ang:.6,len:.42,open:.8,whip:-1}];   // ay, az: where a boom starts (the raised pair lower and further forward, so it is long and still ends under 1.4 m); whip: the corner its aerial stands on
 // one loader boom with its grab claw (s = side): the boom rises at `ang` from the hood's shoulder to a knuckle, a hydraulic
 // ram under it, a two-finger pale steel pincer pointing forward. lite = the town model (flat faces, no ram).
-function claw(b,s,V,lite){const hi=b.hi,x=s*.32,A=[x,V.ay??.72,V.az??.26],BL=V.len,E=[x,.72+Math.sin(V.ang)*BL,.26+Math.cos(V.ang)*BL],jaw=tint(P.ironL,1.12,.01),tip=P.plateMil,t=.13,y=E[1]-.065,op=V.open;
+function claw(b,s,V,lite){const hi=b.hi,x=s*.32,A=[x,V.ay??.72,V.az??.26],BL=V.len,E=[x,A[1]+Math.sin(V.ang)*BL,A[2]+Math.cos(V.ang)*BL],jaw=P.tooth,tip=tint(P.tooth,1.1,.012),t=.17,y=E[1]-.085,op=V.open;
  b.tube(A,E,lite?.1:.095,P.hazard,{n:lite?3:4});
  if(!lite){b.tube([x,.5,.5],[x,(A[1]+E[1])/2-.03,(A[2]+E[2])/2+.04],.04,P.plateMil,{n:4});b.tube([x-.12,E[1],E[2]],[x+.12,E[1],E[2]],.105,P.goldD,{n:hi?6:4,caps:true});
   if(hi)b.tube([x,A[1]+(E[1]-A[1])*.45,A[2]+(E[2]-A[2])*.45],[x,A[1]+(E[1]-A[1])*.62,A[2]+(E[2]-A[2])*.62],.102,P.hazardD,{n:4});}
- const ez=E[2],o1=.17*op+.05,o2=.14*op+.04;
- bar(b,[x+s*.03,ez],[x+s*o1,ez+.2],.16,.13,y,t,jaw,{bot:lite?0:1});bar(b,[x+s*o1,ez+.17],[x+s*(o1-.11),ez+.36],.13,.05,y,t,tip,{bot:lite?0:1});
- bar(b,[x-s*.03,ez],[x-s*o2,ez+.2],.15,.12,y,t,jaw,{bot:lite?0:1});bar(b,[x-s*o2,ez+.17],[x-s*(o2-.1),ez+.36],.12,.05,y,t,tip,{bot:lite?0:1});
+ const ez=E[2],o1=.24*op+.07,o2=.19*op+.05;
+ bar(b,[x+s*.04,ez],[x+s*o1,ez+.32],.24,.2,y,t,jaw,{bot:lite?0:1});bar(b,[x+s*o1,ez+.27],[x+s*(o1-.17),ez+.58],.2,.07,y,t,tip,{bot:lite?0:1});
+ bar(b,[x-s*.04,ez],[x-s*o2,ez+.32],.22,.18,y,t,jaw,{bot:lite?0:1});bar(b,[x-s*o2,ez+.27],[x-s*(o2-.15),ez+.58],.18,.07,y,t,tip,{bot:lite?0:1});
  return E;}
 // the loot sack with the infection in its seam: a glowing red line down its back
 function lootSack(b,x,y,z,r,h,o){sack(b,x,y,z,r,h,o);b.tube([x,y+h*.14,z-r*.9],[x+(o.lx||0)*.6,y+h*.66,z-r*.8],r*.11,P.red,{n:3});return b;}
@@ -512,26 +553,27 @@ function swarmHull(b,o){const sd=o.seed|0,hi=b.hi,vi=((sd%3)+3)%3,V=SWARM_V[vi],
  // the engine behind the seat: a stern grille glowing red, a stack raked back; one thick root down the hood
  cb(b,0,.42,-.6,.52,.3,.4,st);stern(b,0,.44,-.805,q=>vent(q,0,0,.46,.25,3,{low:1,frame:P.ironD,f:.03}));
  stack(b,[[.3,.72,-.5],[.36,1.0,-.62],[.4,1.26,-.8]],.055,P.rust,{glow:P.redLow});
- vein(b,[.08,.82,.24],[-.1,.6,.9],[0,1,.4],{seed:sd+3,r:.065,n:2,amp:.07,low:1});
+ vein(b,[.08,.82,.24],[-.1,.6,.9],[0,1,.4],{seed:sd+3,r:.065,amp:.07,sp:.15,low:1});
  // red that survives shade: a glowing strip along both sides of the chassis, between the tyres
  for(const s of [-1,1])skirt(b,[[s*.32,.28,-.92],[s*.32,.28,.84]],.12,[0,.3,0],{lean:.03});
  // the grab claws on their booms; variant 1 carries a stolen crate between them
  let E;for(const s of [-1,1])E=claw(b,s,V,false);
- if(V.hold)crate(b,0,E[1]-.2,E[2]+.2,.32,.3,.3,.15,{m:P.plateMil,mark:P.flagLDF2,strap:0});
+ if(V.hold)crate(b,0,E[1]-.2,E[2]+.3,.3,.3,.3,.15,{m:P.crate,mark:P.flagLDF2,strap:0});
  // the loot hanging off the back in a rack: the sack bigger than the seat; what else rides there changes with the variant
  if(hi){for(const s of [-1,1]){b.tube([s*.36,.5,-.78],[s*.36,.5,-1.17],.026,st,{n:3});b.tube([s*.36,.5,-1.17],[s*.36,.86,-1.18],.026,st,{n:3});}b.tube([-.36,.86,-1.18],[.36,.86,-1.18],.026,st,{n:3});b.tube([-.36,.5,-1.17],[.36,.5,-1.17],.026,st,{n:3});}
  if(vi===0)lootSack(b,0,.5,-.78,.42,.88,{rot:.4,lz:.05,lx:.04,m:P.sackL});
  else if(vi===1){lootSack(b,-.14,.5,-.82,.34,.84,{rot:1.3,lz:.04,m:P.sack});b.cyl(.27,.5,-.94,.16,.5,P.rust,{n:hi?7:5,topMat:P.ironD});}
- else{lootSack(b,-.13,.5,-.84,.31,.72,{rot:.9,lx:.03,m:P.sackL});sack(b,.22,.5,-.9,.25,.56,{rot:2.2,lx:.03,m:tint(P.sack,.8)});
-  // the flag: a conquered colony's pennant on a whip over the cage
-  b.tube([-.34,1.17,-.5],[-.39,1.39,-.6],.022,st,{n:3});b.at(-.39,1.385,-.6,PI+.3,q=>{const m=pick(P.flagSet,sd+1);for(const z of [-9,9])q.quad([0,0,0],[.46,-.04,0],[.46,-.24,0],[0,-.3,0],m,[0,0,z]);});}
+ else{lootSack(b,-.13,.5,-.84,.31,.72,{rot:.9,lx:.03,m:P.sackL});sack(b,.22,.5,-.9,.25,.56,{rot:2.2,lx:.03,m:tint(P.sack,.8)});}
+ // the whip aerial (critic round 3; variants 1 and 2, HIGH and LOW): raked up from a rear corner of the rack, a conquered colony's pennant at its tip
+ if(V.whip){const w=V.whip,m=pick(P.flagSet,sd+1);b.tube([w*.36,.5,-1.1],[w*.42,1.385,-1.17],.026,st,{n:3,r2:.014});
+  b.at(w*.42,1.385,-1.165,w>0?PI+.22:-.22,q=>{for(const z of [-9,9]){q.quad([0,0,0],[.34,-.03,0],[.34,-.21,0],[0,-.27,0],m,[0,0,z]);q.tri([.34,-.03,0],[.6,-.12,0],[.34,-.21,0],m,[0,0,z]);}});}
  if(hi&&vi!==2)net(b,0,.5,-.82,.7,.5,.5,2,{r:.018});
 }
 function swarmGun(b,o){const hi=b.hi;b.cyl(0,.17,-.12,.1,.05,P.ironD,{n:hi?8:5,topMat:P.goldD});cb(b,0,.22,-.1,.15,.09,.2,P.hullD);
  for(const s of [-1,1]){b.tube([s*.04,.26,-.04],[s*.04,.26,.3],.024,P.ironD,{n:hi?5:3});if(hi)b.tube([s*.04,.26,.26],[s*.04,.26,.32],.034,P.goldD,{n:5,caps:true});}
 }
 // the town Grabber (one piece, 250 triangles; it had 252): the oxide hood, the bold yellow booms, the pale sack, the red seat
-function swarmTown(b,o){const sd=o.seed|0,vi=((sd%3)+3)%3,V=[{ang:.8,len:.7,open:1},{ang:.3,len:.58,open:.55},{ang:.55,len:.66,open:.8}][vi],   /* the town model keeps its old height (the raid fits it to its own footprint): the booms a little lower */pm=pick(P.hullSet,sd+1),cage=vi===1?P.rust:vi===2?P.ironL:P.iron;
+function swarmTown(b,o){const sd=o.seed|0,vi=((sd%3)+3)%3,V=[{ang:.9,len:.5,open:1},{ang:.2,len:.36,open:.55},{ang:.6,len:.42,open:.8}][vi],   /* the town model keeps its old height (the raid fits it to its own footprint): the booms a little lower; critic round 3: the same long pale pincers on shorter booms */pm=pick(P.hullSet,sd+1),cage=vi===1?P.rust:vi===2?P.ironL:P.iron;
  for(const s of [-1,1])for(const z of [.52,-.62])xwheel(b,s*.48,s*.78,.33,z,.33,5,P.tyre,null,{face:s>0===(z>0)?P.ironL:P.goldD,rot:.3});
  cb(b,0,.27,-.08,.62,.15,1.86,P.redDim);
  xpr(b,[[.12,.42],[.9,.42],[.96,.54],[.3,.8],[.12,.8]],-.33,.33,i=>i===0?null:i===2||i===3?pm:P.hullD,{cap:tint(pm,.82)});
@@ -552,27 +594,41 @@ function swarmTown(b,o){const sd=o.seed|0,vi=((sd%3)+3)%3,V=[{ang:.8,len:.7,open
 // The HEART is the ram's core: a glowing slit down the prow's tip and a glowing hatch in the ram's top behind it, thick
 // roots creeping out over both faces.
 const BRUTE_PIVOT=[0,2.6,-2.15];
-// the ram head: plan rings (the tip toward +z); lean = how far the top is pulled back
-const RAM={hw:2.65,z0:2.4,z1:2.95,zt:3.9,tw:.5,y0:.22,y1:.52,y2:2.74,y3:2.96,lean:.3};
-const ramRing=(y,inset=0,dz=0)=>{const {hw,z0,z1,zt,tw}=RAM,w=hw-inset;return {p:[[-w,z0+dz],[-w,z1+dz-inset*.4],[-tw,zt+dz-inset],[tw,zt+dz-inset],[w,z1+dz-inset*.4],[w,z0+dz]],y};};
-function ramHead(b,o,lite){const sd=o.seed|0,M=P.wreck,H=P.hullSet,{hw,z1,zt,tw,y1,y2,y3,lean}=RAM;
- b.loft([ramRing(RAM.y0,.1),ramRing(y1,-.06),ramRing(y1,0),ramRing(y2,0,-lean),ramRing(y3,.14,-lean)],(r,i)=>r<2?P.ironD:r===3?tint(M,1.15,.01):i===5?P.wreckD:i===2?P.ironD:i===0||i===4?tint(M,.8):i===1?M:tint(M,.9),{topMat:tint(M,1.05),bot:!lite});
- const L=Math.hypot(hw-tw,zt-z1),ry=Math.atan2(zt-z1,hw-tw),rx=-Math.atan2(lean,y2-y1),ym=1.0,zf=t=>-lean*(t-y1)/(y2-y1),BW=L-.2;
- // the HEART: the core glows down the prow's tip (two welded bars across it) and through a hatch in the ram's top
- b.at(0,y1,zt+.012,0,q=>vent(q,0,.2,.8,1.86,2,{low:1,heart:1,frame:P.wreckD,f:0}),rx);
- b.quad([-.4,y3+.012,2.4],[.4,y3+.012,2.4],[.4,y3+.012,3.12],[-.4,y3+.012,3.12],P.red,[0,0,0]);b.quad([-.24,y3+.016,2.54],[.24,y3+.016,2.54],[.24,y3+.016,2.98],[-.24,y3+.016,2.98],P.redHot,[0,0,0]);
- if(!lite)for(const z of [2.62,2.9])cb(b,0,y3+.01,z,.92,.07,.09,P.wreckD);
- // the LEFT face: a torn length of hazard barrier welded across it, a rust patch and the trophy above it
+// 5E-2d2 critic round 3 ("the Wrecker reads as a boxy barge with lit windows": the ram was a solid arrowhead with a
+// metre-wide flat tip, its faces swept back 24 degrees, and the heart was three lit rectangles stacked on that tip). It is
+// a V-PLOUGH now: two BLADES (0.3 m thick, open behind: the beam and the push girders show between them from above) swept
+// back 35 degrees from a sharp prow, a cutting lip pushed forward at the foot, the face leaning back and curling forward
+// again at the top; FOUR PALE GIRDER TEETH welded low on the blades stick out 0.6 m ahead of them; and the heart is ONE
+// VENT SLIT: the seam down the prow between two rust posts, where the core glows through (a slit 0.2 m wide and 1.9 m
+// tall: never a window). The same 5.3 m width, inside the same slot box (the prow's lip at 3.9 m, the teeth at 3.95 m of 4).
+const RAM={hw:2.65,z1:1.96,zt:3.74,tw:.1,th:.3,y0:.22,y1:.55,y2:2.5,y3:2.82,lean:.34,lip:.16,curl:.16};
+function ramHead(b,o,lite){const sd=o.seed|0,M=P.wreck,H=P.hullSet,{hw,z1,zt,tw,th,y0,y1,y2,y3,lean,lip,curl}=RAM,sl=(zt-z1)/(hw-tw),ti=th*Math.hypot(1,sl),n3=lite?3:4;
+ // the two blades: rings of four (outer rear, outer at the prow, inner at the prow, inner rear) at the foot lip, the foot, the lean and the curl
+ for(const s of [-1,1]){const ring=(y,dz,ins=0)=>[[s*hw,y,z1+dz],[s*tw,y,zt+dz],[s*tw,y,zt+dz-ti+ins],[s*hw,y,z1+dz-ti+ins]],RG=[ring(y0,lip),ring(y1,0),ring(y2,-lean),ring(y3,curl-lean,.1)],c=[s*(hw+tw)/2,(y0+y3)/2,(z1+zt-ti)/2-lean/2];
+  skin(b,RG,(r,i)=>i===0?(r===0?P.ironD:r===2?tint(M,1.15,.01):s<0?M:tint(M,.9)):i===2?P.wreckD:tint(M,.8),c);fan(b,RG[3],tint(M,1.05),[c[0],-9,c[2]]);if(!lite)fan(b,RG[0],P.ironD,[c[0],9,c[2]]);
+  // a rust post either side of the seam, a rust girder welded along the top of each blade
+  b.tube([s*(tw+.13),y1-.24,zt+.07],[s*(tw+.13),y3+.12,zt+curl-lean+.07],.12,P.rust,{n:n3,caps:!lite});
+  if(lite)b.tube([s*tw*2,y3+.06,zt+curl-lean-ti/2],[s*(hw-.1),y3+.06,z1+curl-lean-ti/2],.14,P.rust,{n:3});else girder(b,[s*tw*2,y3+.06,zt+curl-lean-ti/2],[s*(hw-.1),y3+.06,z1+curl-lean-ti/2],.13,P.rust);
+  // the teeth: pale girders welded low on the blade, 0.6 m out ahead of its face, cut to a chisel point
+  // (a GIRDER, never a spike: a flat web 0.14 m thick, tall where it is welded on, under a wider top flange, its end cut off square on the slant)
+  for(const t of [.27,.67]){const x=s*(tw+(hw-tw)*t),zf=zt-(Math.abs(x)-tw)*sl,tm=P.tooth;
+   xpr(b,[[zf-.2,1.15],[zf+.5,.97],[zf+.72,.66],[zf+.62,.56],[zf-.2,.78]],x-.07,x+.07,i=>lite&&i>1?null:i===0?tint(tm,1.1,.01):i===1?tm:tint(tm,.7),{cap:tint(tm,.88)});
+   if(!lite){b.quad([x-.17,1.165,zf-.2],[x+.17,1.165,zf-.2],[x+.17,.985,zf+.5],[x-.17,.985,zf+.5],tint(tm,1.14,.012),[x,0,zf]);b.quad([x-.17,.985,zf+.5],[x+.17,.985,zf+.5],[x+.13,.68,zf+.725],[x-.13,.68,zf+.725],tm,[x,.6,zf]);
+    if(b.hi)cb(b,x,.74,zf+lip*.3-.04,.4,.5,.1,P.wreckD);}}}
+ // the HEART: the one vent slit, the seam down the prow (a hot line in the red)
+ b.quad([-tw-.03,y1-.1,zt-.03],[tw+.03,y1-.1,zt-.03],[tw+.03,y2-.05,zt-lean-.03],[-tw-.03,y2-.05,zt-lean-.03],P.red,[0,1,0]);b.quad([-.04,y1,zt-.02],[.04,y1,zt-.02],[.04,y2-.15,zt-lean-.02],[-.04,y2-.15,zt-lean-.02],P.redHot,[0,1,0]);
+ const L=Math.hypot(hw-tw,zt-z1),ry=Math.atan2(zt-z1,hw-tw),rx=-Math.atan2(lean,y2-y1),ym=.8,zf=t=>-lean*(t-y1)/(y2-y1),BW=L-.2;
+ // the LEFT blade: a torn length of hazard barrier welded across it, a rust patch and the trophy above it
  const band=(q,x0,x1)=>{if(!lite)return plate(q,(x0+x1)/2,0,x1-x0,.86,P.hazard,{haz:Math.max(3,Math.round((x1-x0)*3)),t:.05,bolts:0,grime:0});q.quad([x0,0,.02],[x1,0,.02],[x1,.86,.02],[x0,.86,.02],P.hazard,[0,0,-1]);
    const n=Math.max(2,Math.round((x1-x0)*1.3));for(let k=0;k<n;k++){const xa=x0+.1+k*(x1-x0)/n;q.quad([xa,0,.03],[xa+.3,0,.03],[Math.min(x1,xa+.6),.86,.03],[xa+.3,.86,.03],P.hazardD,[0,0,-1]);}};
- b.at(-(hw+tw)/2,ym,(z1+zt)/2+zf(ym)+.012,-ry,q=>{band(q,-BW/2,BW*.22);
-  if(lite)q.quad([-.9,1.0,.02],[.3,1.0,.02],[.3,1.6,.02],[-.9,1.6,.02],P.rust,[0,0,-1]);
-  else{plate(q,.2,1.0,1.1,.62,P.rust,{t:.05});trophy(q,-.72,1.04,.62,.44,sd);vein(q,[BW/2-.02,1.3,.03],[BW*.22+.1,.5,.03],[0,0,1],{seed:sd+6,r:.12,n:2});if(q.hi)scorch(q,.75,.5,.4,sd);}},rx);
- // the RIGHT face: three patch plates (oxide, bare steel, one pale), and the thick root out of the core across them
+ b.at(-(hw+tw)/2,ym,(z1+zt)/2+zf(ym)+.012,-ry,q=>{band(q,-BW/2,BW*.2);
+  if(lite)q.quad([-.9,1.0,.02],[.3,1.0,.02],[.3,1.56,.02],[-.9,1.56,.02],P.rust,[0,0,-1]);
+  else{plate(q,.2,.98,1.1,.6,P.rust,{t:.05});trophy(q,-.78,1.02,.62,.44,sd);vein(q,[BW/2-.05,1.2,.03],[BW*.2+.1,.5,.03],[0,0,1],{seed:sd+6,r:.12});if(q.hi)scorch(q,.75,.5,.4,sd);}},rx);
+ // the RIGHT blade: three patch plates (oxide, bare steel, one pale), and the thick root out of the seam across them
  b.at((hw+tw)/2,ym,(z1+zt)/2+zf(ym)+.012,ry,q=>{
-  if(lite){q.quad([-.95,-.3,.02],[.0,-.3,.02],[.0,.8,.02],[-.95,.8,.02],pick(H,sd),[0,0,-1]);q.quad([-.6,.95,.02],[.6,.95,.02],[.6,1.56,.02],[-.6,1.56,.02],pick(P.plateSet,sd),[0,0,-1]);}
-  else{plate(q,-.5,-.3,1.0,1.12,pick(H,sd),{t:.06});plate(q,.56,.02,.92,.8,P.ironL,{t:.05});plate(q,.1,.98,1.24,.6,pick(P.plateSet,sd),{t:.05});if(q.hi)scorch(q,.6,.4,.36,sd+2);}
-  if(!lite)vein(q,[-BW/2+.02,.9,.03],[BW/2-.35,1.3,.03],[0,0,1],{seed:sd+5,r:.13,n:3,low:1});},rx);
+  if(lite){q.quad([-.95,-.1,.02],[.0,-.1,.02],[.0,.86,.02],[-.95,.86,.02],pick(H,sd),[0,0,-1]);q.quad([-.6,.98,.02],[.6,.98,.02],[.6,1.56,.02],[-.6,1.56,.02],pick(P.plateSet,sd),[0,0,-1]);}
+  else{plate(q,-.5,-.1,1.0,.98,pick(H,sd),{t:.06});plate(q,.56,.1,.92,.76,P.ironL,{t:.05});plate(q,.1,.98,1.24,.58,pick(P.plateSet,sd),{t:.05});if(q.hi)scorch(q,.6,.4,.36,sd+2);}
+  if(!lite)vein(q,[-BW/2+.05,.9,.03],[BW/2-.4,1.3,.03],[0,0,1],{seed:sd+5,r:.13,low:1});},rx);
 }
 function bruteHull(b,o){const sd=o.seed|0,hi=b.hi,hull=P.hull,hl=P.hullL,dk=P.hullD,st=P.iron,S=P.plateSet,H=P.hullSet,R=K.rect,CZ=-2.15;
  const W=[[-3.0,.5,.47],[-2.0,.5,.47],[-1.0,.5,.47],[0,.5,.47],[.74,.94,.3],[-3.45,.9,.3]];
@@ -596,17 +652,15 @@ function bruteHull(b,o){const sd=o.seed|0,hi=b.hi,hull=P.hull,hl=P.hullL,dk=P.hu
  sack(b,-1.5,1.84,-2.0,.36,.58,{rot:.5,lz:-.05,m:P.sackL});
  // ---- THE RAM ----
  // the beam out of the glacis and the two push girders
- ab(b,0,.85,1.75,1.16,1.1,2.1,P.rust,.1);cb(b,0,.81,1.2,1.26,1.18,.22,P.ironD);
- for(const s of [-1,1]){girder(b,[s*.95,1.95,.5],[s*1.9,2.3,2.5],.15,P.rust);girder(b,[s*1.3,1.0,1.25],[s*2.2,.9,2.5],.13,P.ironD);}
+ ab(b,0,.85,1.85,1.16,1.1,2.3,P.rust,.1);cb(b,0,.81,1.2,1.26,1.18,.22,P.ironD);
+ for(const s of [-1,1]){girder(b,[s*.95,1.95,.5],[s*1.9,2.3,1.86],.15,P.rust);girder(b,[s*1.3,1.0,1.25],[s*2.2,.9,1.88],.13,P.ironD);}
  ramHead(b,o,false);
- // a rust girder welded along the top of each face
- for(const s of [-1,1])girder(b,[s*RAM.tw*1.1,RAM.y3+.06,RAM.zt-RAM.lean-.3],[s*(RAM.hw-.1),RAM.y3+.06,RAM.z1-RAM.lean-.2],.13,P.rust);
  // the growth: roots along the beam, the deck and a sponson (TOP faces)
- vein(b,[.12,1.98,2.3],[-.2,1.98,.85],[0,1,0],{seed:sd+8,n:2,low:1});vein(b,[-1.5,1.87,-1.3],[-1.42,1.87,1.0],[0,1,0],{seed:sd+9,n:3,r:.11,low:1});
- if(hi)vein(b,[.6,2.08,-.55],[.35,2.08,.6],[0,1,0],{seed:sd+4,n:2,r:.1});
+ vein(b,[.12,1.98,2.7],[-.2,1.98,.85],[0,1,0],{seed:sd+8,low:1});vein(b,[-1.5,1.87,-1.3],[-1.42,1.87,1.0],[0,1,0],{seed:sd+9,r:.11,sp:.2,low:1});
+ if(hi)vein(b,[.6,2.08,-.55],[.35,2.08,.6],[0,1,0],{seed:sd+4,r:.1});
  // red that survives shade: a glowing strip under the skirts of both flanks, across the stern, and along the ram's cutting edge
  for(const s of [-1,1])skirt(b,[[s*1.99,.6,-3.85],[s*1.99,.6,1.2]],.15,[0,.7,-1.3],{lean:.04});skirt(b,[[-1.0,.56,-3.9],[1.0,.56,-3.9]],.14,[0,.6,0]);
- skirt(b,[[-(RAM.hw-.06),.3,RAM.z1],[-RAM.tw,.3,RAM.zt-.02],[RAM.tw,.3,RAM.zt-.02],[RAM.hw-.06,.3,RAM.z1]],.16,[0,.3,2.4],{lean:.05});
+ skirt(b,[[-(RAM.hw-.06),.3,RAM.z1+RAM.lip],[-RAM.tw,.3,RAM.zt+RAM.lip-.02],[RAM.tw,.3,RAM.zt+RAM.lip-.02],[RAM.hw-.06,.3,RAM.z1+RAM.lip]],.16,[0,.3,1.9],{lean:.05});
 }
 function bruteGun(b,o){const sd=o.seed|0,hi=b.hi,R=K.rect,H=P.hullSet,n=hi?10:6,nb=hi?8:5,y=.4;
  // small and plain (critic round 2): no gold ring, no gold frame, no glowing ring; the ram is what this machine is
@@ -626,8 +680,8 @@ function bruteTown(b,o){const sd=o.seed|0,H=P.hullSet,R=K.rect,CZ=-2.15;
  b.loft([{p:R(2.1,2.9,0,0,CZ),y:2.05},{p:R(1.84,2.5,0,0,CZ),y:2.6}],(r,i)=>i===1?P.ironL:i===3?pick(H,sd+2):P.hull,{topMat:P.hullD});
  b.quad([-.9,.8,-3.9],[.9,.8,-3.9],[.9,1.5,-3.9],[-.9,1.5,-3.9],P.red,[0,1,0]);
  b.at(0,2.6,CZ,0,q=>{q.loft([{p:R(1.66,1.76,.34),y:.16},{p:R(1.3,1.4,.28),y:.66}],(r,i)=>i%2?pick(H,sd+i):P.hull,{topMat:P.hullD});q.tube([0,.4,.8],[0,.4,1.6],.2,P.ironD,{n:4});});
- cb(b,0,.85,1.75,1.16,1.1,2.1,P.rust);ramHead(b,o,true);
- for(const s of [-1,1]){b.tube([s*.95,1.95,.5],[s*1.9,2.3,2.5],.16,P.rust,{n:3});b.tube([s*.86,2.05,-3.46],[s*.96,4.0,-3.62],.19,s>0?P.ironL:P.rust,{n:3});
+ cb(b,0,.85,1.85,1.16,1.1,2.3,P.rust);ramHead(b,o,true);
+ for(const s of [-1,1]){b.tube([s*.95,1.95,.5],[s*1.9,2.3,1.86],.16,P.rust,{n:3});b.tube([s*.86,2.05,-3.46],[s*.96,4.0,-3.62],.19,s>0?P.ironL:P.rust,{n:3});
   cb(b,s*1.5,1.84,-3.2,.8,.62,1.0,s>0?P.crate:P.sackL);b.quad([s*2.03,.6,-3.85],[s*2.03,.6,1.2],[s*1.99,.78,1.2],[s*1.99,.78,-3.85],P.redDim,[0,.7,0]);}
 }
 
@@ -772,25 +826,51 @@ function general(b,o,g){const D=doc(o);if(!D)return;const hi=b.hi;
   if(hi)for(const k of [-1,0,1])b.quad([e*x-w*.3,y+.124,z+k*d*.26-.05],[e*x,y+.124,z+k*d*.26+.07],[e*x,y+.124,z+k*d*.26+.15],[e*x-w*.3,y+.124,z+k*d*.26+.03],P.gold,[0,0,0]).quad([e*x+w*.3,y+.124,z+k*d*.26-.05],[e*x,y+.124,z+k*d*.26+.07],[e*x,y+.124,z+k*d*.26+.15],[e*x+w*.3,y+.124,z+k*d*.26+.03],P.gold,[0,0,0]);}
  if(g.gold)g.gold(b,hi,D);
 }
-const RAIDER_CMD={pole:[.06,.62,-2.47],top:4.52,s:1,rails:[[1.4,.94,-2.2,1.95]],pads:[[1.1,.93,1.4,.62,1.1]],   // (5E-2d2 critic round 2: the standard stands in the tail basket, behind the tall engine)
-  gold(b,hi){for(const s of [-1,1])trim(b,[s*.84,1.03,-.5],[s*.84,1.03,1.55],.035);if(hi)b.loft([{p:K.rect(2.18,1.9,.17,0,RE.z),y:RE.y2-.2},{p:K.rect(2.18,1.9,.17,0,RE.z),y:RE.y2-.12}],P.gold,{top:false});}},
+const RAIDER_CMD={pole:[.06,.9,-2.5],top:4.52,s:1,rails:[[1.4,.94,RST+.1,1.95]],pads:[[1.1,.93,1.4,.62,1.1]],   // (5E-2d2 critic round 2: the standard stands at the tail, behind the tall engine; round 3: on the overhanging rack)
+  gold(b,hi){for(const s of [-1,1])trim(b,[s*.84,1.03,-.5],[s*.84,1.03,1.55],.035);if(hi)b.loft([{p:K.rect(2.18,1.38,.17,0,RE.z),y:RE.y2-.2},{p:K.rect(2.18,1.38,.17,0,RE.z),y:RE.y2-.12}],P.gold,{top:false});}},
  SENTINEL_CMD={gun:{pole:[-2.0,ST.RY,-1.42],top:5.72,s:1.25},   /* the standard on the turret roof's left rear corner (gun frame: 7.72 m over the ground), where the plain unit flies its stolen banner */rails:[[2.27,1.75,-2.72,2.62]],pads:[[1.83,1.75,2.12,.96,1.05]],
   gold(b,hi){for(const s of [-1,1])trim(b,[s*1.36,2.02,-2.3],[s*1.36,2.02,1.9],.045);if(hi)for(const s of [-1,1])b.gem(s*2.06,1.86,2.68,.09,.16,.09,P.gold);}},
  COMMAND_CMD={pole:[0,6.0,-1.15],top:8.34,s:1.3,rails:[[2.18,3.32,-2.66,.46],[2.26,1.65,.5,2.5]],pads:[[1.78,1.65,2.24,.96,.72]],
   gold(b,hi){for(const s of [-1,1])trim(b,[s*1.32,1.92,-2.7],[s*1.32,1.92,1.9],.045);}};
 
+// ------------------------------------------------------------------ the paint --------------------------------------------
+// 5E-2d2 critic round 3 ("toys from another game: flat, saturated, crushed blacks" beside the owner's Meshy tank; a fifth
+// of each unit's pixels at a value of 5% or less). One pass over a finished unit's vertex colours (the glowing ones are
+// left alone), so no part can be forgotten and nothing costs a triangle:
+//  - GRIME, a gradient: the bottom third is mixed toward lunar dust (darker AND dustier, most at the tracks), the top
+//    third is a tenth lighter, and every vertex carries its own small tone (the faces that meet there share it), so a
+//    big face is never one flat colour;
+//  - faces that do not look up take a little of the ground's bounce (green and blue up by a part of what red has over
+//    them): in shade the tone mapper's toe drops the two small channels of a red-brown to nothing and the flank read as
+//    pure saturated red;
+//  - the TOE: nothing on a unit is darker than warm dark steel. The tone mapper shows a colour under about 0.02 as
+//    black, and a track face in shade gets a quarter of the light: every colour under 2 x TOE is lifted along a smooth
+//    curve (0 -> TOE, 2 x TOE -> itself, the order of the darks kept), neutral-warm, never red. On screen: about #1c1614
+//    for the darkest face in shade, #3d3533 in the sun.
+// y0 = how far the part sits above the ground (a gun is built round its own pivot), H = the unit's height.
+const TOE=[.085,.08,.082],DUST=[.16,.146,.136];   // (a touch of blue in both: the Parasites' warm ambient turns a neutral dark brown, and tracks are steel)
+function paint(b,y0,H){let top=0;if(!(H>0)){for(const B of [b.buf.main,b.buf.det])for(let i=1;i<B.P.length;i+=3)if(B.P[i]>top)top=B.P[i];H=top+y0||1;}
+ for(const B of [b.buf.main,b.buf.det]){const P=B.P,N=B.N,A=B.A;for(let v=0,j=0,k=0;v<B.n;v++,j+=3,k+=4){if(A[k+3]>0)continue;
+   const y=Math.min(1,Math.max(0,(P[j+1]+y0)/H)),s=1-Math.abs(N[j+1]),lo=Math.max(0,1-y/.36),hiT=Math.max(0,(y-.55)/.45),d=.34*lo*lo*(3-2*lo)+.06*s,
+    m=(.93+.14*WK.hash(Math.imul(Math.round(P[j]*7),73856093)^Math.imul(Math.round(P[j+1]*7),19349663)^Math.imul(Math.round(P[j+2]*7),83492791)))*(1+.1*hiT*hiT);
+   let r=A[k],g=A[k+1],c=A[k+2];g+=.09*s*Math.max(0,r-g);c+=.09*s*Math.max(0,r-c);
+   r=(r+(DUST[0]-r)*d)*m;g=(g+(DUST[1]-g)*d)*m;c=(c+(DUST[2]-c)*d)*m;
+   const t=Math.max(0,1-Math.max(r,g,c)/(2*TOE[0])),t2=t*t;A[k]=r+TOE[0]*t2;A[k+1]=g+TOE[1]*t2;A[k+2]=c+TOE[2]*t2;}}}
+
 // ------------------------------------------------------------------ registration ----------------------------------------
 // one slot = hull + gun: o.part picks a half (the gun in its own frame); with no o.part the gun stands at its pivot
 function unit(hull,gun,pivot,town,cmd,size){return (b,o)=>{use(b);if(o.cmd&&!(cmd&&typeof DOCTRINE[o.cmd]==='number'))o=Object.assign({},o,{cmd:null});   // not a doctrine, or a unit that is never a general
-  if(o.town&&town){const h=b.hi;b.hi=false;try{town(b,o);}finally{b.hi=h;}return fit(b,size,size===TOWN.drone);}const part=o.part;
+  if(o.town&&town){const h=b.hi;b.hi=false;try{town(b,o);}finally{b.hi=h;}paint(b,0,0);return fit(b,size,size===TOWN.drone);}const part=o.part;
   if(part!=='gun'){hull(b,o);if(o.cmd&&cmd)general(b,o,cmd);}
-  if(part!=='hull'&&gun){const ao=b.aoMin,gs=q=>{gun(q,o);if(o.cmd&&cmd&&cmd.gun)standard(q,o,cmd.gun);};b.aoMin=1;if(part==='gun')gs(b);else b.at(pivot[0],pivot[1],pivot[2],0,gs);b.aoMin=ao;}};}
-WK.model('par-raider',unit(raiderHull,raiderGun,RAIDER_PIVOT,raiderTown,RAIDER_CMD,TOWN.raider),{aoH:1.6,aoMin:.56});
-WK.model('par-breacher',unit(breacherHull,breacherGun,BREACHER_PIVOT,null,null),{aoH:2.2,aoMin:.56});
-WK.model('par-sentinel',unit(sentinelHull,sentinelGun,SENTINEL_PIVOT,sentinelTown,SENTINEL_CMD,TOWN.sentinel),{aoH:2.4,aoMin:.56});
-WK.model('par-command',unit(commandHull,commandGun,COMMAND_PIVOT,null,COMMAND_CMD),{aoH:2.4,aoMin:.56});
-WK.model('par-swarm',unit(swarmHull,swarmGun,SWARM_PIVOT,swarmTown,null,TOWN.swarm),{aoH:.9,aoMin:.56});
-WK.model('par-brute',unit(bruteHull,bruteGun,BRUTE_PIVOT,bruteTown,null,TOWN.brute),{aoH:2.4,aoMin:.56});
+  if(part!=='hull'&&gun){const ao=b.aoMin,gs=q=>{gun(q,o);if(o.cmd&&cmd&&cmd.gun)standard(q,o,cmd.gun);};b.aoMin=1;if(part==='gun')gs(b);else b.at(pivot[0],pivot[1],pivot[2],0,gs);b.aoMin=ao;}
+  paint(b,part==='gun'?pivot[1]:0,o.h);};}
+// (aoMin .72, critic round 3: at .56 the darkening toward the ground alone put the lower hull into the tone mapper's toe; the grime gradient of paint() does that work now)
+WK.model('par-raider',unit(raiderHull,raiderGun,RAIDER_PIVOT,raiderTown,RAIDER_CMD,TOWN.raider),{aoH:1.6,aoMin:.72});
+WK.model('par-breacher',unit(breacherHull,breacherGun,BREACHER_PIVOT,null,null),{aoH:2.2,aoMin:.72});
+WK.model('par-sentinel',unit(sentinelHull,sentinelGun,SENTINEL_PIVOT,sentinelTown,SENTINEL_CMD,TOWN.sentinel),{aoH:2.4,aoMin:.72});
+WK.model('par-command',unit(commandHull,commandGun,COMMAND_PIVOT,null,COMMAND_CMD),{aoH:2.4,aoMin:.72});
+WK.model('par-swarm',unit(swarmHull,swarmGun,SWARM_PIVOT,swarmTown,null,TOWN.swarm),{aoH:.9,aoMin:.72});
+WK.model('par-brute',unit(bruteHull,bruteGun,BRUTE_PIVOT,bruteTown,null,TOWN.brute),{aoH:2.4,aoMin:.72});
 WK.model('par-drone',unit(droneHull,droneGun,DRONE_PIVOT,droneTown,null,TOWN.drone),{aoH:.01,aoMin:.82});
 // What the game needs to know about each unit: its slot, where the gun group sits (model space), whether it has a town
 // model and whether it can be a general; the doctrine colours; the size of each town model (width, height, length; the

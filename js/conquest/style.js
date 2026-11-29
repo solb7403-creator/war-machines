@@ -462,7 +462,14 @@ function create(T,opts={}){
  // So the Parasite material has (1) a warm ambient floor in place of the blue one (uAmbUp / uAmbDn: blue is always the
  // lowest channel, so nothing on a unit can turn plum) and (2) a warm orange-red fill for a rim (green above blue), at a
  // strength where bone, tan, khaki and hazard paint keep their own colour (full red strength made flat red shapes).
- {const PL={uRimCol:{value:new T.Color().setRGB(.150,.034,.012)},uAmbUp:{value:new T.Color().setRGB(.300,.236,.180)},uAmbDn:{value:new T.Color().setRGB(.150,.112,.084)},uSiteRim:{value:0}};S.PARLIGHT=PL;
+ // 5E-2d2 critic round 3 ("crushed blacks": a fifth of each unit's pixels at a value of 5% or less; the hull 90% saturated).
+ // Measured: a face turned from the sun got (.225, .174, .132) of light and an underside (.150, .112, .084): through the
+ // tone mapper's toe that is black for dark steel and pure red for a red hull (the two small channels fall to nothing), and
+ // the warm cast (red 1.7 times blue) pushed every shaded face further toward red. The light from below (the bright ground's
+ // bounce) is 1.6 times stronger now and both ambients are less warm (red 1.35 times blue; blue still the lowest channel,
+ // so nothing can turn plum). A sunlit top face gets what it got (.655, .647, .685 against .655, .621, .640). The red rim
+ // is unchanged. It is the light of every Parasite machine (units, drone, battery, ships, cover walls, raid spire).
+ {const PL={uRimCol:{value:new T.Color().setRGB(.150,.034,.012)},uAmbUp:{value:new T.Color().setRGB(.300,.262,.225)},uAmbDn:{value:new T.Color().setRGB(.240,.205,.175)},uSiteRim:{value:0}};S.PARLIGHT=PL;
   MAT.par=mk(SOLID_VS,SOLID_FS,Object.assign({uFlash:{value:0},uDetail:{value:tex.detail}},PL));MAT.parHit=mk(SOLID_VS,SOLID_FS,Object.assign({uFlash:{value:1},uDetail:{value:tex.detail}},PL));}
  MAT.own=mk(SOLID_VS,SOLID_FS,{uFlash:{value:0},uDetail:{value:tex.detail},uPress:{value:new T.Vector4(0,0,-1,-1)},uPressK:{value:0}});
  S.own=rt=>{rt?.traverse?.(o=>{if(o.isMesh&&o.material===MAT.solid)o.material=MAT.own;});return rt;};
