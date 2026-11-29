@@ -60,7 +60,7 @@ async def main(a):
       await page.request.post(base+'/fixture',data=fixture)
       await page.evaluate('closeAll();save.welcomed=true;uiDirty();');await page.locator('[data-act="conquest"]').click();await page.get_by_role('button',name='ENTER CONQUEST',exact=True).click()
       if await page.locator('.cq-transmission').count():await page.locator('.cq-story-start').click()
-      await page.wait_for_function('Conquest.view?.authority?.connected&&Conquest.view.pending===0',timeout=180000)
+      await page.wait_for_function('Conquest.view?.authority?.connected&&Conquest.view.pending===0',timeout=900000)   # the world's load, not a budget: at 1920x1080 the software renderer needs more than 3 minutes (conquest-citadel-ship.py waits as long)
       await page.locator('#cq-base-access').click();await page.wait_for_selector('.cq-plot-tabs');await page.wait_for_timeout(2500)
       if a.clean:await page.add_style_tag(content='.cq-sheet,.cq-plot-sheet,.cq-plot-panel{opacity:0!important;pointer-events:none!important}')
      await enter({'position':[1080,1160],'plotFull':'crater','baseFunds':True})

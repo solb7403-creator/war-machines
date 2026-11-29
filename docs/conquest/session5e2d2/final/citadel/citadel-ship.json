@@ -1,0 +1,688 @@
+{
+ "390x844-high": {
+  "landing": {
+   "approach": {
+    "t": 45,
+    "look": {
+     "phase": "approach",
+     "ramp": 0,
+     "wreck": 0,
+     "x": 1711.5306122448978,
+     "y": -205.96686756914886,
+     "z": 1040.0653061224489,
+     "pitch": 0.00914007571660358,
+     "roll": 0.0872237079607735,
+     "vis": true
+    },
+    "parts": {
+     "hull": true,
+     "ramp": true,
+     "wreck": false,
+     "fall": false,
+     "pod": false,
+     "hit": false,
+     "rampAngle": -1.33,
+     "mats": true
+    },
+    "wave": 0,
+    "calls": 30,
+    "programs": 10
+   },
+   "flare": {
+    "t": 49,
+    "look": {
+     "phase": "approach",
+     "ramp": 0,
+     "wreck": 0,
+     "x": 1644.1020408163265,
+     "y": -177.66326530612244,
+     "z": 1045.5510204081634,
+     "pitch": -0.14382663996272285,
+     "roll": 0,
+     "vis": true
+    },
+    "parts": {
+     "hull": true,
+     "ramp": true,
+     "wreck": false,
+     "fall": false,
+     "pod": false,
+     "hit": false,
+     "rampAngle": -1.33,
+     "mats": true
+    },
+    "wave": 0,
+    "calls": 34,
+    "programs": 10
+   },
+   "touchdown": {
+    "t": 51.5,
+    "look": {
+     "phase": "unload",
+     "ramp": 0,
+     "wreck": 0,
+     "x": 1629.6154251694304,
+     "y": -182,
+     "z": 1046.7295925285887,
+     "pitch": 0,
+     "roll": 0,
+     "vis": true
+    },
+    "parts": {
+     "hull": true,
+     "ramp": true,
+     "wreck": false,
+     "fall": false,
+     "pod": false,
+     "hit": false,
+     "rampAngle": -1.33,
+     "mats": true
+    },
+    "wave": 0,
+    "calls": 29,
+    "programs": 10
+   },
+   "ramp": {
+    "t": 53.4,
+    "look": {
+     "phase": "unload",
+     "ramp": 1,
+     "wreck": 0,
+     "x": 1629.6154251694304,
+     "y": -182,
+     "z": 1046.7295925285887,
+     "pitch": 0,
+     "roll": 0,
+     "vis": true
+    },
+    "parts": {
+     "hull": true,
+     "ramp": true,
+     "wreck": false,
+     "fall": false,
+     "pod": false,
+     "hit": false,
+     "rampAngle": 0.23428014624372828,
+     "mats": true
+    },
+    "wave": 0,
+    "calls": 29,
+    "programs": 10
+   },
+   "wave": {
+    "t": 54.35,
+    "look": {
+     "phase": "landed",
+     "ramp": 1,
+     "wreck": 0,
+     "x": 1629.6154251694304,
+     "y": -182,
+     "z": 1046.7295925285887,
+     "pitch": 0,
+     "roll": 0,
+     "vis": true
+    },
+    "parts": {
+     "hull": true,
+     "ramp": true,
+     "wreck": false,
+     "fall": false,
+     "pod": false,
+     "hit": false,
+     "rampAngle": 0.23428014624372828,
+     "mats": true
+    },
+    "wave": 6,
+    "calls": 42,
+    "programs": 10
+   },
+   "unloaded": {
+    "t": 56.5,
+    "look": {
+     "phase": "landed",
+     "ramp": 1,
+     "wreck": 0,
+     "x": 1629.6154251694304,
+     "y": -182,
+     "z": 1046.7295925285887,
+     "pitch": 0,
+     "roll": 0,
+     "vis": true
+    },
+    "parts": {
+     "hull": true,
+     "ramp": true,
+     "wreck": false,
+     "fall": false,
+     "pod": false,
+     "hit": false,
+     "rampAngle": 0.23428014624372828,
+     "mats": true
+    },
+    "wave": 6,
+    "calls": 40,
+    "programs": 10
+   },
+   "lift": {
+    "t": 62.2,
+    "look": {
+     "phase": "leave",
+     "ramp": 0,
+     "wreck": 0,
+     "x": 1633.1646997727357,
+     "y": -165.75275388831494,
+     "z": 1053.90179019491,
+     "pitch": 0.002462264692378341,
+     "roll": 0.29997429827220207,
+     "vis": true
+    },
+    "parts": {
+     "hull": true,
+     "ramp": true,
+     "wreck": false,
+     "fall": false,
+     "pod": false,
+     "hit": false,
+     "rampAngle": -1.33,
+     "mats": true
+    },
+    "wave": 6,
+    "calls": 41,
+    "programs": 10
+   },
+   "away": {
+    "t": 66,
+    "look": {
+     "phase": "leave",
+     "ramp": 0,
+     "wreck": 0,
+     "x": 1705.5679575521244,
+     "y": -136.36124741735537,
+     "z": 1200.2106939905789,
+     "pitch": 0.05269111570247932,
+     "roll": 3.6739403974420595e-17,
+     "vis": true
+    },
+    "parts": {
+     "hull": true,
+     "ramp": true,
+     "wreck": false,
+     "fall": false,
+     "pod": false,
+     "hit": false,
+     "rampAngle": -1.33,
+     "mats": true
+    },
+    "wave": 6,
+    "calls": 32,
+    "programs": 11
+   }
+  },
+  "shotDown": {
+   "approach": {
+    "t": 45,
+    "look": {
+     "phase": "approach",
+     "ramp": 0,
+     "wreck": 0,
+     "x": 1711.5306122448978,
+     "y": -205.96686756914886,
+     "z": 1040.0653061224489,
+     "pitch": 0.00914007571660358,
+     "roll": 0.0872237079607735,
+     "vis": true
+    },
+    "parts": {
+     "hull": true,
+     "ramp": true,
+     "wreck": false,
+     "fall": false,
+     "pod": false,
+     "hit": false,
+     "rampAngle": -1.33,
+     "mats": true
+    }
+   },
+   "hit": {
+    "t": 47.55,
+    "look": {
+     "phase": "falling",
+     "ramp": 0,
+     "wreck": 0,
+     "x": 1664.092806122449,
+     "y": -174.78323979591835,
+     "z": 1043.9246530612245,
+     "pitch": 3.3802055165010894e-06,
+     "roll": 5.504993628225376e-08,
+     "vis": true
+    },
+    "parts": {
+     "hull": false,
+     "ramp": false,
+     "wreck": false,
+     "fall": true,
+     "pod": true,
+     "hit": true,
+     "rampAngle": -1.33,
+     "mats": true
+    }
+   },
+   "falling": {
+    "t": 47.95,
+    "look": {
+     "phase": "falling",
+     "ramp": 0,
+     "wreck": 0,
+     "x": 1659.3968877551017,
+     "y": -177.04528061224485,
+     "z": 1044.3066938775514,
+     "pitch": 0.1518010467072824,
+     "roll": 0.266257960637494,
+     "vis": true
+    },
+    "parts": {
+     "hull": false,
+     "ramp": false,
+     "wreck": false,
+     "fall": true,
+     "pod": true,
+     "hit": false,
+     "rampAngle": -1.33,
+     "mats": true
+    }
+   },
+   "impact": {
+    "t": 48.8,
+    "look": {
+     "phase": "wreck",
+     "ramp": 0,
+     "wreck": 1,
+     "x": 1650.9490460432553,
+     "y": -182,
+     "z": 1044.993975915126,
+     "pitch": 0.05,
+     "roll": -0.32972335310652856,
+     "vis": true
+    },
+    "parts": {
+     "hull": false,
+     "ramp": false,
+     "wreck": true,
+     "fall": false,
+     "pod": true,
+     "hit": false,
+     "rampAngle": -1.33,
+     "mats": true
+    }
+   },
+   "wreck": {
+    "t": 52.5,
+    "look": {
+     "phase": "wreck",
+     "ramp": 0,
+     "wreck": 1,
+     "x": 1649.1135563871096,
+     "y": -182,
+     "z": 1045.1433038871517,
+     "pitch": 0.05,
+     "roll": -0.32972335310652856,
+     "vis": true
+    },
+    "parts": {
+     "hull": false,
+     "ramp": false,
+     "wreck": true,
+     "fall": false,
+     "pod": true,
+     "hit": false,
+     "rampAngle": -1.33,
+     "mats": true
+    }
+   }
+  },
+  "errors": []
+ },
+ "390x844-low": {
+  "landing": {
+   "approach": {
+    "t": 45,
+    "look": {
+     "phase": "approach",
+     "ramp": 0,
+     "wreck": 0,
+     "x": 1711.5306122448978,
+     "y": -205.96686756914886,
+     "z": 1040.0653061224489,
+     "pitch": 0.00914007571660358,
+     "roll": 0.0872237079607735,
+     "vis": true
+    },
+    "parts": {
+     "hull": true,
+     "ramp": true,
+     "wreck": false,
+     "fall": false,
+     "pod": false,
+     "hit": false,
+     "rampAngle": -1.33,
+     "mats": true
+    },
+    "wave": 0,
+    "calls": 30,
+    "programs": 10
+   },
+   "flare": {
+    "t": 49,
+    "look": {
+     "phase": "approach",
+     "ramp": 0,
+     "wreck": 0,
+     "x": 1644.1020408163265,
+     "y": -177.66326530612244,
+     "z": 1045.5510204081634,
+     "pitch": -0.14382663996272285,
+     "roll": 0,
+     "vis": true
+    },
+    "parts": {
+     "hull": true,
+     "ramp": true,
+     "wreck": false,
+     "fall": false,
+     "pod": false,
+     "hit": false,
+     "rampAngle": -1.33,
+     "mats": true
+    },
+    "wave": 0,
+    "calls": 34,
+    "programs": 10
+   },
+   "touchdown": {
+    "t": 51.5,
+    "look": {
+     "phase": "unload",
+     "ramp": 0,
+     "wreck": 0,
+     "x": 1629.6154251694304,
+     "y": -182,
+     "z": 1046.7295925285887,
+     "pitch": 0,
+     "roll": 0,
+     "vis": true
+    },
+    "parts": {
+     "hull": true,
+     "ramp": true,
+     "wreck": false,
+     "fall": false,
+     "pod": false,
+     "hit": false,
+     "rampAngle": -1.33,
+     "mats": true
+    },
+    "wave": 0,
+    "calls": 29,
+    "programs": 10
+   },
+   "ramp": {
+    "t": 53.4,
+    "look": {
+     "phase": "unload",
+     "ramp": 1,
+     "wreck": 0,
+     "x": 1629.6154251694304,
+     "y": -182,
+     "z": 1046.7295925285887,
+     "pitch": 0,
+     "roll": 0,
+     "vis": true
+    },
+    "parts": {
+     "hull": true,
+     "ramp": true,
+     "wreck": false,
+     "fall": false,
+     "pod": false,
+     "hit": false,
+     "rampAngle": 0.23428014624372828,
+     "mats": true
+    },
+    "wave": 0,
+    "calls": 29,
+    "programs": 10
+   },
+   "wave": {
+    "t": 54.35,
+    "look": {
+     "phase": "landed",
+     "ramp": 1,
+     "wreck": 0,
+     "x": 1629.6154251694304,
+     "y": -182,
+     "z": 1046.7295925285887,
+     "pitch": 0,
+     "roll": 0,
+     "vis": true
+    },
+    "parts": {
+     "hull": true,
+     "ramp": true,
+     "wreck": false,
+     "fall": false,
+     "pod": false,
+     "hit": false,
+     "rampAngle": 0.23428014624372828,
+     "mats": true
+    },
+    "wave": 6,
+    "calls": 42,
+    "programs": 10
+   },
+   "unloaded": {
+    "t": 56.5,
+    "look": {
+     "phase": "landed",
+     "ramp": 1,
+     "wreck": 0,
+     "x": 1629.6154251694304,
+     "y": -182,
+     "z": 1046.7295925285887,
+     "pitch": 0,
+     "roll": 0,
+     "vis": true
+    },
+    "parts": {
+     "hull": true,
+     "ramp": true,
+     "wreck": false,
+     "fall": false,
+     "pod": false,
+     "hit": false,
+     "rampAngle": 0.23428014624372828,
+     "mats": true
+    },
+    "wave": 6,
+    "calls": 40,
+    "programs": 10
+   },
+   "lift": {
+    "t": 62.2,
+    "look": {
+     "phase": "leave",
+     "ramp": 0,
+     "wreck": 0,
+     "x": 1633.1646997727357,
+     "y": -165.75275388831494,
+     "z": 1053.90179019491,
+     "pitch": 0.002462264692378341,
+     "roll": 0.29997429827220207,
+     "vis": true
+    },
+    "parts": {
+     "hull": true,
+     "ramp": true,
+     "wreck": false,
+     "fall": false,
+     "pod": false,
+     "hit": false,
+     "rampAngle": -1.33,
+     "mats": true
+    },
+    "wave": 6,
+    "calls": 41,
+    "programs": 10
+   },
+   "away": {
+    "t": 66,
+    "look": {
+     "phase": "leave",
+     "ramp": 0,
+     "wreck": 0,
+     "x": 1705.5679575521244,
+     "y": -136.36124741735537,
+     "z": 1200.2106939905789,
+     "pitch": 0.05269111570247932,
+     "roll": 3.6739403974420595e-17,
+     "vis": true
+    },
+    "parts": {
+     "hull": true,
+     "ramp": true,
+     "wreck": false,
+     "fall": false,
+     "pod": false,
+     "hit": false,
+     "rampAngle": -1.33,
+     "mats": true
+    },
+    "wave": 6,
+    "calls": 31,
+    "programs": 10
+   }
+  },
+  "shotDown": {
+   "approach": {
+    "t": 45,
+    "look": {
+     "phase": "approach",
+     "ramp": 0,
+     "wreck": 0,
+     "x": 1711.5306122448978,
+     "y": -205.96686756914886,
+     "z": 1040.0653061224489,
+     "pitch": 0.00914007571660358,
+     "roll": 0.0872237079607735,
+     "vis": true
+    },
+    "parts": {
+     "hull": true,
+     "ramp": true,
+     "wreck": false,
+     "fall": false,
+     "pod": false,
+     "hit": false,
+     "rampAngle": -1.33,
+     "mats": true
+    }
+   },
+   "hit": {
+    "t": 47.55,
+    "look": {
+     "phase": "falling",
+     "ramp": 0,
+     "wreck": 0,
+     "x": 1664.092806122449,
+     "y": -174.78323979591835,
+     "z": 1043.9246530612245,
+     "pitch": 3.3802055165010894e-06,
+     "roll": 5.504993628225376e-08,
+     "vis": true
+    },
+    "parts": {
+     "hull": false,
+     "ramp": false,
+     "wreck": false,
+     "fall": true,
+     "pod": true,
+     "hit": true,
+     "rampAngle": -1.33,
+     "mats": true
+    }
+   },
+   "falling": {
+    "t": 47.95,
+    "look": {
+     "phase": "falling",
+     "ramp": 0,
+     "wreck": 0,
+     "x": 1659.3968877551017,
+     "y": -177.04528061224485,
+     "z": 1044.3066938775514,
+     "pitch": 0.1518010467072824,
+     "roll": 0.266257960637494,
+     "vis": true
+    },
+    "parts": {
+     "hull": false,
+     "ramp": false,
+     "wreck": false,
+     "fall": true,
+     "pod": true,
+     "hit": false,
+     "rampAngle": -1.33,
+     "mats": true
+    }
+   },
+   "impact": {
+    "t": 48.8,
+    "look": {
+     "phase": "wreck",
+     "ramp": 0,
+     "wreck": 1,
+     "x": 1650.9490460432553,
+     "y": -182,
+     "z": 1044.993975915126,
+     "pitch": 0.05,
+     "roll": -0.32972335310652856,
+     "vis": true
+    },
+    "parts": {
+     "hull": false,
+     "ramp": false,
+     "wreck": true,
+     "fall": false,
+     "pod": true,
+     "hit": false,
+     "rampAngle": -1.33,
+     "mats": true
+    }
+   },
+   "wreck": {
+    "t": 52.5,
+    "look": {
+     "phase": "wreck",
+     "ramp": 0,
+     "wreck": 1,
+     "x": 1649.1135563871096,
+     "y": -182,
+     "z": 1045.1433038871517,
+     "pitch": 0.05,
+     "roll": -0.32972335310652856,
+     "vis": true
+    },
+    "parts": {
+     "hull": false,
+     "ramp": false,
+     "wreck": true,
+     "fall": false,
+     "pod": true,
+     "hit": false,
+     "rampAngle": -1.33,
+     "mats": true
+    }
+   }
+  },
+  "errors": []
+ }
+}
