@@ -646,12 +646,9 @@ function drillShipsFx(D,F,dt){const DS=root.ConquestDropship,pl=D.ships,rate=X.d
 // and in the wide strip at 1366x768 (looked at: conquest-dropship-browser.py assist-on).
 const FOCUS={near:1,zoom:1/3,dist:66,lead:1.4,in:2,after:.5,out:2.4},focusDist=(d,k)=>Math.max(45,d+(Math.min(d*(1-FOCUS.zoom),Math.max(FOCUS.dist,d*.3))-d)*k);
 function drillFocus(D){const pl=D.ships;if(!pl||X.drillFocus===false||D.focusOff)return null;
- let f=D.focus;if(f===undefined){const c=X.cam,live=pl.ships.filter(s=>s.flight.hitAt===null),t1=Math.min(...live.map(s=>s.at)),near=s=>s.row.x*Math.sin(c.yaw)+s.row.z*Math.cos(c.yaw),first=live.filter(s=>s.at===t1),hh=first.filter(s=>s.kind==='hauler'),s=(hh.length?hh:first).sort((a,b)=>near(a)-near(b))[0];
-  // 5E-2d2 review 1 ("a drill with shuttles only (common at low Command Center levels, so a new player's first drills) gets
-  // none"): the assist is for the drill's FIRST landing, whatever flies it: a hauler of that wave if there is one (as before),
-  // else the nearest shuttle, from its hover (it hovers over the row itself, so the camera looks at the row, not 15 m outside it).
-  const sh=s&&s.kind!=='hauler',fo=sh?0:15,fx=s?s.row.x+s.out[0]*fo:0,fz=s?s.row.z+s.out[1]*fo:0,up=s?pl.drawn(fx,fz)/Math.tan(Math.min(c.tilt,1.2)):0;   // the camera looks at a point on the y = 0 plane: a lane on a rise is centred by looking that much past it
-  f=D.focus=s?{key:s.key,x:fx-Math.sin(c.yaw)*up,z:fz-Math.cos(c.yaw)*up,t0:s.at+(sh?s.flight.T.hover:s.flight.T.down)-FOCUS.lead,t1:s.at+FOCUS.after}:null;}
+ let f=D.focus;if(f===undefined){const c=X.cam,hs=pl.ships.filter(s=>s.kind==='hauler'&&s.flight.hitAt===null),t1=Math.min(...hs.map(s=>s.at)),near=s=>s.row.x*Math.sin(c.yaw)+s.row.z*Math.cos(c.yaw),s=hs.filter(s=>s.at===t1).sort((a,b)=>near(a)-near(b))[0];
+  const fx=s?s.row.x+s.out[0]*15:0,fz=s?s.row.z+s.out[1]*15:0,up=s?pl.drawn(fx,fz)/Math.tan(Math.min(c.tilt,1.2)):0;   // the camera looks at a point on the y = 0 plane: a lane on a rise is centred by looking that much past it
+  f=D.focus=s?{key:s.key,x:fx-Math.sin(c.yaw)*up,z:fz-Math.cos(c.yaw)*up,t0:s.at+s.flight.T.down-FOCUS.lead,t1:s.at+FOCUS.after}:null;}
  if(!f||D.t<f.t0||D.t>f.t1+FOCUS.out)return null;
  if(!f.on){if(reduced()||performance.now()-(X.camAt||0)<3000||X.view==='drive'||X.mode!=='defend'||X.place||X.visit||X.tour){D.focusOff=true;return null;}f.on=true;}
  const sm=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);},k=sm((D.t-f.t0)/FOCUS.in)*(1-sm((D.t-f.t1)/FOCUS.out));return k>0?{x:f.x,z:f.z,k}:null;}

@@ -6908,9 +6908,12 @@ textured Meshy Titan; far better than before"). Its blockers and what was done:
    and are unchanged) and the first draft's `#ff2030` under "Design choices so far".
 3. **No 1920x1080 picture of the drill, the Citadel ship or the town existed yet, and the test list was still
    running** when it finished -> the full capture run and the whole test list are completed on the final code (below).
-Non-blocking, acted on: **the camera assist now also runs when a drill's first landing is a shuttle** (a small town's
-drills, so a new pilot's first ones, fly shuttles only and got no assist: `plotview.js` `drillFocus`; asserted in
-`conquest-dropship-browser.py`, picture `shuttle-assist-on`); the Moonheart's light is three soft steps with a pink
+Non-blocking, checked and found not to happen: "a drill with shuttles only (common at low Command Center levels, so a
+new player's first drills) gets no camera assist". Measured (the lead, 672 drills: 7 sites x 12 seeds x Command Center
+1, 2, 3, 4, 5, 6, 8, 10): the first landing of a drill ALWAYS includes a hauler (CC1: a hauler and shuttles in 84 of
+84; CC2 and CC3: mixed in 48, haulers only in 36; CC4 and up: haulers only), so the assist always has its ship;
+nothing changed (a first draft that sent the assist to a shuttle was removed when the browser test showed the case
+does not exist). Non-blocking, acted on: the Moonheart's light is three soft steps with a pink
 heart ("one hard pink-white diamond is a playing-card read"); the 2D fallback's hostile outlines are the Parasite red
 (they were the old pink `#ff4fd8`). Non-blocking, recorded as open items (final report): the units' materials against
 the Meshy tank (the first slots to give a Meshy model: Hoard Fortress, Warlord, hauler); on LOW the hives keep their
@@ -6969,8 +6972,7 @@ the device copy's tank (battles are outside the brief's list of surfaces; gating
   320x568). The see-through outline's twin draws (owner, Nov 17: two more draws of a tank only while it is wholly
   hidden) are counted apart and left out of the cap: they are not the colony and come and go with the fight (0 in the
   runs on file, so the cap is not eased by it).
-- `dev/tests/conquest-dropship-browser.py`: the assist's distance (95 m -> 66 m: critic round 3, decision 7) and a NEW
-  check that a drill whose first landing is a shuttle gets the assist (review 1).
+- `dev/tests/conquest-dropship-browser.py`: the assist's distance (95 m -> 66 m: critic round 3, decision 7).
 - `.github/workflows/conquest-check.yml`: `login-tank-browser.py` added to the parasites job (review 2).
 
 ### Page load (final code against main `25c83d6`; every script and stylesheet `index.html` names, gzip -9)
