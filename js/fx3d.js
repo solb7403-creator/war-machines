@@ -902,7 +902,7 @@ function create(T,host){
  // gy = the ground under it (a unit falling from a shuttle: its red pool waits on the ground and grows as it comes down)
  function shipRider(x,y,z,yaw,s,move,land,air,k,bare,gy){k=k===undefined?1:k;if(!(k>0))return;const sx=Math.sin(yaw),cz=Math.cos(yaw),up=gy===undefined?0:Math.max(0,y-gy);
   if(bare===2){sprite(x+sx*s*.75,y+s*.7,z+cz*s*.75,s*.4,PARH,.9*k);return;}
-  if(!bare){if(!air){disc(x,y-up+.14,z,s*2.5,PARC,.8*k*clamp(1-up/9,.3,1));if(up<.4)seg(x+sx*s*.9,y+.2,z+cz*s*.9,x+sx*s*3.4,y+.2,z+cz*s*3.4,s*.45,s*1.1,PARH,.5*k);}   // its red pool, and its headlights' beam on the ground ahead of it
+  if(!bare){if(!air){disc(x,y-up+.14,z,s*2.1,PARC,.64*k*clamp(1-up/9,.3,1));   /* 5E-2d2 critic round 4 (a computer's wider view): the pools of a wave's units ran into one red smear at the wall's foot; each is a little smaller and fainter (2.5 x the unit at 0.8 before) */if(up<.4)seg(x+sx*s*.9,y+.2,z+cz*s*.9,x+sx*s*3.4,y+.2,z+cz*s*3.4,s*.45,s*1.1,PARH,.5*k);}   // its red pool, and its headlights' beam on the ground ahead of it
    sprite(x+sx*s*.75,y+s*.7,z+cz*s*.75,s*.55,PARH,.95*k);if(!lowQ)sprite(x+sx*s*.75,y+s*.7,z+cz*s*.75,s*1.2,PARC,.45*k);}
   if(move&&!air&&up<.4){dust(x-sx*s*1.2,y,z-cz*s*1.2,s*.9,.8*k);if(!lowQ){dust(x-sx*s*2.5,y,z-cz*s*2.5,s*1.25,.5*k,.3);dustFlat(x-sx*s*1.8,y,z-cz*s*1.8,s*1.6,.6*k);}}
   if(land>=0&&land<.8){const e=eo(land/.8),f=1-land/.8;if(lowQ)dustFlat(x,y,z,s*(1.2+2.6*e),f);else{ring(x,y+.12,z,s*(.7+2.4*e),.3+.5*f,DUSTC,.7*f,10,0,0,0,TAU,.35*f);dust(x,y,z,s*(.8+1.2*e),.8*f,e);}}}
@@ -950,8 +950,9 @@ function create(T,host){
      seg(px+cs*r0,py+up*r0+dr,pz+sn*r0,px+cs*r1,py+up*r1+dr,pz+sn*r1,.2,.05,i%3?PARH:FIRW,f);}}}
   // ---- the fall: fire on the hull, a ribbon of fire and black smoke behind it ----
   if(o.fall||o.wreck&&o.impK>=0&&o.impK<1.2*rate){const tr=o.trail,n=tr?tr.length/3:0,nf=lowQ?3:7,tn=o.torn||S3;S3[0]=0;S3[1]=(o.H||6)*.4;S3[2]=0;const c=shipAt(o,tn[0],tn[1],tn[2],S4),ox=c[0]-o.x,oy=c[1]-o.y,oz=c[2]-o.z;   // the ribbon leaves the hull where the pod tore off
+   const kf=o.wreck?clamp(1-o.impK/(1.2*rate),0,1):1;
    for(let i=n-1;i>=0;i--){const u=(i+1)/Math.max(n,1),x=tr[i*3]+ox*(1-u),y=Math.max(gy+.5,tr[i*3+1]+oy*(1-u)),z=tr[i*3+2]+oz*(1-u),j=hsh(sd+i*5)-.5;
-    if(i>=(lowQ?1:2))soot(x+j*W*.1,y+W*.06+u*W*.34,z-j*W*.1,W*(.16+.4*u),.9*(1-u*.5));
+    if(i>=(lowQ?1:2))soot(x+j*W*.1,y+W*.06+u*W*.34,z-j*W*.1,W*(.16+.28*u),.9*(1-u*.75)*kf);   // 5E-2d2 critic round 4 ("a ship-sized soft black blob beside the fireball"): the ribbon's old end is thinner and smaller, and it thins out over the 1.2 s after the impact (it stood whole, then vanished)
     if(i<nf)sprite(x+j*W*.06,y+W*.04,z,W*(.24-.1*u),i<3?FIRO:FIRD,(i<3?.95:.75)*(1-u*.4)*fl);}
    if(o.fall){hullFlame(c[0],c[1]-W*.1,c[2],W*.24,1);const m=shipAt(o,0,(o.H||6)*.55,-L*.2,S4);hullFlame(m[0],m[1]-W*.05,m[2],W*.13,.9);}}
   // ---- the pod it lost ----

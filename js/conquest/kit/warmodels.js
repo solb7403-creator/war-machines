@@ -234,7 +234,7 @@ function hauler(b,o){const K=b.k,{tint}=K,hi=b.hi,wreck=!!o.wreck,fall=!!o.fall&
    if(hi&&!wreck)for(const x of [-1,1])p.tube([x*.95,2.16,1.04],[x*.95,3.75,.02],.035,P.strap,{n:3});});});}
  // ---- the infection: veins along the flank seams and out of the engine roots, growth where pods meet the hull ----
  if(!wreck)for(const s of [-1,1]){const X=s*5.07;
-  F(1,q=>{vein(q,crawl([X,3.42,-5.4],[X,3.5,4.6],hi?8:3,.13,sd+s*7),.09,P.red);});
+  F(1,q=>{vein(q,crawl([X,3.42,-5.4],[X,3.5,4.6],hi?8:3,.13,sd+s*7),.2,P.red);});   // 5E-2d2 critic round 4 ("broadside in shadow the hull drops to a dark maroon of the same value as the wall behind it"): the flank's main vein is a thick lit trunk (0.09 before: a hairline from the drill's camera), so a hull in shadow keeps a line of the Parasite red along each side
   if(hi){F(-3,q=>vein(q,crawl([X,3.45,-3.2],[X,5.9,-3.4],4,.12,sd+s*3+50,[0,0,1]),.07,P.red));if(s!==cutS)F(1.6,q=>vein(q,crawl([X,3.5,1.6],[X,5.3,1.5],3,.12,sd+s*3+60,[0,0,1]),.065,P.red));
    F(-8,q=>vein(q,crawl([X,4.6,-8.9],[X,6.1,-11],4,.14,sd+s*3+70),.07,P.red));F(6,q=>{nodule(q,P,s*5.05,4.62,5.1,.34);nodule(q,P,s*5.05,4.5,-5.9,.3);});
    F(0,q=>vein(q,crawl([s*3.52,4.9,-8],[s*3.52,3.2,-2.5],5,.2,sd+s*3+80),.06,P.redDim));F(6,q=>vein(q,crawl([s*3.52,5.6,8.3],[s*3.52,2.6,5],4,.2,sd+s*3+90),.06,P.redDim));}}

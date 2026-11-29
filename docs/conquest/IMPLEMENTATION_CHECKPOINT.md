@@ -6855,6 +6855,38 @@ If your context was cleared, read docs/conquest/audit/SESSION_05E2D2_BRIEF.md fi
   A 4th round, if any, judges item 1 only.
 - **Found by the lead in the same pictures:** the heavy hauler settled on top of a boulder of the town's scenery: no
   decorative rock is drawn on a lane's landing strip now (`townkit.js` terrain: the row to 37 m out, 11 m either side).
+- **Round 3's builders (Nov 29):** units (`55e5f68`), ships (`a1763e6`) and structures (`a510d39`) were merged by the
+  lead after a worker restart cut all three at their last edits (each one's last uncommitted edit committed after the
+  eight node tests passed in its worktree). What they changed is decisions 2 to 8 above, item by item; the drone's camera
+  ended as a wide lens, a small lens and a gold sensor strip (two equal lenses read as a pair of eyes).
+- **Round 4 (Nov 29; the last allowed; an independent read-only critic, ONE item: the faction read in the drill; phone
+  390x844 and computer 1366x768, HIGH and LOW, captures of the merged tree `a510d39`).** Verdict: **no longer clearly
+  below on any of the four.** Phone HIGH and LOW: AT BAR. Computer HIGH and LOW: AT BAR in the drill's wide camera,
+  CLOSE at the unload. "The reddest thing on screen is now the dropship ... the wall is a dark wine band that sits
+  behind the ship in value"; saturated red on screen at touchdown fell from 7.5% to 3.8% (phone HIGH), 8.8% to 3.9%
+  (phone LOW), 7.1% to 2.5% (computer HIGH), 8.5% to 2.8% (computer LOW), and what is left is mostly the ship. Why CLOSE
+  on a computer: units are 25 to 30 px there, and at the wall's foot the units' red ground pools, the lane's chevron and
+  the wall's pink line ran into one smear. One weak frame: the hauler broadside in shadow at lift-off (phone HIGH) sank
+  to the wall's value. **A new risk it named:** the darker Moonheart was "matte merlot blocks with a hairline pink edge
+  ... it now looks less precious than the white tier beside it", and flat dark-red cubes on LOW.
+- **The lead's decisions on round 4 (no further round: four is the limit; each seen by the lead on HIGH and LOW):**
+  1. **Moonheart gets its light back where it cannot be taken for the enemy** (`kit/town.js`, `MH` / `mhGem` /
+     `mhTop`): the faces stay dark wine; each face is a cut ruby (two facets) round a small pink-white lozenge in a rose
+     halo, and a lit stone sits in the deck between the merlons, on LOW and on the far model too. Reason: the top tier
+     is the wall a pilot works longest for (or pays for); it has to look the most precious, never the dullest. Two
+     drafts were dropped after the lead saw them: lit seams across the deck (a pink lattice from the drill's camera)
+     and a lit rectangle in each face (a window).
+  2. The hauler's main flank vein is a thick lit trunk (0.2 m, was 0.09: a hairline from the drill's camera), so a
+     hull in shadow keeps a line of the Parasite red along each side (`kit/warmodels.js`; same triangles).
+  3. Each unloading unit's red ground pool is smaller and fainter (2.1 x the unit at 0.64, was 2.5 x at 0.8), so a
+     wave's pools no longer fuse at the wall's foot (`fx3d.js` `shipRider`).
+  4. The fall's smoke ribbon thins out over the 1.2 s after the impact and its old end is smaller (the critic's "a
+     ship-sized soft black blob beside the fireball": the ribbon stood whole, then vanished) (`fx3d.js` `ship`).
+  5. **Not changed, with the reason:** the lane chevrons stay red (the critic: fade them or draw them amber during a
+     landing): they are the town's raid-lane markers, the DEFEND tab's tip names them "the red chevrons", and they are
+     Session 5E-2d1's; an open item for the town's next visual pass. The town ground's hard edge against the far land
+     (the detailed ground ends on a straight line where the low-poly far ring begins) and LOW's ground without crater
+     detail are both older than this session (5E-2d1's town ground): open items, in the final report.
 
 ### The Nov 28 merge of builders G and F, and the budgets on the merged tree
 - **Merged by the lead (Nov 28, 23:00 UTC), both without a conflict:** `g-ships` (8 commits) and `f2-leftovers` (10
