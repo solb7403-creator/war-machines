@@ -214,11 +214,20 @@ function kit(S){if(S.worldKit)return S.worldKit;
   // the chase camera sees; hazard paint is on ONE element a unit; gold is the greed accent (cannon, trim), never a body
   // colour. The stolen oxygen tanks are a dirty white under red-brown straps (strapR), one blue band left; the conquered
   // LDF blue (flagLDF) is a dirty, small trophy; soot = scorch patches. The hive, the masts and the ships keep pal.par.
-  parUnit:{hull:mat(0x9a3626,'metal',.8),hullL:mat(0xb4492f,'metal',.7),hullD:mat(0x6e281d,'metal',.85),hullSet:[0x8a3226,0xa8452c,0x7a2a20,0x9c4a30].map(h=>mat(h,'paint',.8,.1)),
-   iron:mat(0x54443c,'metal',.6),ironL:mat(0x7c6a5c,'metal',.5),rust:mat(0x8e4522,'scrap',.85),scrap:mat(0x6e5a4c,'scrap',.7),wreck:mat(0x8c6654,'metal',.8),wreckD:mat(0x5e4238,'metal',.8),
-   plateMil:mat(0xd0c6b2,'metal',.6),plateMilD:mat(0x9c8e7a,'metal',.6),plateSet:[0xcbbf9e,0xb9a676,0x8e8a58,0xd6cab0].map(h=>mat(h,'paint',.75,.1)),hazard:mat(0xd8a622,'paint',.7),
+  // 5E-2d2 critic round 3 ("toys from another game: flat, saturated, crushed blacks": the hull measured #700a07 / #64110a on
+  // screen, about 90% saturated, beside an owner Meshy tank at 7 to 36%). Where it came from, measured: the hull was #9a3626,
+  // which in linear light is (.32, .037, .019): 94% saturated before any light fell on it; the tone mapper's toe then crushed
+  // the two small channels to nothing and its output matrix pushed green down again by the red. The hull is a dull
+  // brick now (#8a4e40: linear .25, .077, .051; green always above blue), which the same tone mapper shows as about #7a3024
+  // on a lit face; the shaded flank colour (hullD) is no longer half the hull's value (a shaded face is already half as
+  // bright: the two together fell into the toe); the patch plates stay four near-misses of it; wear is lower (the shader's
+  // grime patches darkened by 42%: into the toe again; the grime is a vertex-colour gradient now, kit/parunits.js paint()).
+  // The pale plundered plates, the gold and the hazard paint are unchanged: they carry the contrast.
+  parUnit:{hull:mat(0x8a4e40,'metal',.5),hullL:mat(0x9c5c48,'metal',.45),hullD:mat(0x7a483c,'metal',.55),hullSet:[0x86493c,0x98583f,0x74423a,0x90543a].map(h=>mat(h,'paint',.55,.1)),
+   iron:mat(0x54443c,'metal',.6),ironL:mat(0x7c6a5c,'metal',.5),rust:mat(0x8a5438,'scrap',.6),scrap:mat(0x6e5a4c,'scrap',.7),wreck:mat(0x8c6654,'metal',.8),wreckD:mat(0x5e4238,'metal',.8),
+   plateMil:mat(0xd0c6b2,'metal',.6),plateMilD:mat(0x9c8e7a,'metal',.6),tooth:mat(0xd8c9a8,'metal',.3),   /* tooth (critic round 3): the pale steel of the Wrecker's plough teeth and the Grabber's claws, so they show at phone size */plateSet:[0xcbbf9e,0xb9a676,0x8e8a58,0xd6cab0].map(h=>mat(h,'paint',.75,.1)),hazard:mat(0xd8a622,'paint',.7),
    gold:mat(0xd8b044,'metal',0),goldD:mat(0x9a7828,'metal',.2),crate:mat(0x8a5c36,'timber',.5,.12),crateD:mat(0x5c3e26,'timber',.6,.12),sack:mat(0xb4a482,'cloth',0,.12),sackL:mat(0xe2d6b6,'cloth',0,.08),
-   tank:mat(0xd2cab8,'paint',.85),tankBand:mat(0x2f6fc0,'paint',.5),strapR:mat(0x6a2418,'flat',0),soot:mat(0x120e0c,'flat',0),flagLDF:mat(0x2c5484,'cloth',0),flagLDF2:mat(0xa8a090,'cloth',0),
+   tank:mat(0xd2cab8,'paint',.85),tankBand:mat(0x2f6fc0,'paint',.5),strapR:mat(0x6a3a2e,'flat',0),soot:mat(0x120e0c,'flat',0),flagLDF:mat(0x2c5484,'cloth',0),flagLDF2:mat(0xa8a090,'cloth',0),
    flagSet:[0x4a8a62,0xc49c40,0x2c5484,0xb8602e,0xc8c0ac].map(h=>mat(h,'cloth',0,.06)),tyre:mat(0x1c1e22,'flat',0)},
   wreck:{hull:mat(0x3a3530,'scrap',.7),rust:mat(0x6a3f26,'scrap',.95),track:mat(0x1e1c1a,'metal',.8),moss:mat(0x3e5a2e,'leaf',0,.2),bag:mat(0x8f8064,'dirt',0,.15),wire:mat(0x2a2a2a,'metal',.9),post:mat(0x4a4038,'timber',.8),mud:mat(0x2a2018,'dirt',0)}};
  const K={S,T,hi,KB,pal,emit,part,mat,glow,tint,mix,rect,circ,col,SURF,surfA,hash,rng,build,place,geometry,instanced,setAt,tris,swapMeshes,swapped,pendingSwap,unit,M:(x,y,z,ry=0,s=1)=>{_e.set(0,ry,0);_q.setFromEuler(_e);return new T.Matrix4().compose(_p.set(x,y,z),_q,_s.set(s,s,s));},clear(){cache.clear();geos.clear();}};
