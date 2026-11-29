@@ -104,7 +104,7 @@ function creep(b,a,c,r,sd,o={}){const dx=c[0]-a[0],dz=c[2]-a[2],L=Math.hypot(dx,
 // round it), plates: [[uA, uB, tA, tB, kind]...] (bolted plates; kind 'haz' is striped)}; everything snaps to the skin's own
 // grid, so the steel lies in a clean groove on HIGH and on LOW.
 const steelM=b=>b.k.mat(0x8a8176,'metal',.6);   // a strap's worn pale steel (the hull's umber steel is as dark as the sac)
-const sacM=b=>{const m=b.k.mat;return [m(0x200705,'cloth',0,.02),m(0x380d09,'cloth',0,.02),m(0x4a140d,'cloth',0,.02)];};   // fold, body, swelling (green above blue, as every Parasite red)
+const sacM=b=>{const m=b.k.mat;return [m(0x260806,'cloth',0,.02),m(0x42100b,'cloth',0,.02),m(0x561810,'cloth',0,.02)];};   // fold, body, swelling (green above blue, as every Parasite red)
 function mass(b,c,r,sd,o={}){const P=b.k.pal.par,na=o.na||(b.hi?18:10),nr=o.nr||(b.hi?9:5),t0=o.t0??0,t1=o.t1??1,lob=(o.lob??.16)*.68,lx=o.lx||0,lz=o.lz||0,M=o.M||sacM(b),pole=o.pole||0,B=o.bind||null,pr=B?.p??.9,eps=B?.eps??.05;
  const wd=d=>{d=((d%na)+na)%na;return d>na/2?d-na:d;},rj=t=>clamp(Math.round(t*nr),0,nr);
  const HO=(B?.hoops||[]).map(([t,m])=>({j:clamp(rj(t),1,nr-1),m})),CO=(B?.cols||[]).map(([u,ta,tb,m,hw])=>({i:Math.round(u*na)%na,ja:rj(ta),jb:rj(tb),m,hw:hw||.3})).filter(q=>q.jb>q.ja),
@@ -159,10 +159,15 @@ function bars(b,x0,x1,y0,y1,z,n,m){const bw=(x1-x0)/(2*n);for(let k=0;k<n;k++){c
 const tack=(b,x,y,z,s,m)=>b.quad([x-s,y,z],[x,y-s,z],[x+s,y,z],[x,y+s,z],m,[x,y,z-9]);
 // The plundered plate kinds: where each was taken from. [material, edge]
 const KINDS=['mil','cont','haz','hull','rust','cont','mil','milD'];
-function plateMat(b,kind,ci){const P=b.k.pal.par;return kind==='mil'?P.plateMil:kind==='milD'?P.plateMilD:kind==='cont'?P.plateSet[ci%P.plateSet.length]:kind==='haz'?P.hazard:kind==='hull'?P.ironL:P.rust;}
+// 5E-2d2 critic round 3 (the cover walls were "dull brown planks"): 'pale' = a bone-white panel stolen from ANOTHER colony, with that
+// colony's band, diamond and code bars (its colour changes with the plate); see cover-wall.
+const paleM=b=>b.k.mat(0xd2c9b4,'paint',.5,.06);
+function plateMat(b,kind,ci){const P=b.k.pal.par;return kind==='pale'?paleM(b):kind==='mil'?P.plateMil:kind==='milD'?P.plateMilD:kind==='cont'?P.plateSet[ci%P.plateSet.length]:kind==='haz'?P.hazard:kind==='hull'?P.ironL:P.rust;}
 // what was painted or bolted on a plate before it was stolen (HIGH), on its front at z
 function dress(b,kind,x0,x1,y0,y1,z,ci){const P=b.k.pal.par,w=x1-x0,h=y1-y0,tk=b.k.tint,ins=[(x0+x1)/2,y0,z-9],Q=(xa,xb,ya,yb,m)=>b.quad([xa,ya,z],[xb,ya,z],[xb,yb,z],[xa,yb,z],m,ins);
- if(kind==='haz')bars(b,x0+w*.04,x1-w*.04,y0+h*.05,y1-h*.05,z,Math.max(2,Math.round(w/1.1)),P.hazardD);
+ if(kind==='haz')bars(b,x0+w*.04,x1-w*.04,y0+h*.05,y1-h*.05,z,b.hi?Math.max(2,Math.round(w/1.1)):2,P.hazardD);
+ else if(kind==='pale'){const cm=P.flagSet[[0,1,3,4][ci%4]],e=Math.min(w*.16,h*.12);Q(x0+w*.06,x1-w*.06,y0+h*.64,y0+h*.78,cm);   // the other colony's band (LOW keeps it), its diamond and code bars
+  if(b.hi){tack(b,x0+w*.14+e,y0+h*.38,z+.004,e,cm);Q(x0+w*.52,x1-w*.1,y0+h*.4,y0+h*.45,P.plateMilD);Q(x0+w*.52,x1-w*.3,y0+h*.3,y0+h*.35,P.plateMilD);}}
  else if(kind==='mil'){Q(x0+w*.08,x1-w*.08,y1-h*.24,y1-h*.14,P.tankBand);Q(x0+w*.08,x0+w*.3,y1-h*.4,y1-h*.3,P.plateMilD);}          // the LDF's blue band and unit block
  else if(kind==='milD'){Q(x0+w*.1,x1-w*.1,y0+h*.44,y0+h*.5,P.plateMil);}
  else if(kind==='cont'){const n=Math.max(2,Math.round(w/.9)),rm=tk(P.plateSet[ci%P.plateSet.length],.66);for(let k=1;k<n;k++){const x=x0+w*k/n;Q(x-.07,x+.07,y0+h*.04,y1-h*.04,rm);}Q(x1-w*.42,x1-w*.1,y1-h*.3,y1-h*.18,P.tank);}   // corrugation ribs and a faded stencil
@@ -208,17 +213,23 @@ WK.model('cover-wall',(b,o)=>{const {pal,tint}=b.k,P=pal.par,hi=b.hi,long=o.w>=o
   for(let f=0;f<4;f++){const Lf=f%2?T:L,half=(f%2?L:T)/2,zc=half-REC,x0=-Lf/2+PW,x1=Lf/2-PW,span=x1-x0;if(span<.6)continue;
    b.at(0,0,0,f*Math.PI/2,q=>{const np=Math.max(1,Math.round(span/(hi?3.1:3.6))),wt=[],X=[x0];let sum=0;for(let k=0;k<np;k++){wt.push(1+.5*(hz(sd,f*20+k)-.5));sum+=wt[k];}for(let k=0;k<np;k++)X.push(k===np-1?x1:X[k]+span*wt[k]/sum);
     const g=hi?.07:.08,tops=[],sag=Lf>=8&&np>1?(hz(sd,f+300)*np)|0:-1;let tall=false;
-    for(let k=0;k<np;k++){let ki=(hz(sd,f*31+k*7+5)*KINDS.length)|0;if(ki===last)ki=(ki+1)%KINDS.length;last=ki;const kind=KINDS[ki],ci=(hz(sd,f*13+k*3)*5)|0,m=plateMat(q,kind,ci),p=.08+.12*hz(sd,f*17+k+90);pmax[f]=Math.max(pmax[f],p);
+    // 5E-2d2 critic round 3 ("dull brown planks"): every long face carries ONE pale stolen panel (another colony's marking) and ONE hazard-striped
+    // panel, each on a plate picked by the seed (a face with a single plate: the pale panel with a hazard band along its foot), so a
+    // wall reads as a barricade of plundered human plating from either side, on LOW too (the pale panel keeps its band, the hazard two bars)
+    const kp=Lf>=8?(hz(sd,f+500)*np)|0:-1,kh=kp>=0&&np>1?(kp+1+((hz(sd,f+501)*(np-1))|0))%np:-1;
+    for(let k=0;k<np;k++){let ki=(hz(sd,f*31+k*7+5)*KINDS.length)|0;if(ki===last)ki=(ki+1)%KINDS.length;last=ki;const kind=k===kp?'pale':k===kh?'haz':kp>=0&&KINDS[ki]==='haz'?'hull':KINDS[ki],mk=k===kp||k===kh,ci=(hz(sd,f*13+k*3)*5)|0,m=plateMat(q,kind,ci),p=.08+.12*hz(sd,f*17+k+90);pmax[f]=Math.max(pmax[f],p);
      const xa=X[k]+(k?g:.03),xb=X[k+1]-(k<np-1?g:.03);let u=hz(sd,f*11+k+33);if(k===np-1&&!tall&&Lf>=8)u=0;   // every long face has a plate that reaches the box top
      const v=hz(sd,f*23+k+41),mid=u<.36?HT-.3*v:u<.7?top+.15+(lip-.55)*v:top-.15-.6*v,cut=(hz(sd,f*19+k+7)-.5)*.7;let tl=clamp(mid+cut/2,top-.9,HT),tr=clamp(mid-cut/2,top-.9,HT);if(u<.36)tall=true;
      const back=Math.max(tl,tr)>top+.03;
      if(k===sag){   // the slipped plate: turned in its own plane about its middle, narrower so that its corners stay in its bay and under the box top
       const a=(hz(sd,f+310)<.5?-1:1)*(.08+.05*hz(sd,f+311)),sn=Math.abs(Math.sin(a)),cx=(xa+xb)/2,cy=(Math.max(tl,tr)-sink)/2,hw=(xb-xa)/2-(Math.max(tl,tr)-cy)*sn,drop=hw*sn+.03;tl=Math.min(tl,HT-drop);tr=Math.min(tr,HT-drop);
-      q.at(cx,cy,0,0,r=>{slab(r,-hw,hw,-sink-cy,tl-cy,tr-cy,zc,p,m,{back});if(hi)dress(r,kind,-hw,hw,.12-cy,Math.min(tl,tr)-.08-cy,zc+p+.03,ci);},0,a);tops.push(Math.min(tl,tr)-drop);pi++;continue;}
+      q.at(cx,cy,0,0,r=>{slab(r,-hw,hw,-sink-cy,tl-cy,tr-cy,zc,p,m,{back});if(hi||mk)dress(r,kind,-hw,hw,.12-cy,Math.min(tl,tr)-.08-cy,zc+p+.03,ci);},0,a);tops.push(Math.min(tl,tr)-drop);pi++;continue;}
      tops.push(Math.min(tl,tr));slab(q,xa,xb,-sink,tl,tr,zc,p,m,{back});
+     if(!hi&&mk)dress(q,kind,xa,xb,.12,Math.min(tl,tr)-.08,zc+p+.03,ci);
+     if(k===kp&&kh<0){const y0=.14,y1=Math.min(.14+h*.16,Math.min(tl,tr)*.3),z=zc+p+.034;q.quad([xa+.06,y0,z],[xb-.06,y0,z],[xb-.06,y1,z],[xa+.06,y1,z],P.hazard,[xa,y0,z-9]);bars(q,xa+.06,xb-.06,y0,y1,z+.004,hi?Math.max(3,Math.round((xb-xa)/.6)):2,P.hazardD);}   // a single-plate face: the hazard band along the pale panel's foot
      if(hi){dress(q,kind,xa,xb,.12,Math.min(tl,tr)-.08,zc+p+.03,ci);
       // a smaller patch welded over a big plate, tack welds on the others
-      if(pi%3===1&&xb-xa>2.2){const pk=KINDS[(ki+3)%KINDS.length],px=xa+(xb-xa)*(.18+.2*hz(sd,pi+50)),pw=(xb-xa)*.46,py=h*(.16+.2*hz(sd,pi+60)),ph=h*.3;q.at(px+pw/2,py+ph/2,zc+p,0,r=>slab(r,-pw/2,pw/2,-ph/2,ph/2,ph/2,0,.05,plateMat(r,pk,ci+2),{bot:true}),0,(hz(sd,pi+80)-.5)*.3);}
+      if(pi%3===1&&xb-xa>2.2&&!mk){const pk=KINDS[(ki+3)%KINDS.length],px=xa+(xb-xa)*(.18+.2*hz(sd,pi+50)),pw=(xb-xa)*.46,py=h*(.16+.2*hz(sd,pi+60)),ph=h*.3;q.at(px+pw/2,py+ph/2,zc+p,0,r=>slab(r,-pw/2,pw/2,-ph/2,ph/2,ph/2,0,.05,plateMat(r,pk,ci+2),{bot:true}),0,(hz(sd,pi+80)-.5)*.3);}
       else if(rich||pi%2===0)q.detail(()=>{for(const [u2,v2] of [[.1,.9],[.9,.9]])tack(q,xa+(xb-xa)*u2,-.1+(Math.min(tl,tr)+.1)*v2,zc+p+.03,.09,P.weld);});}
      // the infection climbs the plate: a thick root out of the ground, kinked, with a fork (every other plate of a long face; LOW: flat strips)
      if(Lf>=8&&(pi%2===0||np<3)){const w=xb-xa,dir=hz(sd,pi+201)<.5?-1:1,xs=xa+w*(.3+.4*hz(sd,pi+200)),yt=Math.min(tl,tr)*(.55+.35*hz(sd,pi+202)),z=zc+p+.012,cl=x=>clamp(x,xa+.22,xb-.22),kk=hi?1:.5,   // kk: LOW has no curve through the kinks, so they are half as wide (at full width the strips read as painted chevrons)
@@ -240,7 +251,7 @@ WK.model('cover-wall',(b,o)=>{const {pal,tint}=b.k,P=pal.par,hi=b.hi,long=o.w>=o
    // paint on a steel wall): bulbs split by glowing fissures sit on the bulkhead behind the parapet and show over every plate that
    // stops short. Inside the box: under its top, within the bulkhead's width.
    {const nb=hi&&L>=14?2:1,rb=Math.min((T-2*REC)/2-.14,(lip-.1)/1.45,.95);for(let k=0;k<nb;k++){const x=(L/2-PW-1.4)*(nb===1?(hz(sd,180)-.5)*1.2:(k?1:-1)*(.3+.5*hz(sd,181+k))),z=(T-2*REC-2*rb*1.16)*(hz(sd,184+k)-.5)*.8;
-     bulb(b,x,top-.1,z,rb*(k?.86:1),sd+k*5+2,{sy:1.25,na:hi?8:6,nr:hi?4:3,lob:.14,pole:.6,band:hi?null:false});}}
+     bulb(b,x,top-.1,z,rb*(k?.86:1),sd+k*5+2,{sy:1.25,na:hi?8:5,nr:hi?4:3,lob:.14,pole:.6,band:hi?null:false,core:hi?3:1});}}
    // trophies: a looted flag on a rail over one long face, a captured LDF shield hung askew on the other
    const sg=hz(sd,160)<.5?-1:1,fx=(L/2-PW-1.5)*sg*(.3+.5*hz(sd,161)),fz=T/2-.05,ldf=hz(sd,162)<.5,fm=ldf?P.flagLDF:P.flagSet[(hz(sd,163)*5)|0],fw=Math.min(2.2,L*.16),fy=HT-.04;
    flag(b,[fx-fw/2,fy,fz],[fx+fw/2,fy,fz],h*.46,fm,ldf?P.flagLDF2:P.strap);
