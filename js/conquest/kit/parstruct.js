@@ -433,7 +433,7 @@ WK.model('hive-mast',(b,o)=>{const {pal,tint}=b.k,P=pal.par,hi=b.hi,sd=o.seed|0,
   {const RB=hi?[[1.34,Y1+.1],[1.86,17.95],[1.93,18.85],[1.6,19.75],[.2,20.28]]:[[1.34,Y1+.1],[1.93,18.6],[.2,20.28]],nr=hi?5:4;
    for(let k=0;k<nr;k++){const a=k*TAU/nr+.26,c=Math.cos(a),s=Math.sin(a);for(let j=1;j<RB.length;j++)b.tube([c*RB[j-1][0],RB[j-1][1],s*RB[j-1][0]],[c*RB[j][0],RB[j][1],s*RB[j][0]],.065,k%2?P.ironL:P.iron,{n:3});}
    if(hi){const pts=[];for(let i=0;i<10;i++){const a=i/10*TAU+.26;pts.push([Math.cos(a)*1.95,18.85,Math.sin(a)*1.95]);}sweep(b,pts,.06,3,P.gold,{closed:true,ref:[0,1,0]});b.tube([0,20.2,0],[0,20.38,0],.04,P.gold,{n:3});}}
-  const SC=[0,18.72,0],S=mass(b,SC,[1.42,1.28,1.42],sd+2,{na:hi?12:7,nr:hi?7:4,lob:.15,bind:{bolts:false,hoops:[[.38,steelM(b)]],plates:[[.05,.3,.5,.85,'mil'],[.55,.8,.5,.85,'haz']]}}),   /* 5E-2d2 critic round 3: a steel band and two bolted plates on the sac inside its cage */
+  const SC=[0,18.72,0],S=mass(b,SC,[1.42,1.28,1.42],sd+2,{na:hi?12:7,nr:hi?7:4,lob:.15,bind:{bolts:false,hoops:[[.38,steelM(b)]],plates:[[.05,.3,.5,.85,'rust'],[.55,.8,.5,.85,'haz']]}}),   /* 5E-2d2 critic round 3: a steel band and two bolted plates on the sac inside its cage */
    up=p=>{const x=p[0],y=p[1]-SC[1],z=p[2],l=Math.hypot(x,y,z)||1;return [x/l,y/l,z/l];};
   for(let k=0;k<(hi?3:2);k++){const ph=k*TAU/(hi?3:2)+.5,n=hi?3:2,pts=[];for(let j=0;j<=n;j++)pts.push(S(ph+.5*Math.sin(j*1.9+k),.9-.78*j/n,1.05));vein(b,pts,.1,.055,{seg:hi?2:1,open:true,up});}
   if(hi)for(let k=0;k<3;k++){const ph=k*TAU/3+1.6,pts=[];for(let j=0;j<=3;j++)pts.push(S(ph+.3*Math.sin(j*2+k),.62-.1*j+(j===3?-.02:0),1.06));vein(b,pts,.12,.03,{raw:true,m:P.redHot,swell:0});}
@@ -521,7 +521,7 @@ WK.model('hive',(b,o)=>{const {pal,tint,rect}=b.k,P=pal.par,hi=b.hi,sd=o.seed|0,
   // steel; the growth bulges out of the rest). The straps and the plates change place with the seed.
   const ST=steelM(b),NS=hi?5:4,SU=[];for(let k=0;k<NS;k++)SU.push((k+.5+.5*(hz(sd,k+700)-.5))/NS+.04);const sp=(hz(sd,710)*NS)|0,pan=(k,ta,tb,kind)=>[SU[(sp+k)%NS],SU[(sp+k)%NS]+(((SU[(sp+k+1)%NS]-SU[(sp+k)%NS])%1)+1)%1,ta,tb,kind];
   const MC=[1.2,6.3,-1.9],SM=mass(b,MC,[4.5,5.0,3.5],sd+1,{na:hi?26:14,nr:hi?12:7,t0:.3,lob:.17,lx:.5,pole:.55,bind:{hoops:[[.58,ST],[.83,ST]],cols:SU.map((u,k)=>[u,.3,.83,[ST,P.rust,ST,P.hazard,P.scrap][k],.34]),
-   plates:[pan(0,.58,.83,'mil'),pan(2,.58,.83,'haz'),pan(1,.3,.58,P.plateSet[3]),pan(3,.3,.58,'rust')]}});
+   plates:[pan(0,.58,.83,'haz'),pan(2,.58,.83,'rust'),pan(1,.3,.58,'mil'),pan(3,.3,.58,P.plateSet[2])]}});   // the pale plates sit low on its flanks (high up, a pale plate read as a white dome on LOW)
   const upOf=c=>p=>{const x=p[0]-c[0],y=(p[1]-c[1])*.7,z=p[2]-c[2],l=Math.hypot(x,y,z)||1;return [x/l,y/l,z/l];},upM=upOf(MC);
   // the torn roof: plates bent up round the growth where it burst through
   {const n=hi?11:6;for(let i=0;i<n;i++){const ph=i/n*TAU+.3*hz(sd,i+500),a=SM(ph-.13,.36,1.02),c=SM(ph+.13,.36,1.02),t=SM(ph,.36,1.28+.25*hz(sd,i+510));if(Math.abs(t[0]-HX)>HW-.2||Math.abs(t[2]-HZ)>HD-.2)continue;
@@ -531,7 +531,7 @@ WK.model('hive',(b,o)=>{const {pal,tint,rect}=b.k,P=pal.par,hi=b.hi,sd=o.seed|0,
   for(let k=0;k<(hi?5:3);k++){const ph=k*TAU/(hi?5:3)+.7,n=hi?7:4,pts=[];for(let j=0;j<=n;j++)pts.push(SM(ph+.4*Math.sin(j*1.05+k),.992-.4*j/n,1));vein(b,pts,t=>(.03+.1*(1-t))*(hi?1:1.4),0,{raw:true,up:upM,rise:1.1,m:P.redHot});}
   for(let k=0;k<(hi?7:4);k++){const ph=k*TAU/(hi?7:4)+.25,n=hi?7:3,pts=[];for(let j=0;j<=n;j++)pts.push(SM(ph+.4*Math.sin(j*1.1+k*2),.62-.52*j/n,1));vein(b,pts,t=>(.055+.035*t)*(hi?1:1.5),0,{raw:true,open:true,up:upM,rise:1.2});}
   // the swelling that climbs the tower
-  const M2=[-3.5,6.7,-3.4],S2=mass(b,M2,[2.5,3.1,2.3],sd+2,{na:hi?14:8,nr:hi?8:4,t0:.25,lob:.18,lx:-.5,pole:.55,bind:{hoops:[[.62,ST]],cols:[[.1,.2,.62,P.rust,.26],[.45,.2,.62,ST,.26],[.78,.2,.62,P.hazard,.26]],plates:[[.1,.45,.2,.62,'mil']],bolts:false}});
+  const M2=[-3.5,6.7,-3.4],S2=mass(b,M2,[2.5,3.1,2.3],sd+2,{na:hi?14:8,nr:hi?8:4,t0:.25,lob:.18,lx:-.5,pole:.55,bind:{hoops:[[.62,ST]],cols:[[.1,.2,.62,P.rust,.26],[.45,.2,.62,ST,.26],[.78,.2,.62,ST,.26]],plates:[[.1,.45,.2,.62,'haz']],bolts:false}});
   if(hi){const p=S2(.9,.6,.7);bulb(b,p[0],p[1]-.4,p[2],.8,sd+60,{lx:.4,lz:.5,sy:1.5,pole:.6,core:2});const up2=upOf(M2);
    for(let k=0;k<3;k++){const ph=k*TAU/3+.6,pts=[];for(let j=0;j<=3;j++)pts.push(S2(ph+.4*Math.sin(j*1.9+k),.9-.7*j/3,1.04));vein(b,pts,.07,.045,{seg:2,open:true,up:up2,rise:1.2});}}
   vein(b,[S2(2.2,.55,.95),[-4.5,8.3,-1.05],[-6,7.5,-1.07],[-7.2,6.5,-.92],[-8.2,5.2,-.66],[-8.9,3.5,-.66]],.17,.06,{seg:hi?2:1});

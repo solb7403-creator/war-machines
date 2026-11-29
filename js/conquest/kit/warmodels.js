@@ -425,8 +425,8 @@ function portal(b,o){const K=b.k,{tint,glow,col}=K,hi=b.hi,P=parPal(b,false),M=K
   const sg=(hex,k)=>({c:col(hex).map(v=>v*k),a:1,j:0}),deep=sg(WK.PAR.deep,.12),mid=sg(WK.PAR.red,.3),hotS=sg(WK.PAR.hot,.5),core=sg(WK.PAR.deep,.012),lip=sg(WK.PAR.deep,.09),n=hi?24:12,g=(m0,m1)=>[m0,m0,m1,m1],RC=PORT.rCore,
    prof=[[r0+.02,.05],[4.5,.1],[3.7,.17],[2.5,.24],[RC+.06,.28],[RC,.5],[0,.52]];
   for(const f of [1,-1])b.at(0,cy,0,0,q=>rev(q,0,0,0,prof,n,sg2=>sg2===0?P.redHot:sg2===1?g(hotS,mid):sg2===2?g(mid,deep):sg2===3?g(deep,lip):sg2===4?g(lip,core):g(core,core),{rot:.1}),f*HP);
-  {const NS=hi?16:9;for(let k=0;k<NS;k++){const u=(k+.5)/NS,rh=RC+.2+2.9*Math.pow(u,1.4)+.25*(hz(sd,k+300)-.5),len=1.25-.6*u,w=.1+.05*(1-u),a=k*2.4+hz(sd,k+320)*.8,at=a-.2-.12*(1-u),sp=k%3?P.redHot:P.red,
-     H=RP(a,rh,0),S1=RP(a-w/rh,rh+.24,0),S2=RP(a+w/rh,rh+.24,0),Tl=RP(at,rh+len,0);
+  if(o.sparks!==false){const NS=hi?16:9;for(let k=0;k<NS;k++){const u=(k+.5)/NS,rh=RC+.2+2.9*Math.pow(u,1.4)+.25*(hz(sd,k+300)-.5),len=1.6-.6*u,w=.055+.035*(1-u),   /* o.sparks: false = the caller draws its own moving ones */a=k*2.4+hz(sd,k+320)*.8,at=a-.2-.12*(1-u),sp=k%3?P.redHot:P.red,
+     H=RP(a,rh,0),S1=RP(a-w/rh,rh+.3,0),S2=RP(a+w/rh,rh+.3,0),Tl=RP(at,rh+len,0);
     for(const f of [1,-1]){const z=f*.62;face(b,[[H[0],H[1],z],[S1[0],S1[1],z],[Tl[0],Tl[1],z],[S2[0],S2[1],z]],sp,[0,cy,-f*9]);}}}
   const E=[30,90,150,210,330];for(let k=0;k<E.length;k++){const a=E[k]*D,c=E[(k+1)%E.length]*D+(k===E.length-1?TAU:0),pts=[];for(let i=0;i<=(hi?5:2);i++){const t=i/(hi?5:2);pts.push(RP(a+(c-a)*t,r0-.7-.5*Math.sin(t*Math.PI)*(.5+hz(sd,k*9+i)),(hz(sd,k*4+i)-.5)*.9));}for(let i=1;i<pts.length;i++)b.tube(pts[i-1],pts[i],.07,P.redHot,{n:3});}
   for(let k=0;k<6;k++){const q=RP(k*TAU/6+.5,4.25,0);b.halo(q[0],q[1],q[2],2.5,WK.PAR.red,.13);}b.pool(0,.1,3.6,6,3,WK.PAR.red,.26);b.pool(0,.1,-3.6,6,3,WK.PAR.red,.26);}   // (round 3: the bloom is six halos round the rim; it was one 7 m halo over the middle, which no core could stay dark under)
