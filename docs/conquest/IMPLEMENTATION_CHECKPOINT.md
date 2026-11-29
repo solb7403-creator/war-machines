@@ -6546,11 +6546,17 @@ Not worth credits: rocks, grass, ferns, ore, fences, lamps, pipes, poles (small,
 people and livestock (many instances each: a Meshy model there costs triangles on LOW, the open item above); the viaduct,
 rail and dam (long repeating hard-surface pieces, which code builds well).
 
-## Checkpoint 45 — Session 5E-2d2: Conquest models + addendum (branch `claude/conquest-models-addendum-yg3oj6`, resumed Nov 26 from snapshot `616fa50`; first branch `claude/parasite-units-dropships-8y7kby`, from main `d61d259`) — IN PROGRESS
+## Checkpoint 45 — Session 5E-2d2: Conquest models + addendum (branch `claude/conquest-models-addendum-yg3oj6`, resumed Nov 26 from snapshot `616fa50`; first branch `claude/parasite-units-dropships-8y7kby`, from main `d61d259`) — RELEASED Nov 29, 2026 (PR #163, merge `c9e9e22`, build `20261129094903`)
 
 ### Resume here (kept current after every slice)
 If your context was cleared, read docs/conquest/audit/SESSION_05E2D2_BRIEF.md first; it governs everything.
-- **NEWEST STATE: Nov 29, 10:00 UTC: the work is finished and in release.** Branch
+- **NEWEST STATE: Nov 29, 2026: RELEASED.** PR #163 merged by the auto-release workflow at 10:40 UTC as `c9e9e22`
+  (head `f460478`, build `20261129094903`); the deploy is verified ("Release record" below); ROADMAP row 5E-2d2 is
+  RELEASED. Nothing of this session is left to build. This record and the ROADMAP row go to main in a docs-only
+  follow-up PR from this branch (ready + `auto-release`; no code and no build stamp change). PR #159 (the old draft) is superseded by #163 and was left as it
+  was. For the owner: the eight PROPOSALs and the open items below. The next session is the owner's choice from
+  `docs/ROADMAP.md` (6B-V and 7-V both wait on this one; Session 8, Payments, runs separately).
+- **State on Nov 29, 10:00 UTC: the work is finished and in release.** Branch
   `claude/conquest-models-addendum-yg3oj6`. Done: four critic rounds (the last: nothing clearly below), two independent
   reviewers in two rounds (every blocker fixed), the whole test list on the final code ("The whole test list" below),
   the final pictures in `docs/conquest/session5e2d2/final`, the PROPOSALs and the open items below.
@@ -6705,6 +6711,26 @@ If your context was cleared, read docs/conquest/audit/SESSION_05E2D2_BRIEF.md fi
   Chromium is `/opt/pw-browsers/chromium`, linked to `/usr/bin/chromium` for the tests that look there); the website
   fixture needs `cd worker && npm install` (`@simplewebauthn/server`). The pre-session tree for before / after captures:
   `git archive d61d259` into a scratch folder, then `--root` on the capture tool.
+
+### Release record (Nov 29, 2026)
+- PR #163 opened from `claude/conquest-models-addendum-yg3oj6` at 09:50 UTC, marked ready with the `auto-release`
+  label, and merged by the auto-release workflow at 10:40 UTC as `c9e9e22` (head `f460478`, build `20261129094903`).
+  Release pre-approved in the brief ("I approve merging this session's PRs into main once all checks pass"). Main had
+  not moved since `25c83d6`, so there was no conflict and nothing of Session 8 to merge in.
+- Every check green on the head at the first attempt, no job re-run: auto-release gate (twice), auto-release-check,
+  verify, asset-integrity, owner-rules, website, signup-browsers (chromium, firefox, webkit), guardrails,
+  boards-titan, citadel, parasites, fortress, town-ui, transmission (chromium, webkit), balance, conquest (the last,
+  about 49 minutes). No test skipped, deleted or loosened. No review thread. The only PR comment is Graphify's bot
+  saying its reviews are paused for the workspace (no use in 7 days); nothing in CI depends on it.
+- Worker: `Deploy Stars server (Cloudflare)` run 46253478903 SUCCESS on `c9e9e22` (server tests, the live-match smoke
+  test in the Workers runtime, deployed 10:45 UTC, webhook already set): `/pvp/health` =
+  `{"ok":true,"v":7,"open":0,"waiting":0,"queues":[]}`; live `version.json` = `{"v":"20261129094903"}` = repo.
+- GitHub Pages: `pages build and deployment` run 46253472671 SUCCESS on `c9e9e22` (deployed 10:41 UTC).
+- The other push checks on main `c9e9e22`: Owner rules, Validate Laboratory UI and the Graphify code index SUCCESS;
+  `Equipment Balance and Runtime Verification` (run 46253480282) was still running when this was written (the same
+  job, `balance`, passed on the PR's head `f460478`, whose tree is the merge's).
+- This container cannot reach workers.dev (network policy), so the live values are the deploy job's own log lines.
+- PR #159 (the old draft from the first branch) is superseded by #163 and was left as it was, a draft, per the brief.
 
 ### The Nov 26 resume: the untested snapshot checked (step 0)
 - **What the snapshot `bdbb839..616fa50` held, read edit by edit** (it recorded nothing in this file; its comments in the
