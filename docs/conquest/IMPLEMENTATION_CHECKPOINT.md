@@ -6550,22 +6550,15 @@ rail and dam (long repeating hard-surface pieces, which code builds well).
 
 ### Resume here (kept current after every slice)
 If your context was cleared, read docs/conquest/audit/SESSION_05E2D2_BRIEF.md first; it governs everything.
-- **NEWEST STATE: Nov 29, 07:00 UTC (the sixth resume: the worker restarted at about 00:55 UTC with the three round-3
-  builders at their last edits).** Branch `claude/conquest-models-addendum-yg3oj6`.
-  - **Done:** the round-3 builders merged (units `55e5f68`, ships `a1763e6`, structures `a510d39`); **critic round 4,
-    the last allowed** (the one item is no longer clearly below; at bar on a phone) and the lead's decisions on it
-    (`db7a879`); **both independent reviewers** (no code blocker; reviewer 1's rock tint and both reviewers'
-    documentation blockers fixed; "Reviewers", "Test changes", "Page load" below); the whole CI node list 149 of 149
-    PASS on `db7a879`.
-  - **Running on the final code:** the captures at the five sizes, HIGH and LOW (`farm5` in the lead's scratchpad),
-    the node list again, then every browser test of the brief's list.
-  - **Next, in order:** (1) the curated final pictures and the before / after pairs into
-    `docs/conquest/session5e2d2/final`; (2) the test results recorded here; (3) merge current main (unchanged at
-    `25c83d6` at 05:00 UTC), `dev/bump.sh`, the draft PR, ready + `auto-release`, the deploy verified, ROADMAP row,
-    release record; (4) the final report.
-  - The lead's scratch tools (rebuilt from this file if the container is new): `farm5.sh` (the capture farm),
-    `nodelist2.py` and `browserlist.py` (the whole test list), `curate.py` (the pictures that go into the repo),
-    `pagebytes.py`, `sizes.mjs`.
+- **NEWEST STATE: Nov 29, 10:00 UTC: the work is finished and in release.** Branch
+  `claude/conquest-models-addendum-yg3oj6`. Done: four critic rounds (the last: nothing clearly below), two independent
+  reviewers in two rounds (every blocker fixed), the whole test list on the final code ("The whole test list" below),
+  the final pictures in `docs/conquest/session5e2d2/final`, the PROPOSALs and the open items below.
+  - **Next, in order:** `dev/bump.sh`; the draft PR from this branch (body from this checkpoint; PR #159 stays a
+    draft); ready + `auto-release`; the Worker deploy and GitHub Pages verified; ROADMAP row 5E-2d2 -> RELEASED with the
+    PR, merge and build; the release record here (a docs-only follow-up PR the same way); the final report.
+  - If CI is red on `conquest-terraform-captures.py`: it is the race described under "The whole test list"; re-run
+    the job once, never skip the test.
 - **State on Nov 28, 23:00 UTC (resumed a fifth time after a `/clear`; the saved brief is the Nov 28 prompt word for
   word).** Branch `claude/conquest-models-addendum-yg3oj6`, head `b02a722` at the resume.
   - **Merged and pushed since 07:15:** builder A's work (`a3-units`, merge `5117e5b`: the oxide red-brown faction, the
@@ -6997,7 +6990,7 @@ bow: most shots at a landed ship strike the ground in front of it (PROPOSAL 3 sh
 4. **In Telegram, hold FIGHT until the server's loadout is in** (at most 6 s after opening): a battle started before
    it draws the device's own copy of the tank (the login rule's last gap; battles were outside this brief's surfaces).
 5. **Strip comments from the shipped scripts in a build step:** 34% of this session's new script bytes are comments
-   (about 55 KB of the +159 KB gzipped); the repository ships its sources as written.
+   (about 39 kB of the +163.9 kB gzipped); the repository ships its sources as written.
 6. **The lane chevrons during a landing** (critic round 4): pale amber, or faded once the ship is down, so the units'
    red and the chevron's red do not meet at the wall's foot on a computer. They are the raid lanes' markers and the
    DEFEND tip names them "red chevrons": a change to 5E-2d1's town ground and its copy.
@@ -7024,7 +7017,49 @@ bow: most shots at a landed ship strike the ground in front of it (PROPOSAL 3 sh
   sizes, failed, offline, late, LOW, 2D) is run by hand before a release that touches the login path (CI runs the
   owner's case and a fresh device on a phone).
 - The plate slabs on the four sockets: row 6B-V (the TURRET cheek anchors are in).
+- `dev/tests/gear-browser.py` fails on main and here (a stale expectation; no CI workflow runs it): for the next
+  equipment session. `conquest-terraform-captures.py` has a race after its own resets (intermittent on a slow machine).
 - Graphify did not connect from this container (proxy 403): code was read directly.
+
+### The whole test list on the final code (Nov 29; software renderer: counts and looks only, never frame rates)
+- **Every `node` and `bash` command of every CI workflow: 149 of 149 PASS** (run twice: on `db7a879` and again on the
+  code after the reviews), with `conquest-fortress.mjs` (SIMULATED), `conquest-regression.sh`, `owner-rules` 58,
+  `conquest-dropship` 168,067 checks, `conquest-slots` 149 slots, `conquest-world-equivalence` 0 differences (given
+  main's `world.js`), `auto-release` 257.
+- **Every browser test of the brief's list (Chromium; CI also runs WebKit): 44 of 45 PASS.** The CI ones:
+  `conquest-onboarding`, `conquest-session6-feel`, `conquest-session6-loot`, `conquest-earned-browser` +
+  `conquest-earned-end-to-end` + `conquest-preview` (twice), `conquest-airdrop-browser`, `conquest-minerals-browser`,
+  `conquest-base-builder`, `conquest-hub-browser`, `conquest-find-base`, `conquest-plot-ui`, `conquest-session5d`,
+  `conquest-seethrough-town`, `conquest-slots-browser`, `conquest-super-fx`, `conquest-desktop-keys`,
+  `conquest-town-ui`, `conquest-town-proposals`, `conquest-citadel`, `conquest-7c-browser`,
+  `conquest-dropship-browser`, `conquest-citadel-ship`, `conquest-transmission`, `conquest-occluder`,
+  `conquest-session-032`, `conquest-session-033` (and `--fallback`), `conquest-living-war` (`--quality high` and
+  `--fallback`), `conquest-flagship-browser` (390, and 320 siege), `signup-browser.cjs`, `weapon-sounds.cjs`,
+  `audio.cjs`: PASS at the first run. `conquest-war-browser`: failed, and fails the same way on main (its swipe
+  helper: "Test changes"); PASS after the fix. `conquest-terraform-captures --quality high`: intermittent in this
+  container, on main too (after its own five quick resets the client sometimes answers "stale sequence" and the
+  GATHER hold never registers; the test's comment names the race): 1 PASS in 5 runs here on this branch, 0 in 1 on
+  main; no file of this session is in that path; CI decides. The ones CI does not run: `conquest-session5c`,
+  `conquest-session6b`, `conquest-session6c` (5 sizes, with the colony's LOW cap), `conquest-assets-browser`,
+  `conquest-town-captures`, `weather-browser`, `perf`, `weather-perf`, and the full `login-tank-browser` (website and
+  Telegram, phone and computer: fresh, changed, failed, offline, late, LOW, 2D): PASS.
+  **`gear-browser.py`: FAIL, and it fails the same way on main `25c83d6`** (it expects a stat value, 592, that the
+  item page has not shown since a later balance session; last edited Nov 11; no CI workflow runs it). Not this
+  session's and not changed here: an open item for the next equipment session (update the expectation from the
+  rules, never by copying the page).
+- **Budgets measured in those runs:** the town raid view at CC10 (`conquest-base-builder`): 76 draw calls and 11
+  programs on HIGH, 79 and 9 on LOW (150 and 16 allowed); with every ship of a wave on screen
+  (`conquest-dropship-browser`, all five sizes): 79 to 81 draw calls, 11 programs on HIGH and 9 on LOW; the town's
+  drive view 62 draw calls / 10 programs and build view 73 / 11 on HIGH, 62 / 9 and 73 / 9 on LOW (140 and 16
+  allowed; `conquest-session5c`); the world beside the town 81 / 10 and 74 / 9; the hub 10 programs (12 allowed); the
+  relay fight at most 66 draw calls at 320x568 and 60 at 390x844, 14 programs (80 allowed); a unit at most 3,847
+  triangles on HIGH (5,000 allowed); the colony on LOW inside its cap at the three phone sizes
+  (`conquest-session6c` PASS).
+- **Captures of the final code at 390x844, 390x700, 320x568 (touch), 1366x768 and 1920x1080 (mouse), HIGH and LOW:**
+  taken by the session's five capture tools (two of them are tests and PASS at every size); 250 of them and seven
+  before / after pairs are in `docs/conquest/session5e2d2/final` (JPEG; the full set stayed in the lead's scratchpad).
+- No playtesting by a person was done in this session: every look was judged from real in-game captures by the lead,
+  four critic rounds and two reviewers; nothing here is evidence of enjoyment beyond that.
 
 ### Test changes (each with the decision that changed its rule; nothing skipped, deleted to pass, or loosened)
 - `dev/tests/conquest-style.mjs`: three assertions about the OLD enemy look are gone with the code they tested
@@ -7040,12 +7075,19 @@ bow: most shots at a landed ship strike the ground in front of it (PROPOSAL 3 sh
   runs on file, so the cap is not eased by it).
 - `dev/tests/conquest-dropship-browser.py`: the assist's distance (95 m -> 66 m: critic round 3, decision 7).
 - `.github/workflows/conquest-check.yml`: `login-tank-browser.py` added to the parasites job (review 2).
+- `dev/tests/conquest-dropship-browser.py`: the wait for the world's load is 900 s (it was 180 s; a load wait, not a
+  budget: at 1920x1080 this container's software renderer needs more than 3 minutes; `conquest-citadel-ship.py` waits
+  as long). No assertion changed.
+- `dev/tests/conquest-war-browser.py` (Session 7's test; it failed on main `25c83d6` too on Nov 29, 29 px short of the
+  end): its swipe helper swiped a fixed 10 times (about 2,260 px) and the War Map's side column grows with the war's own
+  clock (an assault card and its alerts were out that day). It now swipes until the screen's end, at most 24 times.
+  The check that the last card is reached is unchanged.
 
-### Page load (final code against main `25c83d6`; every script and stylesheet `index.html` names, gzip -9)
-**+422,270 bytes raw, +159.3 KB gzipped (+13.8% of the page's JS and CSS; 3,236,928 -> 3,659,198 bytes raw, 1,181.5 ->
-1,344.6 KB gzipped).** By file, gzipped: `kit/parunits.js` +38.9 KB, `kit/warmodels.js` +33.2, `kit/parstruct.js` +28.8,
-`style.js` +14.8, `dropship.js` +11.2, `fx3d.js` +7.7, `plotview.js` +6.2, `citadelview.js` +4.6, `meshy3d.js` +2.6,
-`worldkit.js` +2.5, `view.js` +2.3; `kit/nature.js` -6.6 (the alien hive, mast, wall and spire deleted). The four
+### Page load (final code `719ad6e` against main `25c83d6`; every script and stylesheet `index.html` names, gzip -9; kB = 1,000 bytes)
+**+424,232 bytes raw, +163.9 kB gzipped (+13.9% of the page's JS and CSS; 3,236,928 -> 3,661,160 bytes raw, 1,181.5 ->
+1,345.4 kB gzipped).** By file, gzipped: `kit/parunits.js` +39.9 kB, `kit/warmodels.js` +34.0, `kit/parstruct.js` +29.5,
+`style.js` +15.2, `dropship.js` +11.5, `fx3d.js` +7.9, `plotview.js` +6.4, `citadelview.js` +4.7, `meshy3d.js` +2.7,
+`worldkit.js` +2.6, `view.js` +2.4; `kit/nature.js` -6.8 (the alien hive, mast, wall and spire deleted). The four
 consumable icons add 59.5 KB of images (reviewer 2's measurement), fetched when first shown. About a third of the new
 script bytes (34% of the four new files, measured gzipped) are the comments that record each design decision: a build step that strips comments (the repository ships
 its sources as written today) would give most of that back (PROPOSAL 5).
