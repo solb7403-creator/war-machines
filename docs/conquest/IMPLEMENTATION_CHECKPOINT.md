@@ -6546,11 +6546,18 @@ Not worth credits: rocks, grass, ferns, ore, fences, lamps, pipes, poles (small,
 people and livestock (many instances each: a Meshy model there costs triangles on LOW, the open item above); the viaduct,
 rail and dam (long repeating hard-surface pieces, which code builds well).
 
-## Checkpoint 45 — Session 5E-2d2: Conquest models + addendum (branch `claude/conquest-models-addendum-yg3oj6`, resumed Nov 26 from snapshot `616fa50`; first branch `claude/parasite-units-dropships-8y7kby`, from main `d61d259`) — IN PROGRESS
+## Checkpoint 45 — Session 5E-2d2: Conquest models + addendum (branch `claude/conquest-models-addendum-yg3oj6`, resumed Nov 26 from snapshot `616fa50`; first branch `claude/parasite-units-dropships-8y7kby`, from main `d61d259`) — RELEASED Nov 29, 2026 (PR #163, merge `c9e9e22`, build `20261129094903`)
 
 ### Resume here (kept current after every slice)
 If your context was cleared, read docs/conquest/audit/SESSION_05E2D2_BRIEF.md first; it governs everything.
-- **NEWEST STATE: Nov 29, 10:00 UTC: the work is finished and in release.** Branch
+- **NEWEST STATE: Nov 29, 2026: RELEASED.** PR #163 merged by the auto-release workflow at 10:40 UTC as `c9e9e22`
+  (head `f460478`, build `20261129094903`); ROADMAP row 5E-2d2 is RELEASED. **Left:** the Worker deploy (run
+  46253478903) and GitHub Pages (run 46253472671) on `c9e9e22` were still running when this line was written: read
+  both, add the "Release record" here, open the docs-only follow-up PR from this branch (ready + `auto-release`),
+  then the final report. PR #159 (the old draft) is superseded by #163 and was left as it
+  was. For the owner: the eight PROPOSALs and the open items below. The next session is the owner's choice from
+  `docs/ROADMAP.md` (6B-V and 7-V both wait on this one; Session 8, Payments, runs separately).
+- **State on Nov 29, 10:00 UTC: the work is finished and in release.** Branch
   `claude/conquest-models-addendum-yg3oj6`. Done: four critic rounds (the last: nothing clearly below), two independent
   reviewers in two rounds (every blocker fixed), the whole test list on the final code ("The whole test list" below),
   the final pictures in `docs/conquest/session5e2d2/final`, the PROPOSALs and the open items below.
