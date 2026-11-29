@@ -6550,7 +6550,24 @@ rail and dam (long repeating hard-surface pieces, which code builds well).
 
 ### Resume here (kept current after every slice)
 If your context was cleared, read docs/conquest/audit/SESSION_05E2D2_BRIEF.md first; it governs everything.
-- **NEWEST STATE: Nov 28, 23:00 UTC (resumed a fifth time after a `/clear`; the saved brief is the Nov 28 prompt word for
+- **NEWEST STATE: Nov 29, 04:00 UTC (resumed a sixth time: the worker restarted at about 00:55 UTC with the three
+  round-3 builders at their last edits).** Branch `claude/conquest-models-addendum-yg3oj6`.
+  - **Done since 23:00:** the merge of builders G and F, the budgets, critic round 3 and the lead's ten decisions on it
+    ("Critic rounds"); the lead's own round-3 items (`4618995`: the Moonheart wall, the town ground's rows, the drive
+    view's opening, the hull row's halo); **the three round-3 builders merged by the lead** (units `55e5f68`, ships
+    `a1763e6`, structures `a510d39`; each one's last uncommitted edit committed by the lead after the eight node tests
+    passed in its worktree; no conflict). On the merged tree: `conquest-style`, `conquest-slots` (149 slots),
+    `conquest-townkit` (92), `conquest-dropship` (168,067 checks), `conquest-combat`, `conquest-assets`,
+    `conquest-canvas-contract`, `conquest-world-equivalence` (0 differences against main's `world.js`), `meshy`,
+    `owner-rules` (58), `gear-combat`, `conquest-town` (94), `conquest-base`: all PASS. `wip/` is removed.
+  - **Next, in order:** (1) the captures of the merged tree at the five sizes, HIGH and LOW, and the lead's own look at
+    every round-3 item; (2) a 4th critic round ONLY for item 1 (the Moonheart wall against the Parasite red in the
+    drill); (3) the budgets again (`conquest-base-builder.py`, `conquest-living-war.py --quality high`); (4) the whole
+    test list; (5) two independent reviewers; (6) merge current main, `dev/bump.sh`, the draft PR, ready +
+    `auto-release`, the deploy verified, ROADMAP row, release record.
+  - The lead's scratch tools are in the Nov 28 evening scratchpad (`farm4.sh` the capture farm, `wt-tests.sh` the eight
+    node tests, `nodelist2.py`, `critic3.md`, `reviewer-common.md`); rebuilt from this file if the container is new.
+- **State on Nov 28, 23:00 UTC (resumed a fifth time after a `/clear`; the saved brief is the Nov 28 prompt word for
   word).** Branch `claude/conquest-models-addendum-yg3oj6`, head `b02a722` at the resume.
   - **Merged and pushed since 07:15:** builder A's work (`a3-units`, merge `5117e5b`: the oxide red-brown faction, the
     silhouettes, the generals' ring and sails, the drone's rotor discs, the charred wrecks, the town models) and builder
