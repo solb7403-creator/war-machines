@@ -920,12 +920,23 @@ function create(T,host){
   if(!dead&&hv&&o.downK>=0&&o.downK<1.5*rate){const k=o.downK/rate/1.5,e=eo(k),f=1-k;dustRing(o.x,gy,o.z,W*.5+e*W*.95,1.2+2.6*e,f,o.gnd);
    for(let i=0;i<(lowQ?5:10);i++){const a=i/(lowQ?5:10)*TAU+hsh(sd+i)*1;dust(o.x+Math.cos(a)*(W*.5+e*W*.8),gy,o.z+Math.sin(a)*(W*.5+e*W*.8),3+3.5*e,f*.9,e*1.2);}}
   // ---- the hauler's ramp: the hold's red light down the ramp and onto the ground at its foot ----
-  if(hv&&!dead&&o.ramp>.05){const k=o.ramp,hw=o.rampW*.5,z0=o.foot-1.2,z1=o.foot+8,a=shipAt(o,-hw,0,z0,S4),ax=a[0],az=a[2],b=shipAt(o,-hw*1.9,0,z1,S4),bx=b[0],bz=b[2],c=shipAt(o,hw*1.9,0,z1,S4),cx=c[0],cz=c[2],d=shipAt(o,hw,0,z0,S4),y=gy+.12;
-   quad(ax,y,az,bx,y,bz,cx,y,cz,d[0],y,d[2],0,-1,1,-1,1,1,0,1,PARC[0],PARC[1],PARC[2],.62*k,0);
-   const m=shipAt(o,0,o.deckY+1.5,o.hinge[2]-1.5);sprite(m[0],m[1],m[2],o.rampW*.62,PARC,.42*k*fl);const ft=shipAt(o,0,0,o.foot+.6);disc(ft[0],y,ft[2],hw*1.5,PARC,.4*k);}
+  // 5E-2d2 critic round 3 ("the ramp is a red light spill, not a plate"): the red light stays in the hold's mouth and on the
+  // ground past the ramp's foot (it lay over the whole ramp: a 4.9 m glow at the hinge and a pool round the foot, so the
+  // plate under them never showed), each piece at the ground's own height there; and while the ramp is down a row of
+  // white-hot lamps burns along both its edges from the hinge to the foot (a lit strip and 5 lamps a side, 3 on LOW)
+  if(hv&&!dead&&o.ramp>.05){const k=o.ramp,hw=o.rampW*.5,z0=o.foot+.5,z1=o.foot+8.5,G=(lx,lz)=>{const p=shipAt(o,lx,0,lz,S4);S4[1]=(o.gnd?o.gnd(p[0],p[2]):gy)+.14;return S4;};
+   const a=G(-hw,z0),ax=a[0],ay=a[1],az=a[2],b=G(-hw*1.9,z1),bx=b[0],by=b[1],bz=b[2],c=G(hw*1.9,z1),cx=c[0],cy=c[1],cz=c[2],d=G(hw,z0);
+   quad(ax,ay,az,bx,by,bz,cx,cy,cz,d[0],d[1],d[2],0,-1,1,-1,1,1,0,1,PARC[0],PARC[1],PARC[2],.58*k,0);
+   const m=shipAt(o,0,o.deckY+1.3,o.hinge[2]-3.4);sprite(m[0],m[1],m[2],o.rampW*.5,PARC,.42*k*fl);const ft=G(0,o.foot+3.6);disc(ft[0],ft[1],ft[2],hw*1.25,PARC,.36*k);
+   const on=clamp((k-.6)/.35,0,1);if(on>0&&o.rampLen){const ca=Math.cos(o.rampA||0),sa=Math.sin(o.rampA||0),n=lowQ?3:5,hy=o.hinge[1]+.5;
+    for(const s of [-1,1]){const A=shipAt(o,s*(hw-.2),hy,o.hinge[2]+.25,S4),x0=A[0],y0=A[1],w0=A[2],B=shipAt(o,s*(hw-.2),hy-o.rampLen*sa,o.hinge[2]+o.rampLen*ca,S4),x1=B[0],y1=B[1],w1=B[2];
+     seg(x0,y0,w0,x1,y1,w1,.22,.22,FIRW,.8*on);for(let i=0;i<n;i++){const u=i/(n-1);sprite(x0+(x1-x0)*u,y0+(y1-y0)*u,w0+(w1-w0)*u,.5,FIRW,.95*on*(q?1:.86+.14*Math.sin(time*9+i*1.7+s)));}}}}
   // ---- the shuttle's bay: a cone of red light onto the drop circle ----
+  // 5E-2d2 critic round 3 ("the bay opening is not visible"): a floodlight. The cone from the open bay down to the ring is the
+  // Parasite red with a hot core and a lamp burning in the bay's mouth (it was two faint red ribbons, 0.2 and 0.14: not seen
+  // on lit sand); it follows the bay's own opening (o.bay), so it comes on as the flaps swing down and goes off as they shut
   if(!hv&&!dead&&o.bay>.05&&o.bayAt){const k=o.bay,p=shipAt(o,o.bayAt[0],o.bayAt[1]+.6,o.bayAt[2]),px=p[0],py=p[1],pz=p[2],r=o.bayW*1.5;
-   seg(px,py,pz,px,gy+.2,pz,o.bayW*.5,r*1.05,PARC,.2*k*fl);seg(px,py,pz,px,gy+.2,pz,o.bayW*.3,r*.5,PARC,.14*k);sprite(px,py-.3,pz,o.bayW*.9,PARH,.55*k*fl);
+   seg(px,py,pz,px,gy+.2,pz,o.bayW*.5,r*1.05,PARC,.5*k*fl);seg(px,py,pz,px,gy+.2,pz,o.bayW*.26,r*.5,PARH,.34*k*fl);sprite(px,py-.3,pz,o.bayW*.9,PARH,.7*k*fl);sprite(px,py-.5,pz,o.bayW*.36,FIRW,.85*k);
    gdisc(px,gy,pz,r*1.3,PARC,.32*k,0,o.gnd);gring(px,gy,pz,r,.22,PARH,.9*k,lowQ?14:22,0,o.gnd);}   // the drop circle: a ring and a faint pool (a bright pool drowned the units landing in it)
   // ---- the hit: a burst at the hit point, with sparks ----
   if(o.hitK>=0){const t=o.hitK/rate,p=shipAt(o,W*.18,(o.H||6)*.45,L*.08),px=p[0],py=p[1],pz=p[2],R=W*.75;
@@ -941,14 +952,25 @@ function create(T,host){
   // ---- the pod it lost ----
   if(o.pod){const p=o.pod,r=hv?2.2:1.7;sprite(p.x,p.y+.4,p.z,r*1.5,FIRD,.6*fl);sprite(p.x,p.y+.6,p.z,r*.8,FIRO,.8*fl);if(p.air)soot(p.x,p.y+r*1.6,p.z,r*1.3,.6);else hullSmoke(p.x,p.y,p.z,r*1.5,.8,sd+90);}
   // ---- the impact and the wreck ----
-  if(o.wreck){const t=o.impK>=0?o.impK/rate:99,x=o.x,z=o.z,ix=o.ix===undefined?x:o.ix,iz=o.iz===undefined?z:o.iz,sm=Math.min(1,t/.4),life=clamp((24-t)/7,0,1);
+  if(o.wreck){const t=o.impK>=0?o.impK/rate:99,x=o.x,z=o.z,ix=o.ix===undefined?x:o.ix,iz=o.iz===undefined?z:o.iz,sm=Math.min(1,t/.4),life=clamp((24-t)/7,0,1),rk=hv?1.5:1;
    // the scorch it lies in: about 1.5 x the hull's length across, drawn out along the skid from where it struck
    gdisc(x,gy,z,L*.75,BLK,.02,.7*sm,o.gnd);gdisc((x+ix)/2,gy,(z+iz)/2,L*.5,BLK,.02,.55*sm,o.gnd);gdisc(ix,gy,iz,L*.36,BLK,.02,.5*sm,o.gnd);
-   if(t<.7){const e=eo(t/.7),f=1-t/.7,R=L*(.3+1.5*e);gring(ix,gy,iz,R,Math.min(.6+1.4*f,R*.12),FIRW,.5*f,lowQ?24:40,0,o.gnd);gdisc(ix,gy,iz,L*(.5+.8*e),FIRO,.4*f,0,o.gnd);}   // the impact ring runs out over the terrain (a flat shock front was cut by every slope, and on LOW it was a white-hot filled circle)
+   // 5E-2d2 critic round 3 ("the hauler's impact lacks the shockwave ring the shuttle's has"): the hauler's ring is the
+   // shuttle's at 1.5 x (its band 1.5 x as wide and half again as bright, over 1.5 x the time: the same 2 m band on a ring
+   // 1.6 x the radius was a hairline), with a second, fainter front behind it
+   if(t<.7*rk){const e=eo(t/(.7*rk)),f=1-t/(.7*rk),R=L*(.3+1.5*e),w=Math.min((.6+1.4*f)*rk,R*.12);gring(ix,gy,iz,R,w,FIRW,Math.min(.9,.5*rk*f),lowQ?24:40,0,o.gnd);if(hv)gring(ix,gy,iz,R*.72,w*.7,FIRO,.4*f,lowQ?20:32,0,o.gnd);gdisc(ix,gy,iz,L*(.5+.8*e),FIRO,.4*f,0,o.gnd);}   // the impact ring runs out over the terrain (a flat shock front was cut by every slope, and on LOW it was a white-hot filled circle)
    if(t<1.9){const e=eo(t/1.9),f=1-t/1.9,n=lowQ?6:10;dustRing(ix,gy,iz,L*(.3+.8*e),2+4*e,f,o.gnd);for(let i=0;i<n;i++){const a=i/n*TAU+hsh(sd+i)*.8,r=L*(.25+.75*e);dust(ix+Math.cos(a)*r,gy,iz+Math.sin(a)*r,3.2+4*e,f*.9,e*2);}}
    if(t<2){const e=eo(t/.45),f=1-t/2,y=gy+L*.1+t*L*.14;sprite(x,y,z,L*.44*(.45+.55*e),FIRD,.85*f);sprite(x,y+L*.02,z,L*.3*(.4+.6*e),FIRO,.8*f*fl);if(t<.6)sprite(x,y+L*.03,z,L*.13*(.4+.6*e),FIRW,.8*(1-t/.6));gdisc(x,gy,z,L*.9,PARC,.45*f,0,o.gnd);}
    // about 20 s of black smoke standing over it, the fire dying down to embers
    if(life>0){const n=lowQ?5:10,H=16+L*.45,up=Math.min(1,t/1.5);for(let i=0;i<n;i++){const f=fr(time*.17+i/n+hsh(sd+i*3)*.13);soot(x+f*f*L*.22+(hsh(sd+i)-.5)*2,gy+2+f*H*up,z+(hsh(sd+i*11)-.5)*2,(L*.11+L*.2*f)*(.6+.4*up),.9*life*(1-f*.7)*Math.min(1,f*7));}}
+   // 5E-2d2 critic round 3 ("the wreck's fire ... is small and short now"): the wreck burns hard for about 7 s (full for 5.5,
+   // dying down over the next 2: it was a 2 s fireball, then one 5 m flame at a third of its strength): fires along the
+   // whole hull, tongues of flame standing 0.3 to 0.5 of its length high, their light on the scorch it lies in. After
+   // that the old small fire is left under the smoke.
+   const burn=t<5.5?Math.min(1,t/.5):clamp(1-(t-5.5)/2,0,1);
+   if(burn>0){const cy=Math.cos(o.yaw),sy=Math.sin(o.yaw),n=lowQ?3:5;gdisc(x,gy,z,L*.7,FIRO,.3*burn*fl,0,o.gnd);
+    for(let i=0;i<n;i++){const u=(i/(n-1)-.5)*.62*L,j=hsh(sd+i*17),fx=x+sy*u+cy*(j-.5)*W*.3,fz=z+cy*u-sy*(j-.5)*W*.3,fy=(o.gnd?o.gnd(fx,fz):gy)+L*.05,fk=q?.92:.72+.28*Math.sin(time*(11+3*j)+i*2.1),hgt=L*(.3+.2*j)*burn*(.8+.2*fk);
+     hullFlame(fx,fy,fz,L*(.15+.05*j),burn*fk);seg(fx,fy+L*.04,fz,fx+(j-.5)*1.5,fy+hgt,fz+(.5-j)*1.5,L*.075,L*.012,FIRO,.75*burn*fk);if(!lowQ)seg(fx,fy+L*.04,fz,fx+(j-.5)*.8,fy+hgt*.55,fz,L*.035,L*.008,FIRW,.6*burn*fk);}}
    const fk=(o.fire||.4)*(.35+.65*life);hullFlame(x,gy+L*.02,z,L*.2,fk);if(!lowQ)hullFlame(x+L*.16,gy,z-L*.1,L*.11,fk*.8);}}
  function fxKill(e){const k=e.t/e.d,f=1-k,c=col(e.P.a),w=col('#ffffff'),R=e.a;disc(e.x,e.y-R*.45,e.z,R*(1.4+1.2*k),c,.5*f);sprite(e.x,e.y,e.z,R*(.5+1.3*k),c,.9*f*f);sprite(e.x,e.y,e.z,R*.5*(1-.6*k),w,.85*f*f);ring(e.x,e.y-R*.4,e.z,R*(.5+1.9*k),.12*R*f+.03,c,f,16);star(e.x,e.y,e.z,R*(.9+k),2,e.ang,w,f*.8,.05);}
  function fxGlowBurst(e){const k=e.t/e.d,f=1-k,c=col(e.P.a),w=col('#ffffff');disc(e.x,e.y-.3,e.z,e.a*(1+k),c,.6*f);sprite(e.x,e.y,e.z,e.a*(.4+.7*k),c,.9*f*f);ring(e.x,e.y-.3,e.z,e.a*(.3+1.6*k),.1,w,f,30);if(e.b)star(e.x,e.y,e.z,e.a*(.8+k),4,e.ang,w,f,.06);}
