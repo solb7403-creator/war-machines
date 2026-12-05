@@ -9057,15 +9057,64 @@ only: no stat, hitbox, socket, muzzle, economy, price, airdrop-point or payment 
 
 ### Resume here (kept current after every slice)
 If your context was cleared, read `docs/conquest/audit/SESSION_06BV1_BRIEF.md` first; it governs everything.
-- **State on Dec 5, 2026 (session start):** fresh start (no `claude/` branch held the brief). Branch
-  `claude/plate-visuals-live-finishes-8rltul` from main `c4c467c`. Brief saved; this checkpoint opened.
-  - **Done:** nothing built yet.
-  - **Next, in order:** (1) research findings below; (2) A: plates (`js/models3d.js` `M3.plates`, replacing `plateKit`'s
-    slabs) on the Meshy program, every build site; (3) B: the six LIVE finishes (`LiveFinish` table keyed by fx); (4) the
-    plates test and the LIVE test; (5) captures, 3 critic rounds; (6) the whole test list; (7) two reviewers; (8) release.
+- **State (kept current):** branch `claude/plate-visuals-live-finishes-8rltul` from main `c4c467c`.
+  - **Done and pushed:** the brief; research (below); **A, first build**: `M3.plates` in `js/models3d.js` (replaces
+    `plateKit`), wired through one call `M3.plates.on(...)` in `js/render3d.js` (garage pictures, Arcade, PvP), `js/conquest/view.js`
+    (Conquest; the town tank is its clone), `js/showroom.js` (garage stage, with the seat highlight) and `js/conquest/hub.js`
+    (login / hub tank). Capture tool `dev/tests/plates-capture.py`. "Before" pictures: `docs/session6bv1/before/`.
+  - **Next, in order:** (1) finish A: the code-built fallback tank's plates, the seat highlight checked in the garage, polish;
+    (2) B: the six LIVE finishes (`LiveFinish` table keyed by fx in `js/graphics.js`, drawn inside the Meshy program); (3) the
+    plates test and the LIVE test; (4) captures, 3 critic rounds; (5) the whole test list; (6) two reviewers; (7) release.
+
+### Research (short; Dec 5, 2026)
+Limits, stated plainly: the research agent could not open any page (the network policy blocked every fetch), so what follows
+rests on search-result summaries and general knowledge of these games, not on pages read this session. Treated as direction,
+not as evidence.
+- **Armor tiers on a vehicle (World of Tanks Blitz, War Robots, Mech Arena):** a tier reads at a distance through at most one
+  change at a time, in this order: the plate's value and material (matte rust to polished dark metal), then a trim colour,
+  then one lit accent, then motion. The primary silhouette stays the model's own; add-on armour sits on the hull's own faces
+  (skirts over the tracks, appliqué blocks on the glacis, cheek plates on the turret) and is thick enough to cast its own
+  edge. Top tiers get ONE accent colour, not several.
+- **An animated premium skin worth buying (Valorant, Apex Legends, Clash Royale tower skins):** the animated version must be
+  recognisably the same finish as the static one plus a motion that lives ON the surface; the motion is slow and low in
+  amplitude at rest and never competes with gameplay effects (dimmer than a muzzle flash, a shield or a hit); it reads on a
+  small screen first (design at 390 px wide); team identification is untouched.
+- **Rules taken from it for this session:** plates are thick bevelled tiles on the hull's own faces; six looks separated first
+  by value and material, then by ONE glow colour each (none on Ferrite and Ilmenite); the set bonus is shown by the glow
+  breathing in unison, not by a new shape; LIVE finishes animate inside the painted surface only.
 
 ### Choices and their reasons (creative director; the owner is not monitoring)
 1. **New code lives in files Session 8 has not touched** (`js/models3d.js`, `js/graphics.js`, `js/render3d.js`,
    `js/showroom.js`, `js/conquest/view.js`, `js/conquest/hub.js`) and no new script file is added. Reason: Session 8 changed the
    script lists in `index.html` and `web/boot.js` and `css/app.css`, `js/core.js`, `js/rules.js`, `js/ui.js`; a new file would
    need a line in both lists and make its merge conflict.
+2. **Plates are drawn by the Meshy tank's own shader program** (a small mesh handed to `Meshy3D.mesh` with its own base /
+   normal / roughness-metal / glow maps: the PLATE atlas, painted in code, one tile per look). Reason: the brief's 5E-2d2
+   lesson (flat-shaded parts fail beside the Meshy tank) and the budgets: the same PBR light and studio reflections as the
+   hull, and no new shader program in any renderer (Conquest holds 16). `js/meshy3d.js` is not edited for the plates.
+3. **A plate is a row of thick bevelled tiles seated on the model's measured surface**, not a box at a socket. The surface
+   under each slot is measured from the triangles of the model actually drawn (the Meshy mesh at the detail in use, or the
+   code-built fallback), one tilt is fitted per row and each tile is raised to clear its own high points. Reason: "shaped to
+   each model's own surface so they look built for it", on all 9 hulls and 10 weapons without hand-placing 19 models.
+4. **Where each slot sits.** FRONT: two rows of tiles down the front deck and glacis from the nose (not the vertical nose
+   face). LEFT / RIGHT: a skirt hanging from the fender's edge over the top of the track run, plus a cap row on the fender top
+   above it. TURRET: one plate on each cheek socket of the weapon, the largest that sits wholly on the weapon's side. Reason:
+   the battle camera looks down from above and behind, so a side or nose face is edge-on and unreadable; top-facing rows are
+   what a player actually sees, and skirt-plus-cap reads as armour over a track from every angle.
+5. **Six looks, one accent each** (`PLATE_LOOK`; the six approved colours kept): rusted iron Ferrite with a weld bead and
+   bolts (no glow); black machined Ilmenite with a steel-blue pinstripe (no glow); grey-blue Armalcolite whose SEAMS run
+   cyan; dark Tranquillityite with one red-orange inlaid bar; silver-violet Selenite glass cut in facets in a polished bezel
+   (the sheen is the studio reflection on a near-mirror surface); obsidian Moonheart with a blue-white core that pulses on the
+   tank's shared pulse channel. Tile counts differ per tier (2x2 slabs to 4x2 facets) so tiers also differ in rhythm.
+6. **A full Selenite or Moonheart set** switches its plates to the set face of the look (a lit line round each plate) and all
+   its plates breathe together (the 2D view's set ring, in 3D). Reason: a set must read as one thing, not four parts.
+7. **Trim and glow per plate without new geometry:** a look is a row of `PLATE_LOOK` painted into an atlas tile; a plate
+   picks its tile by its UVs (`M3.plates.relook` rewrites them in place) and its glow strength and pulse ride in the mesh's
+   part table. 6B-V2's plate finishes add rows and tiles; no geometry changes.
+8. **LOW:** the same mesh (one draw per part: body, mount) in the Meshy LOW program, glow held still. HIGH is also one draw
+   per part (the old slabs were up to five draws a tank on HIGH).
+9. **Thickness and the silhouette.** Plates are 0.038 to 0.055 thick so they read as armour; a side skirt's face stands at most
+   that far outside the track's outer face. The old slabs stood 0.075 outside it, so the outline is tighter than before.
+10. **The seat highlight** lives in the garage stage only (`seat:'garage'`): when exactly one slot comes back a tier higher,
+    that plate slides onto the hull along its own normal and the hull under it flashes once (0.62 s; no slide with reduced
+    motion). Reason: that is where a plate is mounted; replaying it on entering Conquest would be noise.

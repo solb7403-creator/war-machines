@@ -1708,18 +1708,20 @@ function plGeometry(part,b,ctx,a,set){
  return g;
 }
 const plTint=(hex,k)=>{const c=new THREE.Color(hex);return [c.r*k,c.g*k,c.b*k];};
-// the code-built tank's plates: the same tiles as vertex-coloured kit buckets (one bucket on LOW)
+// the code-built tank's plates: the same tiles as vertex-coloured kit buckets (one bucket on LOW), each look's glow as a small
+// lit shape standing just off the plate's face (a seam ring, an inlaid bar, a facet edge, a core)
 function plKit(g,low){
- const k=kit(),P=g.attributes.position.array,U=g.attributes.uv.array,ix=g.index.array,R=g.userData.plate.ranges,n=ix.length,pos=new Float32Array(n*3),col=new Float32Array(n*3),tierOf=v=>{for(const r of R)if(v>=r.v0&&v<r.v1)return r.tier;return 1;};
- for(let i=0;i<n;i++){const v=ix[i],L=PLATE_LOOK[tierOf(v)],fu=(U[v*2]*PL.cols)%1,fv=(U[v*2+1]*PL.rows)%1,e=Math.min(fu,1-fu,fv,1-fv),edge=e<PL.G+PL.C+.001,frame=!edge&&e<PL.G+PL.C+PL.F+.001;
-  const c=plTint(edge?L.dark:frame&&L.glow&&low?L.glow:frame?L.trim:L.base,edge?1.2:1);pos[i*3]=P[v*3];pos[i*3+1]=P[v*3+1];pos[i*3+2]=P[v*3+2];col[i*3]=c[0];col[i*3+1]=c[1];col[i*3+2]=c[2];}
+ const k=kit(),P=g.attributes.position.array,NM=g.attributes.normal.array,ix=g.index.array,R=g.userData.plate.ranges,n=ix.length,pos=new Float32Array(n*3),col=new Float32Array(n*3),gp=[],gc=[];
+ const C=R.map(r=>{const L=PLATE_LOOK[r.tier];return [plTint(L.base,1),plTint(low&&L.glow?L.glow:L.trim,low&&L.glow?.9:.85),plTint(L.dark,1.1)];}),at=v=>{for(let i=0;i<R.length;i++)if(v>=R[i].v0&&v<R[i].v1)return i;return 0;};
+ for(let i=0;i<n;i++){const v=ix[i],ri=at(v),j=(v-R[ri].v0)%64,c=C[ri][j>=16?2:j===5||j===6||j===9||j===10?0:1];pos[i*3]=P[v*3];pos[i*3+1]=P[v*3+1];pos[i*3+2]=P[v*3+2];col[i*3]=c[0];col[i*3+1]=c[1];col[i*3+2]=c[2];}
  const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.BufferAttribute(pos,3));out.setAttribute('color',new THREE.BufferAttribute(col,3));k[low?'lit':'shine'].push(out);
- if(!low){   // the glow of a look as a thin strip standing just off each tile's face
-  const gp=[],gc=[];for(const r of R){const L=PLATE_LOOK[r.tier];if(!L.glow)continue;const c=plTint(L.glow,1);
-   for(let v=r.v0;v<r.v1;v+=64){const q=[v+5,v+6,v+10,v+9].map(j=>[P[j*3],P[j*3+1],P[j*3+2]]),nn=[g.attributes.normal.array[v*3],g.attributes.normal.array[v*3+1],g.attributes.normal.array[v*3+2]],m=[0,1,2].map(d=>(q[0][d]+q[1][d]+q[2][d]+q[3][d])/4);
-    const pt=(j,sx,sy)=>[0,1,2].map(d=>m[d]+(q[j][d]-m[d])*(j===0||j===3?sx:sx)*1+nn[d]*.004-(q[j][d]-m[d])*(1-sy)*0),S=q.map((p,j)=>[0,1,2].map(d=>m[d]+(p[d]-m[d])*.9+nn[d]*.004)),I=q.map((p,j)=>[0,1,2].map(d=>m[d]+(p[d]-m[d])*.62+nn[d]*.004));
-    for(let e=0;e<4;e++){const f=(e+1)%4;for(const p of [S[e],S[f],I[f],S[e],I[f],I[e]]){gp.push(p[0],p[1],p[2]);gc.push(c[0],c[1],c[2]);}}void pt;}}
-  if(gp.length){const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(gp),3));gg.setAttribute('color',new THREE.BufferAttribute(new Float32Array(gc),3));k.glow.push(gg);}}
+ if(!low)for(const r of R){const L=PLATE_LOOK[r.tier];if(!L.glow)continue;const c=plTint(L.glow,r.tier===5?.6:1);
+  for(let v=r.v0;v<r.v1;v+=64){const V=j=>[P[(v+j)*3],P[(v+j)*3+1],P[(v+j)*3+2]],nn=[NM[v*3],NM[v*3+1],NM[v*3+2]],ring=r.tier===3,q=ring?[V(0),V(3),V(15),V(12)]:[V(5),V(6),V(10),V(9)];
+   const m=[0,1,2].map(d=>(q[0][d]+q[1][d]+q[2][d]+q[3][d])/4),ex=[0,1,2].map(d=>(q[1][d]-q[0][d])/2),ey=[0,1,2].map(d=>(q[3][d]-q[0][d])/2),pt=(x,y)=>[0,1,2].map(d=>m[d]+ex[d]*x+ey[d]*y+nn[d]*.004),tri=(...ps)=>{for(const p of ps){gp.push(p[0],p[1],p[2]);gc.push(c[0],c[1],c[2]);}},quad=(a,b,c2,d)=>tri(a,b,c2,a,c2,d);
+   if(r.tier===4)quad(pt(-.72,-.2),pt(.72,-.2),pt(.72,.2),pt(-.72,.2));
+   else if(r.tier===6){tri(pt(-.5,0),pt(0,-.62),pt(.5,0));tri(pt(-.5,0),pt(.5,0),pt(0,.62));}
+   else{const i=ring?.93:.9,K=[[-1,-1],[1,-1],[1,1],[-1,1]];for(let e=0;e<4;e++){const A=K[e],B=K[(e+1)%4];quad(pt(A[0],A[1]),pt(B[0],B[1]),pt(B[0]*i,B[1]*i),pt(A[0]*i,A[1]*i));}}}}
+ if(gp.length){const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(gp),3));gg.setAttribute('color',new THREE.BufferAttribute(new Float32Array(gc),3));k.glow.push(gg);}
  return k;
 }
 let plNow=()=>typeof performance!=='undefined'?performance.now():Date.now();

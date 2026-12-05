@@ -7,7 +7,7 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from harness import open_game, start_dev
 from playwright.async_api import async_playwright
 ap=argparse.ArgumentParser();ap.add_argument('--out',default=os.environ.get('SHOTS','/tmp/lunar-shots')+'/plates');ap.add_argument('--sizes',default='390x844,1920x1080');ap.add_argument('--q',default='high,low')
-ap.add_argument('--sheets',default='tiers,chassis,weapons,live,match');ap.add_argument('--cls',default='vanguard');ap.add_argument('--ct',type=int,default=1);ap.add_argument('--arch',default='pulse');ap.add_argument('--wt',type=int,default=1);ap.add_argument('--tag',default='')
+ap.add_argument('--sheets',default='tiers,chassis,weapons,live,match');ap.add_argument('--cls',default='vanguard');ap.add_argument('--ct',type=int,default=1);ap.add_argument('--arch',default='pulse');ap.add_argument('--wt',type=int,default=1);ap.add_argument('--tag',default='');ap.add_argument('--nomeshy',action='store_true')   # the code-built fallback tank
 A=ap.parse_args();os.makedirs(A.out,exist_ok=True)
 CLS=['scout','vanguard','titan'];ARCH=['pulse','twin','siege']
 # one sheet: cells = [{label, spec overrides, opt}] drawn in a grid on one canvas over the page
@@ -51,7 +51,7 @@ async def main():
     async with async_playwright() as p:
         for size in A.sizes.split(','):
             w,h=map(int,size.split('x'));touch=w<900
-            b,pg,errs=await open_game(p,w,h,scale=2 if touch else 1,init="window.LUNAR_NO_AUTOGFX=1;")
+            b,pg,errs=await open_game(p,w,h,scale=2 if touch else 1,init="window.LUNAR_NO_AUTOGFX=1;"+("window.LUNAR_MESHY=false;" if A.nomeshy else ""))
             await pg.add_style_tag(content='#toast{display:none!important}')
             await pg.wait_for_function("()=>typeof R3!=='undefined'&&(R3.ready||R3.failed)",timeout=30000)
             await pg.evaluate("()=>{save.welcomed=true;save.mp=5;store();closeAll();}")
