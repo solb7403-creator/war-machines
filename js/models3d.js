@@ -1477,92 +1477,102 @@ function fittingKit(f,team,part,context){
 }
 // ---- Hull Plating (RESOURCE_ECONOMY.md §6.1; rebuilt in Session 6B-V1). Looks only: nothing here reads or changes PLATE's
 // numbers (js/rules.js), a hitbox, a size, a socket (ty, cores, team) or a muzzle point.
-// The four slots (FRONT, LEFT, RIGHT on the hull; TURRET cheeks on the weapon) are real armour: rows of bevelled tiles, each
-// seated on the surface of the model it is on (the hull or weapon actually drawn: the Meshy mesh, or the code-built fallback).
-// The surface under every tile is measured (plField: the model's outermost surface along the slot's normal), a plane is fitted
-// to it (plSeat) and the tile is laid on that plane, so a plate follows a glacis, a fender box or a track run instead of
-// floating as a box. On a Meshy tank the plates are drawn by the tank's own shader program (Meshy3D.mesh on a small mesh with its
+// The four slots (FRONT, LEFT, RIGHT on the hull; TURRET cheeks on the weapon) are real armour: thin sheets draped on the
+// surface of the model they are on (the hull or weapon actually drawn: the Meshy mesh, or the code-built fallback). The surface
+// under every slot is measured (plField: the model's outermost surface along the slot's normal) and the sheet follows it point
+// by point (plDrape, plSides), so a plate bends over a glacis, lies on a fender and curves on a turret instead of standing on
+// the tank as a box. On a Meshy tank the plates are drawn by the tank's own shader program (Meshy3D.mesh on a small mesh with its
 // own base / normal / roughness-metal / glow maps: the PLATE atlas below, generated once, one tile per look): the same PBR
 // light, studio reflections and tone as the hull beside them, and no new shader program in any renderer. One mesh per part
 // (body, mount) on HIGH and LOW. A look (a mineral tier today, a plate finish later) is DATA: a row of PLATE_LOOK painted into
 // an atlas tile and picked per plate by its UVs (M3.plates.relook rewrites them in place: no new geometry); its glow strength
 // and pulse ride in the per-part table of the mesh (the Meshy part texture), so trim and glow change per plate.
-// On the code-built fallback tank the same tiles are vertex-coloured kit buckets, like the tank they are on.
+// On the code-built fallback tank the same sheets are vertex-coloured kit buckets, like the tank they are on.
 const PLATE_LOOK=[null,
- {n:'Ferrite',base:'#a8683e',dark:'#59341f',trim:'#d6905a',glow:null,ro:.86,me:.28,th:.055,gb:0,gk:0,front:[2,2],side:3,cheek:[1,1]},
- {n:'Ilmenite',base:'#171b24',dark:'#0a0c12',trim:'#5f86b8',glow:null,ro:.36,me:.9,th:.046,gb:0,gk:0,front:[3,2],side:4,cheek:[1,1]},
- {n:'Armalcolite',base:'#5b6d84',dark:'#39465a',trim:'#9db2cc',glow:'#57d2ea',ro:.5,me:.72,th:.042,gb:.85,gk:0,front:[4,2],side:5,cheek:[2,1]},
- {n:'Tranquillityite',base:'#2a1d1d',dark:'#140d0d',trim:'#6a382c',glow:'#ff7a3d',ro:.42,me:.85,th:.046,gb:.9,gk:0,front:[3,2],side:4,cheek:[2,1]},
- {n:'Selenite',base:'#b8a9dc',dark:'#6a5aa8',trim:'#f1eaff',glow:'#c8a2ff',ro:.1,me:.3,th:.038,gb:.8,gk:0,front:[4,2],side:6,cheek:[2,1]},
- {n:'Moonheart',base:'#0c0f17',dark:'#05070b',trim:'#2b3a55',glow:'#a8e4ff',ro:.14,me:.55,th:.05,gb:-.25,gk:1.9,front:[2,2],side:3,cheek:[1,1]}];
-const PL={cols:4,rows:2,G:.02,C:.07,F:.15,size:0,maps:null,done:new Set(),fits:new WeakMap(),geo:new Map(),ptex:new Map(),seat:new Map(),SEAT_MS:620};
+ {n:'Ferrite',base:'#a8683e',dark:'#3a2018',trim:'#8f979f',glow:null,ro:.86,me:.2,th:.026,gb:0,gk:0},
+ {n:'Ilmenite',base:'#171b24',dark:'#0b0d13',trim:'#7f9cc4',glow:null,ro:.42,me:.85,th:.022,gb:0,gk:0},
+ {n:'Armalcolite',base:'#5b6d84',dark:'#39465a',trim:'#a3b6ce',glow:'#57d2ea',ro:.5,me:.72,th:.022,gb:.55,gk:0},
+ {n:'Tranquillityite',base:'#2a1d1d',dark:'#0f0a0a',trim:'#5a3028',glow:'#ff7a3d',ro:.42,me:.85,th:.022,gb:.4,gk:0},
+ {n:'Selenite',base:'#b8a9dc',dark:'#4a3c86',trim:'#f1eaff',glow:'#c8a2ff',ro:.08,me:.35,th:.02,gb:.7,gk:0},
+ {n:'Moonheart',base:'#0c0f17',dark:'#04050a',trim:'#2b3a55',glow:'#a8e4ff',ro:.1,me:.6,th:.024,gb:-.05,gk:1}];
+// the atlas: 4 x 4 tiles. 0-5 the six minerals, 6 / 7 the Selenite / Moonheart set faces; 8-15 the same eight drawn for a long
+// strip (a fender cap). G, C, F: the gutter, chamfer and frame shares of a tile's border; PANEL / STRIP: how many times longer
+// than tall the inside of a tile is drawn for.
+const PL={cols:4,rows:4,G:.02,C:.07,F:.15,PANEL:2,STRIP:5,size:0,maps:null,done:new Set(),fits:new WeakMap(),geo:new Map(),ptex:new Map(),seat:new Map(),SEAT_MS:620};
 const plRGB=h=>{const n=parseInt(h.slice(1),16);return [n>>16,(n>>8)&255,n&255];};
 const plHash=(x,y)=>{let n=Math.imul(x|0,374761393)^Math.imul(y|0,668265263);n=Math.imul(n^n>>>13,1274126177);return ((n^n>>>16)>>>0)/4294967296;};
 const plNoise=(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),fx=x-xi,fy=y-yi,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);return (plHash(xi,yi)*(1-u)+plHash(xi+1,yi)*u)*(1-v)+(plHash(xi,yi+1)*(1-u)+plHash(xi+1,yi+1)*u)*v;};
 const plFbm=(x,y)=>plNoise(x,y)*.5+plNoise(x*2.03+7.1,y*2.03+3.7)*.3+plNoise(x*4.1+13.3,y*4.1+5.9)*.2;
 const plSs=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
-// one texel of a look: [height, r, g, b (sRGB 0-255), glow, roughness, metalness, occlusion]. s, t: 0..1 across the tile; the
-// tile's border (gutter, chamfer, frame) keeps its world width on every plate (the tile is nine-sliced in plTile), the
-// interior stretches: its shapes are drawn for a plate about twice as long as it is tall.
 const PX=new Float32Array(8);
-function plTexel(tier,set,s,t){
- const L=PLATE_LOOK[tier],e=Math.min(s,1-s,t,1-t),c0=PL.G,c1=PL.G+PL.C,c2=c1+PL.F,B=plRGB(L.base),D=plRGB(L.dark),T=plRGB(L.trim),W=L.glow?plRGB(L.glow):T;
- const x=(s-.5)/(.5-c2),y=(t-.5)/(.5-c2),fe=(e-c1)/PL.F,inF=e>=c1&&e<c2,inI=e>=c2,mix=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k];
+// one texel of a look: [height, r, g, b (sRGB 0-255), glow, roughness, metalness, occlusion]. s, t: 0..1 across the tile; dz: the
+// tile's design (PL.PANEL or PL.STRIP). The border keeps its world width on every plate; the inside is drawn in X, Y: units of
+// half the inside's height, X across (|X| up to dz), Y up (|Y| up to 1). A plate shorter than the design shows the middle of
+// the inside, so what must always be seen sits within |X| < 1.
+function plTexel(tier,set,s,t,dz){
+ dz=dz||PL.PANEL;const L=PLATE_LOOK[tier],e=Math.min(s,1-s,t,1-t),c0=PL.G,c1=PL.G+PL.C,c2=c1+PL.F,B=plRGB(L.base),D=plRGB(L.dark),T=plRGB(L.trim),W=L.glow?plRGB(L.glow):T,strip=dz>3;
+ const X=(s-.5)/(.5-c2)*dz,Y=(t-.5)/(.5-c2),fe=(e-c1)/PL.F,inF=e>=c1&&e<c2,inI=e>=c2,mix=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k];
+ // even-grained coordinates for the grain, also across the border (which is about a third of a unit wide)
+ const wq=(q,d)=>q<c2?q/c2*.4:q>1-c2?.4+2*d+(q-(1-c2))/c2*.4:.4+(q-c2)/(1-2*c2)*2*d,wx=wq(s,dz),wy=wq(t,1);
  let h=.5,col=B,em=0,ro=L.ro,me=L.me,ao=1;
- const lip=inF?plSs(0,.3,fe)*(1-plSs(.7,1,fe)):0;   // the raised border of a plate
+ const lip=inF?plSs(0,.3,fe)*(1-plSs(.7,1,fe)):0;
  // corner bolts sit in the frame's corner cells (never stretched)
  const cb=c1+PL.F*.5,bd=Math.hypot(Math.min(s,1-s)-cb,Math.min(t,1-t)-cb);
- if(tier===1){   // Ferrite: rolled iron gone to rust, a weld bead round the edge, big bolts
-  const n1=plFbm(s*4+3,t*4+1),n2=plFbm(s*13+11,t*13+5),n3=plNoise(s*44,t*44),r=plSs(.34,.6,n1*.55+n2*.45);
-  col=mix([70,54,50],B,r);col=mix(col,[206,124,58],plSs(.55,.82,n2)*.6);col=mix(col,D,plSs(.62,.95,n3)*.3);
-  h=.5+(n2-.5)*.26+(n3-.5)*.1;ro=.76+.22*n2;me=.42-.26*r;
-  if(inF){const w=1-Math.min(1,Math.abs(fe-.5)/.3);h+=.3*w*(.72+.28*plNoise(s*70,t*70));col=mix(col,[50,40,38],.55*w);ao-=.12*(1-w);}
-  if(bd<.062){const k=1-plSs(.036,.062,bd);h=Math.max(h,.5+.42*k);col=mix(col,[46,38,36],k);ro=ro+(.5-ro)*k;me=me+(.85-me)*k;}else if(bd<.085)ao-=.3*(1-plSs(.062,.085,bd));
- }else if(tier===2){   // Ilmenite: black machined plate with a pressed panel, a steel-blue pinstripe and worn edges
-  const nb=plNoise(s*120,t*6)*.6+plNoise(s*260+5,t*11)*.4,fc=Math.max(Math.abs(x),Math.abs(y));
-  col=mix(D,B,.4+.8*nb);ro=.3+.14*nb;
-  if(inI){const k=plSs(0,.16,1-fc);h=.5+.24*k;if(k<1)col=mix(col,T,.14);}
-  if(inF){h=.5+.2*lip;const ln=1-Math.min(1,Math.abs(fe-.8)/.14);if(ln>0){col=mix(col,T,.8*ln);ro=.26;}}
-  if(bd<.034){const k=1-plSs(.02,.034,bd);h=Math.max(h,.5+.3*k);col=mix(col,T,.55*k);}
- }else if(tier===3){   // Armalcolite: grey-blue panels; the seams between the plates run cyan
-  const n1=plFbm(s*7+2,t*7+9);
-  col=mix(D,B,.5+.7*n1);ro=.46+.12*n1;
-  if(inI){h=.6;col=mix(col,T,.2*plSs(-.3,.7,-y));if(Math.abs(x)<.82){const ln=1-plSs(.035,.1,Math.abs(y));h-=.22*ln;col=mix(col,D,.75*ln);}}
-  if(inF){const sm=1-plSs(.34,.6,fe);h=.5+.1*plSs(.6,1,fe)-.2*sm;if(sm>0){col=mix(col,W,sm);em=sm;ro=.3;me=.15;}}
-  if(bd<.03&&fe>.6){const k=1-plSs(.018,.03,bd);h=Math.max(h,.5+.28*k);col=mix(col,T,.6*k);me=.9;}
- }else if(tier===4){   // Tranquillityite: dark plate with a red-orange inlaid bar in a black bezel
-  const n1=plFbm(s*6+5,t*6+2);
-  col=mix(D,B,.5+.8*n1);col=mix(col,[78,36,30],.3*plSs(.5,.9,plFbm(s*15,t*15)));ro=.38+.12*n1;
-  if(inI){const d=Math.max(Math.abs(x)-.8,Math.abs(y)-.22);
-   if(d<0){const k=plSs(0,.12,-d);col=mix(W,[255,214,160],k*.28);em=.6+.4*k;h=.36;ro=.3;me=.1;}
-   else if(d<.12){const k=1-d/.12;col=mix(col,[12,7,7],k);h=.5+.24*k;ao-=.25*k;}}
-  if(inF){h=.5+.16*lip;if(fe>.42&&fe<.62)col=mix(col,T,.8);}
-  if(bd<.03){const k=1-plSs(.018,.03,bd);h=Math.max(h,.5+.28*k);col=mix(col,T,.7*k);}
- }else if(tier===5){   // Selenite: silver-violet glass cut in facets, in a polished bezel
-  const K=3.1,px=s*K*1.6,py=t*K;let d1=9,d2=9,id=0,cx=0,cy=0;
+ if(tier===1){   // Ferrite: rolled iron gone to rust: red-brown scale, dark pitting, an orange bloom here and there, bare steel where an edge has chipped
+  const n1=plFbm(wx*1.5+3,wy*1.5+1),n2=plFbm(wx*4.6+11,wy*4.6+5),n3=plNoise(wx*17,wy*17),n4=plNoise(wx*31+4,wy*31+9),r=plSs(.3,.68,n1*.6+n2*.4);
+  col=mix([50,28,23],[104,56,38],plSs(.25,.75,n1));col=mix(col,[84,44,31],.22*(n2-.5)+.16);col=mix(col,B,plSs(.62,.86,n1*.5+n2*.5)*.42);col=mix(col,[188,104,48],plSs(.74,.9,n2)*plSs(.5,.7,n1)*.55);
+  const pit=plSs(.72,.86,n3)*plSs(.4,.62,n4);col=mix(col,[28,16,13],pit*.75);h=.5+(n2-.5)*.12-pit*.16;ro=.82+.16*n2;me=.26-.16*r;
+  if(inF){h+=.06*lip;ao-=.1*(1-plSs(0,.25,fe));}
+  if(bd<.062){const k=1-plSs(.034,.062,bd);h=Math.max(h,.5+.4*k);col=mix(col,[72,62,60],k);ro=ro+(.46-ro)*k;me=me+(.9-me)*k;}else if(bd<.09)ao-=.35*(1-plSs(.062,.09,bd));
+ }else if(tier===2){   // Ilmenite: graphite-black machined plate, a pressed panel, satin steel-blue edges
+  const nb=plFbm(wx*9,wy*9),nf=plNoise(wx*60,wy*60);
+  col=mix(D,[40,45,56],.4+.5*nb+.1*nf);ro=.5+.14*nb;me=.7;
+  if(inI){const k=plSs(0,.16,1-Math.max(Math.abs(X)/dz,Math.abs(Y)));h=.5+.2*k;col=mix(col,[40,48,62],(1-k)*.5);}
+  if(inF){h=.5+.14*lip;const ln=1-Math.min(1,Math.abs(fe-.14)/.14);if(ln>0){col=mix(col,T,.7*ln);ro=.28;}}
+  if(bd<.03){const k=1-plSs(.018,.03,bd);h=Math.max(h,.5+.26*k);col=mix(col,T,.5*k);}
+ }else if(tier===3){   // Armalcolite: grey-blue alloy panels; only the seam that frames each panel runs cyan
+  const n1=plFbm(wx*3+2,wy*3+9),nf=plNoise(wx*50,wy*50);
+  col=mix(D,B,.3+.6*n1+.08*(nf-.5));col=mix(col,[92,100,112],.25);ro=.46+.12*n1;
+  if(inI){const fc=1-Math.max(Math.abs(X)/dz,Math.abs(Y)),k=plSs(0,.14,fc);h=.5+.14*k;col=mix(col,T,.16*plSs(-.4,.8,-Y));
+   const gx=Math.abs(Math.abs(X)-Math.min(dz*.5,.62)),ln=(1-plSs(.02,.05,gx))*plSs(.2,.3,fc);h-=.12*ln;col=mix(col,D,.6*ln);}
+  if(inF){const sm=1-Math.min(1,Math.abs(fe-.5)/.17);h=.5+.1*plSs(.7,1,fe)+.06*plSs(.3,0,fe)-.16*Math.max(0,sm);if(sm>0){const k=plSs(0,.7,sm);col=mix(col,W,k);em=.7*k;ro=.3;me=.15;}}
+ }else if(tier===4){   // Tranquillityite: near-black plate, one thin red-orange inlay in a black bezel
+  const n1=plFbm(wx*3+5,wy*3+2);
+  col=mix(D,[34,24,26],.1+.6*n1);col=mix(col,[40,14,12],.25*plSs(.5,.9,plFbm(wx*7,wy*7)));ro=.36+.14*n1;
+  if(inI){const bh=strip?.3:.115,bl=strip?dz*.62:Math.max(1.3,dz*.72),d=Math.max(Math.abs(X)-bl,Math.abs(Y)-bh),bz=strip?.2:.1;
+   if(d<0){const k=plSs(0,bh*.9,-d);col=mix([255,62,10],[255,118,44],k*.6);em=.75+.25*k;h=.4;ro=.3;me=.1;}
+   else if(d<bz){const k=1-d/bz;col=mix(col,[8,5,5],k);h=.5+.2*k;ao-=.25*k;}}
+  if(inF){h=.5+.12*lip;const ln=1-Math.min(1,Math.abs(fe-.5)/.1);if(ln>0)col=mix(col,T,.7*ln);}
+  if(bd<.028){const k=1-plSs(.016,.028,bd);h=Math.max(h,.5+.26*k);col=mix(col,T,.8*k);}
+ }else if(tier===5){   // Selenite: deep violet glass cut in broad facets, a white-violet rim of light inside a polished silver frame
+  const K=strip?1.1:1.25,px=wx*K,py=wy*K;let d1=9,d2=9,id=0,cx=0,cy=0;
   for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const gx=Math.floor(px)+i,gy=Math.floor(py)+j,qx=gx+.15+.7*plHash(gx*3+1,gy*7+2),qy=gy+.15+.7*plHash(gx*5+9,gy*3+4),d=Math.hypot(px-qx,py-qy);if(d<d1){d2=d1;d1=d;id=gx*31+gy*57;cx=qx;cy=qy;}else if(d<d2)d2=d;}
-  const ed=1-plSs(0,.07,d2-d1),tx=plHash(id,3)-.5,ty=plHash(id,8)-.5,tone=plHash(id,5);
-  col=mix(mix(B,D,tone*.85),T,plSs(.72,1,tone)*.5);col=mix(col,[226,214,255],ed*.4);h=.5+((px-cx)*tx+(py-cy)*ty)*.6-ed*.04;ro=.06+.08*tone;em=ed*(set?.5:.26);
-  if(inF){col=mix([150,146,172],[214,210,232],lip);h=.5+.22*lip;ro=.16;me=.9;em=0;if(set){const ln=1-Math.min(1,Math.abs(fe-.5)/.2);if(ln>0){em=ln;col=mix(col,mix(W,[255,255,255],.3),ln);}}}
- }else{   // Moonheart: obsidian, a blue-white core in a dark bezel, veins running to the corners
-  const rp=plFbm(s*3+1,t*3+7),ax=Math.abs(x),ay=Math.abs(y),dm=ax*1.25+ay*1.9;   // dm: a diamond about the centre
-  col=mix(D,B,.5+.9*rp);col=mix(col,[30,44,78],.22*plSs(.45,.8,rp));h=.5+.05*rp;ro=.08+.1*rp;
+  const ed=1-plSs(0,.05,d2-d1),tx=plHash(id,3)-.5,ty=plHash(id,8)-.5,tone=plHash(id,5);
+  col=mix(mix(D,[108,90,176],tone),B,plSs(.82,1,tone)*.5);col=mix(col,[226,214,255],ed*.3);h=.5+((px-cx)*tx+(py-cy)*ty)*.5-ed*.03;ro=.05+.07*tone;me=.2;em=ed*.12;
+  if(inI){const fc=1-Math.max(Math.abs(X)/dz,Math.abs(Y)),rim=1-plSs(0,strip?.24:.16,fc);if(rim>0){col=mix(col,[244,236,255],rim*.9);em=Math.max(em,rim*(set?1:.75));}}
+  if(inF){col=mix([120,118,140],[206,204,222],lip);h=.5+.2*lip;ro=.18;me=.95;em=0;if(set){const ln=1-Math.min(1,Math.abs(fe-.45)/.16);if(ln>0){em=.9*ln;col=mix(col,mix(W,[255,255,255],.4),ln);}}}
+ }else{   // Moonheart: obsidian; one blue-white core in a blue halo, a vein of light running out from each of its points
+  const rp=plFbm(wx*1.6+1,wy*1.6+7),ax=Math.abs(X),ay=Math.abs(Y),cwd=strip?1.3:.7,chh=strip?.5:.36,dm=ax/cwd+ay/chh;   // dm: a lozenge about the centre
+  col=mix(D,B,.4+.9*rp);col=mix(col,[22,36,70],.3*plSs(.5,.85,rp));h=.5+.04*rp;ro=.07+.1*rp;
   if(inI){
-   if(dm<.52){const k=dm/.52;col=mix([255,255,255],W,k);em=1-.45*k*k;h=.5+.16*(1-k);ro=.08;me=0;}
-   else if(dm<.72){const k=1-Math.abs(dm-.62)/.1;col=mix(col,[30,40,62],.92);h=.5+.32*k;ao-=.2*(1-k);me=.92;ro=.22;}
-   else{const halo=Math.pow(Math.max(0,1-(dm-.72)/.7),2)*.26,vw=.05*(1-.75*plSs(.5,1,ax))+.012,vn=(1-plSs(vw*.4,vw,Math.abs(y+.05*Math.sin(x*9+2))))*(1-plSs(.8,1,ax)),g=Math.min(1,halo+vn*.8);
-    if(g>.01){col=mix(col,W,Math.min(1,g*1.25));em=g;h-=.1*vn;}}}
-  if(inF){h=.5+.16*lip;if(set){const ln=1-Math.min(1,Math.abs(fe-.5)/.18);if(ln>0){em=.5*ln;col=mix(col,W,.8*ln);}}}
+   if(dm<1){const k=dm;col=mix([176,224,255],[28,110,255],plSs(.1,.85,k));em=1-.4*k*k;h=.5+.14*(1-k);ro=.08;me=0;}
+   else if(dm<1.22){const k=1-Math.abs(dm-1.11)/.11;col=mix(col,[20,30,52],.9);h=.5+.28*k;ao-=.2*(1-k);me=.92;ro=.2;}
+   else{const halo=Math.pow(Math.max(0,1-(dm-1.22)/1.25),2)*.5,vn=(1-plSs(.03,.09,ay))*(1-plSs(dz*.72,dz*.94,ax))*.75,g=Math.min(1,halo+vn);
+    if(g>.01){col=mix(col,[40,128,255],Math.min(1,g*1.3));em=g*.8;h-=.08*vn;}}}
+  if(inF){h=.5+.14*lip;const ln=1-Math.min(1,Math.abs(fe-.5)/.16);if(ln>0){if(set){em=.6*ln;col=mix(col,[90,180,255],.85*ln);}else col=mix(col,T,.5*ln);}}
  }
- if(e<c0){col=mix(col,D,.75);em=0;h=.1;ao=.8;}
- else if(e<c1){const k=(e-c0)/PL.C,w=plNoise(s*9+1,t*9+7);h=Math.min(h,.1+.4*k);   // the bevel: worn to the trim metal along its crest
-  if(tier===3){col=mix(D,W,k);em=k;}else col=mix(col,T,(tier===1?.2:.42)*(1-Math.abs(k-.6)/.6)*(.6+.4*w));}
+ if(e<c0){col=mix(col,[6,6,8],.8);em=0;h=.08;ao=.7;}
+ else if(e<c1){const k=(e-c0)/PL.C,w=plNoise(wx*5+1,wy*5+7);h=Math.min(h,.1+.4*k);   // the chamfer: worn toward its crest
+  if(tier===1){const chip=plSs(.52,.8,plFbm(wx*1.9+3,wy*1.9+8))*plSs(.2,.9,k);col=mix(col,T,chip*.6);me=me+(.9-me)*chip;ro=ro+(.42-ro)*chip;}
+  else if(tier===5){col=mix([120,118,140],[214,212,230],k);ro=.18;me=.95;em=0;}
+  else{col=mix(col,T,(tier===2?.6:tier===3?.5:.38)*(1-Math.abs(k-.62)/.62)*(.65+.35*w));if(tier===3)em=0;if(tier===6||tier===4)em*=k;}
+  ao-=.18*(1-k);}
  PX[0]=h;PX[1]=col[0];PX[2]=col[1];PX[3]=col[2];PX[4]=Math.max(0,Math.min(1,em));PX[5]=Math.max(.04,Math.min(1,ro));PX[6]=Math.max(0,Math.min(1,me));PX[7]=Math.max(0,Math.min(1,ao));return PX;
 }
 // the atlas: four maps in the layout the Meshy shader reads (base sRGB; tangent normal; occlusion / roughness / metalness; mask
 // with the glow in green). Tiles are painted the first time a look is used. 256 px a tile on a computer, 128 on a touch device.
 const plTile=i=>[(i%PL.cols)/PL.cols,Math.floor(i/PL.cols)/PL.rows,1/PL.cols,1/PL.rows];
-const plLookTile=(tier,set)=>set&&tier>=5?tier+1:tier-1;   // 0-5 the six minerals, 6 / 7 the Selenite / Moonheart set faces
+const plLookTile=(tier,set)=>set&&tier>=5?tier+1:tier-1;   // 0-5 the six minerals, 6 / 7 the Selenite / Moonheart set faces (+8: the strip drawing)
 function plAtlas(){
  if(PL.maps)return PL.maps;
  const T=PL.size=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches?128:256,w=T*PL.cols,h=T*PL.rows,mk=(srgb,fill)=>{const a=new Uint8Array(w*h*4);for(let i=0;i<a.length;i+=4){a[i]=fill[0];a[i+1]=fill[1];a[i+2]=fill[2];a[i+3]=255;}
@@ -1571,8 +1581,8 @@ function plAtlas(){
 }
 function plPaint(tile){
  if(PL.done.has(tile))return;PL.done.add(tile);
- const M=plAtlas(),T=PL.size,W=T*PL.cols,tier=tile<6?tile+1:tile-1,set=tile>=6,ox=(tile%PL.cols)*T,oy=Math.floor(tile/PL.cols)*T,H=new Float32Array(T*T),b=M.base.image.data,n=M.normal.image.data,o=M.orm.image.data,k=M.mask.image.data;
- for(let j=0;j<T;j++)for(let i=0;i<T;i++){const p=plTexel(tier,set,(i+.5)/T,(j+.5)/T),q=((oy+j)*W+ox+i)*4;H[j*T+i]=p[0];b[q]=p[1];b[q+1]=p[2];b[q+2]=p[3];o[q]=p[7]*255;o[q+1]=p[5]*255;o[q+2]=p[6]*255;k[q]=0;k[q+1]=p[4]*255;k[q+2]=0;}
+ const M=plAtlas(),T=PL.size,W=T*PL.cols,look=tile%8,dz=tile>=8?PL.STRIP:PL.PANEL,tier=look<6?look+1:look-1,set=look>=6,ox=(tile%PL.cols)*T,oy=Math.floor(tile/PL.cols)*T,H=new Float32Array(T*T),b=M.base.image.data,n=M.normal.image.data,o=M.orm.image.data,k=M.mask.image.data;
+ for(let j=0;j<T;j++)for(let i=0;i<T;i++){const p=plTexel(tier,set,(i+.5)/T,(j+.5)/T,dz),q=((oy+j)*W+ox+i)*4;H[j*T+i]=p[0];b[q]=p[1];b[q+1]=p[2];b[q+2]=p[3];o[q]=p[7]*255;o[q+1]=p[5]*255;o[q+2]=p[6]*255;k[q]=0;k[q+1]=p[4]*255;k[q+2]=0;}
  const S=T/128*2.6;   // relief strength, the same slope at either tile size
  for(let j=0;j<T;j++)for(let i=0;i<T;i++){const i0=Math.max(0,i-1),i1=Math.min(T-1,i+1),j0=Math.max(0,j-1),j1=Math.min(T-1,j+1),dx=(H[j*T+i1]-H[j*T+i0])*S,dy=(H[j1*T+i]-H[j0*T+i])*S,l=Math.hypot(dx,dy,1),q=((oy+j)*W+ox+i)*4;
   n[q]=(-dx/l*.5+.5)*255;n[q+1]=(dy/l*.5+.5)*255;n[q+2]=(1/l*.5+.5)*255;}   // green is flipped back by the material's normalScale (1,-1), as on every Meshy map
@@ -1601,43 +1611,68 @@ function plField(soup,O,U,V,N,u0,u1,v0,v1){
    if(l0<-1e-6||l1<-1e-6||l2<-1e-6)continue;const d=l0*tri[o+2]+l1*tri[o+5]+l2*tri[o+8];if(d>best)best=d;}
   return best;};
 }
-// seating a row of tiles: the surface under each tile is sampled at nine points; one tilt is fitted for the whole row (so its
-// tiles lie in parallel planes, like plates cut for that face; a mirrored pair gets mirrored seats) and each tile is raised to
-// clear its own high points. `sink` is how far the surface falls away under a tile (its walls reach down that far).
-function plSamples(F,cu,cv,a,b,floor){const P=[];for(const kv of [-.78,0,.78])for(const ku of [-.78,0,.78]){const d=F(cu+ku*a,cv+kv*b);if(d>floor)P.push([ku*a,kv*b,d]);}return P;}
-function plSlope(P){
- let s1=0,su=0,sv=0,suu=0,svv=0,suv=0,sd=0,sud=0,svd=0;for(const [u,v,d] of P){s1++;su+=u;sv+=v;suu+=u*u;svv+=v*v;suv+=u*v;sd+=d;sud+=u*d;svd+=v*d;}
- const A=[[s1,su,sv,sd],[su,suu,suv,sud],[sv,suv,svv,svd]];   // normal equations for d = d0 + gu u + gv v
- for(let i=0;i<3;i++){let m=i;for(let r=i+1;r<3;r++)if(Math.abs(A[r][i])>Math.abs(A[m][i]))m=r;const t=A[i];A[i]=A[m];A[m]=t;if(Math.abs(A[i][i])<1e-12)return null;for(let r=i+1;r<3;r++){const f=A[r][i]/A[i][i];for(let c=i;c<4;c++)A[r][c]-=f*A[i][c];}}
- const gv=A[2][3]/A[2][2];return [(A[1][3]-A[1][2]*gv)/A[1][1],gv];
-}
-const plMedian=a=>{const b=a.slice().sort((x,y)=>x-y);return b.length?b[b.length>>1]:0;};
-function plLift(P,gu,gv,hang){const R=P.map(([u,v,d])=>d-gu*u-gv*v).sort((x,y)=>x-y),med=R[R.length>>1],top=Math.min(R[R.length-1],med+(hang?.14:.05));   // an antenna or a lamp under a tile does not lift it off the armour
- return {d:top,sink:Math.min(.1,top-R[0])};}
+// ---- a plate is a thin sheet draped on the model's own surface ----
+// (critic round 1: the first build seated rows of thick bevelled tiles and read as crates standing on the tank). A slot is now
+// one continuous sheet about 2 cm thick: the surface under it is measured on a fine grid, the largest clean rectangle of it is
+// kept (on the model, off its steep faces and its small raised details, mirrored where the slot is a pair), and the sheet
+// follows that surface point by point: it bends over a crease, curves on a dome and stops short of every edge. The sheet is cut
+// into two or three large segments along seams; a segment is one tile of the atlas (its border nine-sliced, so the frame keeps
+// its width on any plate, and its inside cropped, never squeezed).
+const plClamp=(x,a,b)=>x<a?a:x>b?b:x,plLerp=(a,b,k)=>a+(b-a)*k;
 const plCross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],plUnit=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l];};
-// a row / grid of tiles over one face of the model. frame: {O, N, up}; half extents hu, hv about (cu, cv); cols x rows. Options:
-// floor (samples below it are "no model here"), need (hits of nine a tile needs), tilt [across, along] limits, sym (the face is
-// mirrored about u = 0: no tilt across), lim / min (tiles seated above / below are skipped: a deck row must not climb the
-// superstructure). Returns tiles in model space.
-// the model's outermost point along N from O: no plate's seat may stand beyond it (a tilted tile's far corner would)
+const plMedian=a=>{const b=a.slice().sort((x,y)=>x-y);return b.length?b[b.length>>1]:0;};
+// the model's outermost point along N from O (the last-resort plates of a model too small to fit stay inside it)
 function plTop(soup,O,N){let m=-1e9;for(const S of soup){const p=S.p;for(let i=0;i<p.length;i+=3){const d=(p[i]-O[0])*N[0]+(p[i+1]-O[1])*N[1]+(p[i+2]-O[2])*N[2];if(d>m)m=d;}}return m;}
-function plRow(soup,fr,cu,cv,hu,hv,cols,rows,o){
- o=o||{};const N=plUnit(fr.N),U=plUnit(plCross(fr.up,N)),V=plCross(N,U),O=fr.O,top=plTop(soup,O,N),F=plField(soup,O,U,V,N,cu-hu-.02,cu+hu+.02,cv-hv-.02,cv+hv+.02),gap=o.gap===undefined?.016:o.gap,out=[];
- const a=(2*hu-gap*(cols-1))/cols/2,b=(2*hv-gap*(rows-1))/rows/2,lu=o.sym?0:o.tilt?o.tilt[0]:.84,lv=o.tilt?o.tilt[1]:.84;
- for(let j=0;j<rows;j++){const row=[];
-  for(let i=0;i<cols;i++){const u=cu-hu+a+i*(2*a+gap),v=cv-hv+b+j*(2*b+gap),P=plSamples(F,u,v,a,b,o.floor===undefined?-.6:o.floor);if(P.length<(o.need||7))continue;const g=plSlope(P);if(g)row.push({u,v,P,g,i});}
-  if(!row.length)continue;
-  const gu=Math.max(-lu,Math.min(lu,plMedian(row.map(t=>t.g[0])))),gv=Math.max(-lv,Math.min(lv,plMedian(row.map(t=>t.g[1]))));
-  for(const t of row)Object.assign(t,plLift(t.P,gu,gv,o.hang));
-  // tiles of a row that seat within a finger of each other share one height: a clean run of plates
-  const dm=plMedian(row.map(t=>t.d+gu*t.u));for(const t of row)if(Math.abs(t.d+gu*t.u-dm)<.022||o.hang&&t.d+gu*t.u<dm){   // a hanging skirt is one straight run: a tile over a recess (between two wheels) hangs on the run's line
-   const nd=dm-gu*t.u;t.sink=Math.min(.1,Math.max(0,t.sink+nd-t.d));t.d=nd;}
-  for(const t of row){if((o.lim!==undefined&&t.d>o.lim)||(o.min!==undefined&&t.d<o.min))continue;
-   const eu=plUnit([U[0]+gu*N[0],U[1]+gu*N[1],U[2]+gu*N[2]]),w=[V[0]+gv*N[0],V[1]+gv*N[1],V[2]+gv*N[2]],n=plUnit(plCross(eu,w)),ev=plCross(n,eu);
-   const A=a*Math.hypot(1,gu),B=b*Math.hypot(1,gv),over=t.d+A*Math.abs(eu[0]*N[0]+eu[1]*N[1]+eu[2]*N[2])+B*Math.abs(ev[0]*N[0]+ev[1]*N[1]+ev[2]*N[2])-top;if(over>0)t.d-=over;   // looks only: stay inside the model's outline
-   out.push({c:[O[0]+t.u*U[0]+t.v*V[0]+t.d*N[0],O[1]+t.u*U[1]+t.v*V[1]+t.d*N[1],O[2]+t.u*U[2]+t.v*V[2]+t.d*N[2]],eu,ev,n,a:a*Math.hypot(1,gu),b:b*Math.hypot(1,gv),sink:t.sink,N,i:t.i,j});}}
- return out;
+// heights of a face on a grid: (na+1) x (nb+1) points of the rectangle R = {a0,a1,b0,b1,na,nb}; map(a, b) -> [u, v] in the frame
+// (O; U, V, N). -Infinity where the model is not under the point.
+function plHeights(soup,fr,R,map){
+ let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;for(const [a,b] of [[R.a0,R.b0],[R.a1,R.b0],[R.a0,R.b1],[R.a1,R.b1]]){const q=map(a,b);u0=Math.min(u0,q[0]);u1=Math.max(u1,q[0]);v0=Math.min(v0,q[1]);v1=Math.max(v1,q[1]);}
+ const F=plField(soup,fr.O,fr.U,fr.V,fr.N,u0-.03,u1+.03,v0-.03,v1+.03),w=R.na+1,H=new Float32Array(w*(R.nb+1));
+ for(let j=0;j<=R.nb;j++)for(let i=0;i<=R.na;i++){const q=map(R.a0+(R.a1-R.a0)*i/R.na,R.b0+(R.b1-R.b0)*j/R.nb);H[j*w+i]=F(q[0],q[1]);}
+ return H;
 }
+function plBlur(H,ok,w,h){const o=new Float32Array(H.length);
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=j*w+i;if(!ok[k]){o[k]=H[k];continue;}let s=0,n=0;
+  for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const x=i+di,y=j+dj;if(x<0||y<0||x>=w||y>=h)continue;const q=y*w+x;if(ok[q]){const wt=(di?1:2)*(dj?1:2);s+=H[q]*wt;n+=wt;}}o[k]=s/n;}
+ return o;}
+// which cells of a height grid a sheet may lie on: all four corners on the model between floor and lim, within `bump` of the
+// smoothed surface (a lamp, a hatch or a step is not plated over) and no steeper than `grad`
+function plCells(H,R,o,bump,grad,gradB){gradB=gradB||grad;
+ const w=R.na+1,h=R.nb+1,da=(R.a1-R.a0)/R.na,db=(R.b1-R.b0)/R.nb,ok=new Uint8Array(w*h);for(let k=0;k<w*h;k++)ok[k]=H[k]>o.floor&&H[k]<o.lim?1:0;
+ const S=plBlur(plBlur(H,ok,w,h),ok,w,h),cell=new Uint8Array(R.na*R.nb);
+ for(let j=0;j<R.nb;j++)for(let i=0;i<R.na;i++){const k=j*w+i;
+  cell[j*R.na+i]=ok[k]&&ok[k+1]&&ok[k+w]&&ok[k+w+1]&&Math.abs(H[k]-S[k])<bump&&Math.abs(H[k+1]-S[k+1])<bump&&Math.abs(H[k+w]-S[k+w])<bump&&Math.abs(H[k+w+1]-S[k+w+1])<bump
+   &&Math.abs(H[k+1]-H[k])<grad*da&&Math.abs(H[k+w+1]-H[k+w])<grad*da&&Math.abs(H[k+w]-H[k])<gradB*db&&Math.abs(H[k+w+1]-H[k+1])<gradB*db?1:0;}
+ // the draped height: the surface, its small hollows bridged, never below it
+ const D0=new Float32Array(w*h);for(let k=0;k<w*h;k++)D0[k]=ok[k]?Math.max(H[k],S[k]):H[k];const D=plBlur(D0,ok,w,h);for(let k=0;k<w*h;k++)if(ok[k])D[k]=Math.max(D[k],H[k]-.003);
+ return {cell,D};
+}
+// the largest rectangle of 1-cells, at least minA x minB and at most maxA x maxB cells: {i0,i1,j0,j1} (cells i0..i1-1), or null.
+// sym: mirrored about the middle column. at [i, j]: a rectangle holding that cell is preferred (the socket).
+function plRect(cell,na,nb,o){
+ let best=null,bs=0;const hg=new Int32Array(na),minA=o.minA||1,minB=o.minB||1,maxA=o.maxA||na,maxB=o.maxB||nb;
+ for(let j=0;j<nb;j++){for(let i=0;i<na;i++)hg[i]=cell[j*na+i]?hg[i]+1:0;
+  for(let i=0;i<na;i++){let m=1e9;for(let k=i;k<na&&hg[k]&&k-i<maxA;k++){m=Math.min(m,hg[k]);const wd=k-i+1,ht=Math.min(m,maxB);if(wd<minA||ht<minB||o.sym&&i!==na-1-k)continue;
+   let sc=wd*ht;if(o.at&&o.at[0]>=i&&o.at[0]<=k&&o.at[1]>j-ht&&o.at[1]<=j)sc*=1.4;if(sc>bs){bs=sc;best={i0:i,i1:k+1,j0:j-ht+1,j1:j+1};}}}}
+ return best;
+}
+const plBil=(D,w,h,fa,fb)=>{const i=plClamp(Math.floor(fa),0,w-2),j=plClamp(Math.floor(fb),0,h-2),x=plClamp(fa-i,0,1),y=plClamp(fb-j,0,1),k=j*w+i;return (D[k]*(1-x)+D[k+1]*x)*(1-y)+(D[k+w]*(1-x)+D[k+w+1]*x)*y;};
+// sheets over one or two (a mirrored pair) faces sharing the grid R: the same rectangle on each, each on its own surface.
+// frs: frames; map as in plHeights. Returns [{P, A0, A1, B0, B1, ref}] or null when no rectangle is large enough.
+function plDrape(soup,frs,R,map,o){
+ const Hs=frs.map(fr=>plHeights(soup,fr,R,map)),w=R.na+1,h=R.nb+1,da=(R.a1-R.a0)/R.na,db=(R.b1-R.b0)/R.nb;
+ for(const [bump,grad] of [[o.bump,o.grad],[o.bump*2.6,o.grad*1.7]]){   // strict first; then over small details too, rather than no plate
+  const G=Hs.map(H=>plCells(H,R,o,bump,grad,o.gradB?grad*o.gradB/o.grad:0)),cell=G[0].cell.slice();for(let g=1;g<G.length;g++)for(let k=0;k<cell.length;k++)cell[k]&=G[g].cell[k];
+  if(o.sym)for(let j=0;j<R.nb;j++)for(let i=0;i<R.na>>1;i++){const a=j*R.na+i,b=j*R.na+R.na-1-i,g=cell[a]&cell[b];cell[a]=cell[b]=g;}
+  const r=plRect(cell,R.na,R.nb,o);if(!r)continue;
+  const A0=o.edge0&&r.i0===0?R.a0:R.a0+r.i0*da+da*.3,A1=R.a0+r.i1*da-da*.3,B0=R.b0+r.j0*db+db*.3,B1=R.b0+r.j1*db-db*.3;
+  return frs.map((fr,g)=>{const D=G[g].D,O=fr.O,U=fr.U,V=fr.V,N=fr.N;
+   return {A0,A1,B0,B1,ref:N,relaxed:bump!==o.bump,P(a,b){a=plClamp(a,A0,A1);b=plClamp(b,B0,B1);const q=map(a,b),d=plBil(D,w,h,(a-R.a0)/da,(b-R.b0)/db);return [O[0]+U[0]*q[0]+V[0]*q[1]+N[0]*d,O[1]+U[1]*q[0]+V[1]*q[1]+N[1]*d,O[2]+U[2]*q[0]+V[2]*q[1]+N[2]*d];}};});
+ }
+ return null;
+}
+// a flat sheet on a socket: the last resort of a model too small or too broken to measure
+const plFlat=(c,eu,ev,n,a,b)=>({A0:-a,A1:a,B0:-b,B1:b,ref:n,flat:1,P(x,y){x=plClamp(x,-a,a);y=plClamp(y,-b,b);return [c[0]+eu[0]*x+ev[0]*y,c[1]+eu[1]*x+ev[1]*y,c[2]+eu[2]*x+ev[2]*y];}});
 // the sockets and measured dimensions of what the plates seat on: the Meshy manifest's own (meta.plateSockets, meta.cheeks), or
 // the same formulas on the code-built model's table (dev/assets/meshy/build.py item_meta)
 function plDims(part,b,ctx){
@@ -1650,53 +1685,142 @@ function plDims(part,b,ctx){
  const tip=w.tip||(w.len?w.len:1.9),C=my&&my.cheeks||[[.2*tip,w.y,-(w.width+.03)],[.2*tip,w.y,w.width+.03]];
  return {w,C};
 }
-// every tile of a part for one tier layout: {slot: [tiles]} (slot 0 FRONT, 1 LEFT, 2 RIGHT, 3 TURRET). Cached per model.
-function plTiles(part,b,ctx,tier,slot){
+const PL_STEP=.03;   // the measuring grid
+// FRONT: the glacis plate. One sheet across the front deck and glacis, ending short of the nose edge, a little narrower toward
+// the nose, in two mirrored halves.
+function plFront(soup,D){
+ const o=D.o,len=D.x1-D.x0,sw=plClamp(o.trackW*.7,.09,.22),hw=Math.max(.16,Math.min(o.trackZ*.9,o.trackZ+o.trackW/2-sw-.035)),dp=Math.min(.32*len,.86),xn=D.x1-.045,
+  R={a0:0,a1:hw,b0:xn-dp,b1:xn,na:Math.max(3,Math.round(hw/PL_STEP)),nb:Math.max(4,Math.round(dp/PL_STEP))},map=(a,b)=>[a*(1-.12*(b-R.b0)/dp),b];
+ // the two halves are measured as a pair (the same outline on each); they meet on the centreline unless the hull has something
+ // there (a spine, a hatch), and then each half is a plate of its own beside it
+ const S=plDrape(soup,[1,-1].map(sd=>({O:[0,0,0],U:[0,0,sd],V:[1,0,0],N:[0,1,0]})),R,map,{floor:.05,lim:D.deck+.1,bump:.026,grad:1,gradB:1.15,edge0:1,minA:Math.round(.15/PL_STEP),minB:Math.round(.13/PL_STEP),maxB:Math.round(Math.min(.24*len,.64)/PL_STEP)});
+ if(S)return S.map((sh,i)=>{sh.segs=[{a0:sh.A0,a1:sh.A1,b0:sh.B0,b1:sh.B1,e:[sh.A0>1e-6?1:0,1,1,1],flip:i===1}];return sh;});
+ const F=D.S.front,n=[.62,.78,0],sh=plFlat([F[0],F[1],F[2]],[0,0,1],[-.78,.62,0],n,hw*.66,Math.max(.05,o.h*.16));   // a nose too small or too broken to measure: two plates on the socket itself
+ sh.segs=[{a0:sh.A0,a1:0,b0:sh.B0,b1:sh.B1,e:[1,0,1,1],flip:1},{a0:0,a1:sh.A1,b0:sh.B0,b1:sh.B1,e:[0,1,1,1]}];
+ return [sh];
+}
+// LEFT / RIGHT: an L of armour over each track: a skirt hanging from the fender's edge, straight along the track line, and a cap
+// on the fender top above it (what a camera above and behind sees), joined at the corner, raked at both ends, in two or three
+// lengths. A length whose fender top is taken (a stowage box, an exhaust) gets the skirt alone. A hull whose tracks are separate
+// pods is plated pod by pod. The two sides are a pair: the same lengths on each. Returns {'-1': sheets, '1': sheets}.
+function plSides(soup,D){
+ const o=D.o,len=D.x1-D.x0,yt=o.fit&&o.fit[1]||o.h*1.2,hs=plClamp(yt*.5,.12,.3),sw0=plClamp(o.trackW*.7,.09,.22),xa=D.x0+.03,xb=D.x1-.03,n=Math.max(8,Math.round((xb-xa)/PL_STEP)),dx=(xb-xa)/n,NV=5,NT=5,out={'-1':[],'1':[]};
+ // the track line: the outermost thing in the skirt's band at each station
+ const Z=[-1,1].map(sd=>{const F=plField(soup,[0,0,0],[1,0,0],[0,1,0],[0,0,sd],xa-.03,xb+.03,yt-hs-.02,yt+.02),z=new Float32Array(n+1);
+  for(let i=0;i<=n;i++){let m=-Infinity,c=0;for(let j=0;j<NV;j++){const d=F(xa+i*dx,yt-hs+hs*(j+.5)/NV);if(d>.05){c++;if(d>m)m=d;}}z[i]=c>=2?m:-Infinity;}return z;});
+ const ok=new Uint8Array(n+2),both=[];for(let i=0;i<=n;i++)if(Z[0][i]>0&&Z[1][i]>0)both.push(Math.max(Z[0][i],Z[1][i]));const zm=plMedian(both);
+ for(let i=0;i<=n;i++)ok[i]=Z[0][i]>zm-.07&&Z[1][i]>zm-.07?1:0;
+ let runs=[];{let s=-1;for(let i=0;i<=n+1;i++){if(ok[i]){if(s<0)s=i;}else if(s>=0){if(i-1-s>=12)runs.push([s,i-1]);s=-1;}}}
+ runs.sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]));runs=runs.slice(0,2).sort((a,b)=>a[0]-b[0]);
+ // no longer than about four fifths of the hull, about its middle; one station short of each end
+ const maxN=Math.floor(.82*len/dx),mid=((D.x0+D.x1)/2-xa)/dx;
+ const smooth=(src,r0,r1)=>{let s=src.slice();for(let p=0;p<2;p++){const t=s.slice();for(let i=r0;i<=r1;i++)t[i]=(s[Math.max(r0,i-1)]+2*s[i]+s[Math.min(r1,i+1)])/4;s=t;}return s;};
+ for(const R of runs){let r0=R[0],r1=R[1];if(r1-r0>maxN){const s=plClamp(Math.round(mid-maxN/2),r0,r1-maxN);r0=s;r1=s+maxN;}r0++;r1--;if(r1-r0<8)continue;
+  // each side's line: gaps between the wheels bridged, smoothed, never inside the model
+  const Zf=Z.map(z=>{const c=new Float32Array(n+1);for(let i=r0;i<=r1;i++){let m=z[i];for(let k=-2;k<=2;k++){const q=i+k;if(q>=r0&&q<=r1&&z[q]>m)m=z[q];}c[i]=m;}const s=smooth(c,r0,r1);for(let i=r0;i<=r1;i++)s[i]=Math.max(s[i],z[i]);return s;});
+  const A0=xa+r0*dx,A1=xa+r1*dx,xc=(A0+A1)/2,L=A1-A0,ns=L>=1.25?3:L>=.62?2:1,cut=[];for(let k=0;k<=ns;k++)cut.push(r0+Math.round((r1-r0)*k/ns));
+  // the cap: the highest thing in a strip inside that line at each station (the fender, or the top of a bare track: the cap is
+  // then a track guard); a station with something tall in the strip (a stowage box, an exhaust) gets none. The widest strip
+  // that leaves most of the run capped.
+  let best=null;
+  for(const sw of [sw0,sw0*.65,sw0*.45]){if(sw<.06)break;
+   const Y=[-1,1].map((sd,q)=>{const zl=Zf[q];let lo=1e9,hi=-1e9;for(let i=r0;i<=r1;i++){lo=Math.min(lo,zl[i]);hi=Math.max(hi,zl[i]);}
+    const F=plField(soup,[0,0,0],[1,0,0],[0,0,sd],[0,1,0],xa-.03,xb+.03,lo-sw-.03,hi+.03),y=new Float32Array(n+1).fill(NaN);
+    for(let i=r0;i<=r1;i++){let m=-Infinity,c=0,bad=0;for(let k=0;k<NT;k++){const v=F(xa+i*dx,zl[i]-sw*(1-.94*k/(NT-1)));if(v>yt+.12)bad=1;else if(v>yt-.16){c++;if(v>m)m=v;}}if(!bad&&c>=2)y[i]=m;}return y;});
+   const good=new Uint8Array(n+2);for(let i=r0;i<=r1;i++)good[i]=Y[0][i]===Y[0][i]&&Y[1][i]===Y[1][i]?1:0;
+   const cl=good.slice();for(let i=r0+1;i<r1;i++)if(!good[i]&&(good[i-1]||i>r0+1&&good[i-2])&&(good[i+1]||i<r1-1&&good[i+2]))cl[i]=1;   // a gap of one or two stations (a panel line) is bridged
+   const caps=[];let s0=-1,tot=0;for(let i=r0;i<=r1+1;i++){if(i<=r1&&cl[i]){if(s0<0)s0=i;}else if(s0>=0){if(i-1-s0>=10){caps.push([s0,i-1]);tot+=i-1-s0;}s0=-1;}}
+   if(tot&&(!best||tot*Math.sqrt(sw)>best.sc))best={sc:tot*Math.sqrt(sw),sw,Y,good,caps};if(tot>=.75*(r1-r0))break;}
+  const sw=best?best.sw:0,caps=best?best.caps:[],Y=best&&best.Y,capI=new Uint8Array(n+2);
+  for(const [g0,g1] of caps)for(const y of Y){let last=NaN;const col=y.slice();
+   for(let i=g0;i<=g1;i++){if(best.good[i])last=y[i];col[i]=last;}last=NaN;for(let i=g1;i>=g0;i--){if(best.good[i])last=y[i];else if(!(col[i]===col[i]))col[i]=last;}   // a bridged station takes its neighbour's height
+   const sm=smooth(col,g0,g1);for(let i=g0;i<=g1;i++){y[i]=best.good[i]?Math.max(sm[i],y[i]):sm[i];capI[i]=1;}}
+  const edge=[];for(const [g0,g1] of caps)for(const y of Y)for(let i=g0;i<=g1;i++)edge.push(y[i]);
+  const yTop=edge.length?plMedian(edge):yt,yb=yTop-hs,rake=Math.min(.16,.09/Math.max(.2,L/2));
+  [-1,1].forEach((sd,q)=>{const zl=Zf[q],y=Y&&Y[q],diag=plUnit([0,1,sd]),
+    zAt=x=>{const f=plClamp((x-xa)/dx,r0,r1),i=Math.min(r1-1,Math.floor(f));return plLerp(zl[i],zl[i+1],f-i);},
+    topAt=x=>{const f=plClamp((x-xa)/dx,r0,r1),i=Math.min(r1-1,Math.floor(f));return plLerp(capI[i]?y[i]:yTop,capI[i+1]?y[i+1]:yTop,f-i);},
+    under=a=>caps.some(([g0,g1])=>a>=xa+g0*dx-1e-6&&a<=xa+g1*dx+1e-6);
+   // the skirt
+   const sk={A0,A1,B0:0,B1:hs,ref:[0,0,sd],side:sd,cap:false,caps:caps.length,sw,
+    P(a,b){a=plClamp(a,A0,A1);b=plClamp(b,0,hs);const tb=b/hs,x=xc+(a-xc)*(1-rake*tb);return [x,plLerp(topAt(a),yb,tb),sd*zAt(x)];},
+    bend:(a,b,nn)=>b<=1e-6&&under(a)?diag:nn,segs:[]};
+   for(let k=0;k<ns;k++)sk.segs.push({a0:A0+L*k/ns,a1:A0+L*(k+1)/ns,b0:0,b1:hs,e:[k===0?1:0,k===ns-1?1:0,1,1],e2:a=>!under(a),flip:sd<0});
+   out[sd].push(sk);
+   // its caps
+   for(const [g0,g1] of caps){const a0=xa+g0*dx,a1=xa+g1*dx,nc=Math.max(1,Math.round((a1-a0)/.7)),cp={A0:a0,A1:a1,B0:0,B1:sw,ref:[0,1,0],side:sd,cap:true,sw,
+     P(a,b){a=plClamp(a,a0,a1);b=plClamp(b,0,sw);return [a,topAt(a),sd*(zAt(a)-sw+b)];},bend:(a,b,nn)=>b>=sw-1e-6?diag:nn,segs:[]};
+    for(let k=0;k<nc;k++)cp.segs.push({a0:a0+(a1-a0)*k/nc,a1:a0+(a1-a0)*(k+1)/nc,b0:0,b1:sw,e:[k===0?1:0,k===nc-1?1:0,1,0],flip:sd<0,cap:1});
+    out[sd].push(cp);}});}
+ return out[1].length?out:null;
+}
+// TURRET: one plate on each cheek of the weapon, about its socket, on the weapon's own side: it curves with a dome, keeps off
+// the weapon's raised details and tapers toward the barrel. A pair: the same outline on both cheeks.
+function plCheeks(soup,D){
+ const k=plClamp(D.w.width/.5,.8,1.3),C=D.C,st=.025,ha=.4*k,hb=.2*k,R={a0:-ha,a1:ha,b0:-hb,b1:hb,na:2*Math.round(ha/st),nb:2*Math.round(hb/st)},map=(a,b)=>[a,b*(1-.2*(a+ha)/(2*ha))];
+ const o={floor:-.3,lim:.1,bump:.02,grad:1.5,minA:Math.round(.15/st),minB:Math.round(.07/st),maxA:Math.round(.66*k/st),maxB:Math.round(.32*k/st),at:[R.na>>1,R.nb>>1]};
+ const fr=c=>({O:c,U:[1,0,0],V:[0,1,0],N:[0,0,Math.sign(c[2])||1]}),pair=C.length===2&&Math.abs(C[0][0]-C[1][0])<.03&&Math.abs(C[0][1]-C[1][1])<.03&&C[0][2]*C[1][2]<0;
+ const fits=pair?[plDrape(soup,C.map(fr),R,map,o)]:C.map(c=>plDrape(soup,[fr(c)],R,map,o)),out=[];
+ C.forEach((c,i)=>{const sd=Math.sign(c[2])||1,S=pair?fits[0]:fits[i];let sh=S&&S[pair?i:0];
+  if(!sh)sh=plFlat([c[0],c[1],c[2]+sd*Math.min(0,plTop(soup,c,[0,0,sd]))],[1,0,0],[0,1,0],[0,0,sd],.2*k,.09*k);
+  const two=sh.A1-sh.A0>.62,m=(sh.A0+sh.A1)/2;
+  sh.segs=two?[{a0:sh.A0,a1:m,b0:sh.B0,b1:sh.B1,e:[1,0,1,1],flip:sd<0},{a0:m,a1:sh.A1,b0:sh.B0,b1:sh.B1,e:[0,1,1,1],flip:sd<0}]:[{a0:sh.A0,a1:sh.A1,b0:sh.B0,b1:sh.B1,e:[1,1,1,1],flip:sd<0}];out.push(sh);});
+ return out;
+}
+// the sheets of one slot (0 FRONT, 1 LEFT, 2 RIGHT, 3 TURRET) on one model. Measured once per model; every tier uses them.
+function plSheets(part,b,ctx,slot){
  const anchor=b&&(b.meshy?b.meshy.asset.geometry:Object.values(b).find(g=>g&&g.attributes));if(!anchor)return [];
  let M=PL.fits.get(anchor);if(!M){M=new Map();PL.fits.set(anchor,M);}
- const L=PLATE_LOOK[tier],key=part+'|'+slot+'|'+(slot===0?L.front.join('x'):slot===3?L.cheek.join('x'):L.side);if(M.has(key))return M.get(key);
+ const key=part+'|'+slot;if(M.has(key))return M.get(key);
  const D=plDims(part,b,ctx);let out=[];
  if(D){const soup=M.soup||(M.soup=plSoup(b));
-  if(slot===0){   // FRONT: rows of tiles down the front deck and glacis, from the nose back toward the turret, each row on its own slope
-   const o=D.o,len=D.x1-D.x0,hw=Math.min(o.trackZ*.86,o.trackZ+o.trackW/2-Math.max(.07,Math.min(.17,o.trackW*.6))-.03),dp=Math.min(.21*len,.62),xf=D.x1-.035;
-   out=plRow(soup,{O:[xf-dp/2,0,0],N:[0,1,0],up:[1,0,0]},0,0,hw,dp/2,L.front[0],L.front[1],{floor:.05,lim:D.deck+.04,tilt:[0,1.9],sym:1,need:8});
-   const pair=(r,cols)=>r.filter(t=>r.some(q=>q.j===t.j&&q.i===cols-1-t.i));   // the nose is plated as mirrored pairs
-   out=pair(out,L.front[0]);if(out.length<2)out=pair(plRow(soup,{O:D.S.front,N:[.62,.78,0],up:[-.78,.62,0]},0,0,hw*.7,o.h*.2,2,1,{floor:-.9}),2);
-   if(out.length<2){out=[];const a2=hw*.33,F=D.S.front;for(const sd of [-1,1])out.push({c:[F[0],F[1],sd*(a2+.008)],eu:[0,0,-1],ev:[-.78,.62,0],n:[.62,.78,0],a:a2,b:Math.max(.05,o.h*.16),sink:.05,N:[.62,.78,0]});}   // a nose too small or too broken to fit: two plates on the socket itself
-  }else if(slot===1||slot===2){const o=D.o,len=D.x1-D.x0,hu=len*.34;
-   // a skirt hanging from the fender's edge over the top of the track run, and a cap row on the fender top above it (what a
-   // camera above and behind sees): together an L of armour over each track
-   const yt=o.fit&&o.fit[1]||o.h*1.2,hs=Math.max(.12,Math.min(.3,yt*.5)),sw=Math.max(.07,Math.min(.17,o.trackW*.6));
-   const side=sd=>{const S=sd<0?D.S.left:D.S.right,cx=(D.x1+D.x0)/2-.02*len-S[0],zc=Math.abs(S[2])-.045-sw/2-.012;
-    return plRow(soup,{O:[S[0],yt-.006-hs/2,S[2]],N:[0,0,sd],up:[0,1,0]},sd*cx,0,hu,hs/2,L.side,1,{floor:-.6,tilt:[0,0],need:4,hang:1})   // hang: a skirt hangs from the outermost thing in its band (a wheel face, a track guard), straight along the track line (a yawed run stood off the hull's outline)
-     .concat(plRow(soup,{O:[S[0],0,sd*zc],N:[0,1,0],up:[0,0,-sd]},sd>0?-cx:cx,0,hu,sw/2,L.side,1,{floor:.05,lim:D.deck+.03,tilt:[.3,.2]}).map(t=>Object.assign(t,{cap:1})));};
-   // LEFT and RIGHT are a pair: a plate stands only where its mirror stands too (column i on one side is column n-1-i on the other)
-   const A=side(-1),B=side(1),id=(t,m)=>(t.cap?'c':'s')+(m?L.side-1-t.i:t.i),ka=new Set(A.map(t=>id(t,0))),kb=new Set(B.map(t=>id(t,1))),A2=A.filter(t=>kb.has(id(t,0))),B2=B.filter(t=>ka.has(id(t,1)));
-   M.set(part+'|1|'+L.side,A2);M.set(part+'|2|'+L.side,B2);return slot===1?A2:B2;
-  }else{const k=Math.max(.8,Math.min(1.3,D.w.width/.5));
-   for(const C of D.C){const sd=Math.sign(C[2])||1;   // the largest plate that sits wholly on the weapon's side
-    for(const f of [1.18,1,.82,.66]){const r=plRow(soup,{O:C,N:[0,0,sd],up:[0,1,0]},0,0,.22*k*f,.1*k*f,L.cheek[0],L.cheek[1],{floor:-.35,tilt:[.5,.5],need:9});if(r.length===L.cheek[0]*L.cheek[1]){out=out.concat(r);break;}}
-    if(!out.some(t=>Math.sign(t.c[2])===sd))out.push({c:[C[0],C[1],C[2]+sd*Math.min(0,plTop(soup,C,[0,0,sd]))],eu:[sd,0,0],ev:[0,1,0],n:[0,0,sd],a:.2*k,b:.09*k,sink:.05,N:[0,0,sd]});}}
- }
+  if(slot===0)out=plFront(soup,D);
+  else if(slot===1||slot===2){const S=plSides(soup,D)||{};M.set(part+'|1',S['-1']||[]);M.set(part+'|2',S['1']||[]);return M.get(key);}
+  else out=plCheeks(soup,D);}
  M.set(key,out);return out;
 }
-// one bevelled tile as indexed triangles: the face nine-sliced (the frame and its bolts keep their size on any plate), a
-// chamfer and walls down to the surface. V: {p, n, uv, m, ix} arrays; tile: atlas rectangle [x, y, w, h]; part: slot row.
-function plBuild(V,t,th,tile,part){
- const cw=Math.min(th*.45,.02),fw=Math.min(.036,.34*Math.min(t.a,t.b)),a=t.a,b=t.b,c=t.c,eu=t.eu,ev=t.ev,n=t.n,dn=th+t.sink+.012,G=PL.G,C=PL.G+PL.C,F=C+PL.F;
- const us=[-a+cw,-a+cw+fw,a-cw-fw,a-cw],vs=[-b+cw,-b+cw+fw,b-cw-fw,b-cw],ss=[C,F,1-F,1-C],base=V.p.length/3;
- const add=(u,v,h,nx,ny,nz,s,q)=>{V.p.push(c[0]+eu[0]*u+ev[0]*v+n[0]*(h+th),c[1]+eu[1]*u+ev[1]*v+n[1]*(h+th),c[2]+eu[2]*u+ev[2]*v+n[2]*(h+th));V.n.push(nx,ny,nz);V.uv.push(tile[0]+s*tile[2],tile[1]+q*tile[3]);V.m.push(part,0,0,0);return V.p.length/3-1;};
- for(let j=0;j<4;j++)for(let i=0;i<4;i++)add(us[i],vs[j],0,n[0],n[1],n[2],ss[i],ss[j]);
- for(let j=0;j<3;j++)for(let i=0;i<3;i++){const k=base+j*4+i;V.ix.push(k,k+1,k+5,k,k+5,k+4);}
- // four sides: [outward in-plane direction, along direction, half extent out, half extent along, uv axis]
- for(const [ox,oy,sx] of [[1,0,0],[-1,0,0],[0,1,1],[0,-1,1]]){
-  const out=[eu[0]*ox+ev[0]*oy,eu[1]*ox+ev[1]*oy,eu[2]*ox+ev[2]*oy],cn=plUnit([out[0]+n[0],out[1]+n[1],out[2]+n[2]]),hx=sx?b:a,al=sx?us:vs,flip=(ox+oy>0)===!!sx;
-  const pt=(k,outer)=>{const along=k===0?-(sx?a:b)+(outer?0:cw):k===3?(sx?a:b)-(outer?0:cw):al[k],o=hx-(outer?0:cw);return sx?[along,o*oy]:[o*ox,along];};
-  const row=[];for(let k=0;k<4;k++){const p0=pt(k,false),p1=pt(k,true),s=ss[k];row.push(add(p0[0],p0[1],0,cn[0],cn[1],cn[2],sx?s:(ox>0?1-C:C),sx?(oy>0?1-C:C):s),add(p1[0],p1[1],-cw,cn[0],cn[1],cn[2],sx?s:(ox>0?1-G:G),sx?(oy>0?1-G:G):s));}
-  for(let k=0;k<3;k++){const p=row[k*2],q=row[k*2+1],r=row[k*2+2],s=row[k*2+3];if(flip)V.ix.push(p,r,q,q,r,s);else V.ix.push(p,q,r,q,s,r);}
-  const w0=pt(0,true),w1=pt(3,true),g=G*.5,A=add(w0[0],w0[1],-cw,out[0],out[1],out[2],g,g),Bv=add(w1[0],w1[1],-cw,out[0],out[1],out[2],g,g),Cv=add(w0[0],w0[1],-dn,out[0],out[1],out[2],g,g),Dv=add(w1[0],w1[1],-dn,out[0],out[1],out[2],g,g);
-  if(flip)V.ix.push(A,Bv,Cv,Cv,Bv,Dv);else V.ix.push(A,Cv,Bv,Bv,Cv,Dv);
- }
+// the grid lines of a segment L long: the border (chamfer cw, then frame f) keeps its width, the inside is cut every g. A
+// cropped inside starts on a second line a hair after the frame's, so the frame's texels never smear into it.
+function plLines(L,cw,fw,g){
+ const f=Math.max(0,Math.min(fw,(L-2*cw)*.2)),i0=cw+f,i1=L-cw-f,n=Math.max(1,Math.round((i1-i0)/g)),x=[0,cw];
+ if(f>.003)x.push(i0);x.push(i0+1e-4);for(let i=1;i<n;i++)x.push(i0+(i1-i0)*i/n);x.push(i1-1e-4);if(f>.003)x.push(i1);x.push(L-cw,L);return {x,f,i0,i1};
+}
+// tile coordinate of grid line x: border zones fixed, the inside showing the middle share k of the tile's inside
+function plST(x,L,cw,ln,k,seam0,seam1){
+ const c0=PL.G+PL.C,c1=c0+PL.F,h=k*(.5-c1);
+ if(x<=cw)return plLerp(seam0?0:PL.G,c0,x/cw);if(x>=L-cw)return plLerp(1-c0,seam1?1:1-PL.G,(x-(L-cw))/cw);
+ if(x<=ln.i0)return plLerp(c0,c1,(x-cw)/Math.max(1e-6,ln.i0-cw));if(x>=ln.i1)return plLerp(1-c1,1-c0,(x-ln.i1)/Math.max(1e-6,L-cw-ln.i1));
+ return plLerp(.5-h,.5+h,(x-ln.i0)/(ln.i1-ln.i0));
+}
+// one segment of a sheet as indexed triangles. An outline edge (e flag 1) is chamfered and walled down to the surface; a seam
+// edge meets its neighbour in a shallow groove. V: {p, n, uv, m, ix}; returns the atlas tile it used.
+function plSeg(V,sh,sg,th,look,part,low){
+ const cw=Math.min(.018,th*.8),fw=.03,g=low?.075:.036,La=sg.a1-sg.a0,Lb=sg.b1-sg.b0,la=plLines(La,cw,fw,g),lb=plLines(Lb,cw,fw,g),nu=la.x.length,nv=lb.x.length;
+ const wi=Math.max(.01,la.i1-la.i0),hi=Math.max(.01,lb.i1-lb.i0),asp=wi/hi,strip=asp>3.3,design=strip?PL.STRIP:PL.PANEL,ka=Math.min(1,asp/design),kb=Math.min(1,design/asp),tile=plTile(look+(strip?8:0));
+ const E=1e-3*8,base=V.p.length/3,T=new Float32Array(nu*nv*3),Q=new Float32Array(nu*nv*3),NN=new Float32Array(nu*nv*3),e=sg.e;
+ for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const xa=la.x[i],xb=lb.x[j],a=sg.a0+xa,b=sg.b0+xb,p=sh.P(a,b),pa=sh.P(a+E,b),pA=sh.P(a-E,b),pb=sh.P(a,b+E),pB=sh.P(a,b-E);
+  const ta=plUnit([pa[0]-pA[0],pa[1]-pA[1],pa[2]-pA[2]]),tb=plUnit([pb[0]-pB[0],pb[1]-pB[1],pb[2]-pB[2]]);let n=plUnit(plCross(ta,tb));if(n[0]*sh.ref[0]+n[1]*sh.ref[1]+n[2]*sh.ref[2]<0)n=[-n[0],-n[1],-n[2]];if(sh.bend)n=sh.bend(a,b,n);const e2=sg.e2?(sg.e2(a)?1:0):e[2];
+  // height: full on the face, down the chamfer to the outline, a shallow groove along a seam
+  const dA0=xa,dA1=La-xa,dB0=xb,dB1=Lb-xb,dOut=Math.min(e[0]?dA0:9,e[1]?dA1:9,e2?dB0:9,e[3]?dB1:9),dSeam=Math.min(e[0]?9:dA0,e[1]?9:dA1,e2?9:dB0,e[3]?9:dB1);
+  const h=th*Math.min(.3+.7*Math.min(1,dOut/cw),1-.24*Math.max(0,1-dSeam/cw)),k=(j*nu+i)*3;
+  T[k]=p[0]+n[0]*h;T[k+1]=p[1]+n[1]*h;T[k+2]=p[2]+n[2]*h;Q[k]=p[0]-n[0]*.03;Q[k+1]=p[1]-n[1]*.03;Q[k+2]=p[2]-n[2]*.03;
+  // shading normal: leaning out over the chamfer
+  let ox=0,oy=0,oz=0;const w=dOut<cw*.5?.95:0;if(w){const sa=e[0]&&dA0<cw*.5?-1:e[1]&&dA1<cw*.5?1:0,sb=e2&&dB0<cw*.5?-1:e[3]&&dB1<cw*.5?1:0;ox=ta[0]*sa+tb[0]*sb;oy=ta[1]*sa+tb[1]*sb;oz=ta[2]*sa+tb[2]*sb;}
+  const sn=plUnit([n[0]+ox*w,n[1]+oy*w,n[2]+oz*w]);NN[k]=sn[0];NN[k+1]=sn[1];NN[k+2]=sn[2];
+  let s=plST(xa,La,cw,la,ka,!e[0],!e[1]),t=plST(xb,Lb,cw,lb,kb,!e[2],!e[3]);if(sg.flip)s=1-s;
+  V.p.push(T[k],T[k+1],T[k+2]);V.n.push(sn[0],sn[1],sn[2]);V.uv.push(tile[0]+s*tile[2],tile[1]+t*tile[3]);V.m.push(part,0,0,0);}
+ // winding: the face looks along the sheet's outward side
+ const c=(i,j)=>(j*nu+i)*3,i2=nu>>1,j2=nv>>1,A=c(i2,j2),B=c(i2+1,j2),C=c(i2,j2+1),fn=plCross([T[B]-T[A],T[B+1]-T[A+1],T[B+2]-T[A+2]],[T[C]-T[A],T[C+1]-T[A+1],T[C+2]-T[A+2]]),ccw=fn[0]*NN[A]+fn[1]*NN[A+1]+fn[2]*NN[A+2]>0;
+ for(let j=0;j<nv-1;j++)for(let i=0;i<nu-1;i++){const k=base+j*nu+i;if(ccw)V.ix.push(k,k+1,k+nu+1,k,k+nu+1,k+nu);else V.ix.push(k,k+nu+1,k+1,k,k+nu,k+nu+1);}
+ // walls on the outline edges
+ const gs=tile[0]+PL.G*.4*tile[2],gt=tile[1]+PL.G*.4*tile[3];
+ const wall=(idx,inner,keep)=>{const w0=V.p.length/3;for(let q=0;q<idx.length;q++){const k=idx[q]*3,ki=inner[q]*3,o=plUnit([T[k]-T[ki],T[k+1]-T[ki+1],T[k+2]-T[ki+2]]);
+   V.p.push(T[k],T[k+1],T[k+2]);V.n.push(o[0],o[1],o[2]);V.uv.push(gs,gt);V.m.push(part,0,0,0);V.p.push(Q[k],Q[k+1],Q[k+2]);V.n.push(o[0],o[1],o[2]);V.uv.push(gs,gt);V.m.push(part,0,0,0);}
+  for(let q=0;q<idx.length-1;q++){if(keep&&!(keep(q)&&keep(q+1)))continue;const a=w0+q*2,b=a+2,k=idx[q]*3,k2=idx[q+1]*3,ki=inner[q]*3,ed=[T[k2]-T[k],T[k2+1]-T[k+1],T[k2+2]-T[k+2]],dn=[Q[k]-T[k],Q[k+1]-T[k+1],Q[k+2]-T[k+2]],f=plCross(ed,dn),o=[T[k]-T[ki],T[k+1]-T[ki+1],T[k+2]-T[ki+2]];
+   if(f[0]*o[0]+f[1]*o[1]+f[2]*o[2]>0)V.ix.push(a,b,a+1,b,b+1,a+1);else V.ix.push(a,a+1,b,b,a+1,b+1);}};
+ const row=(j,ji,keep)=>{const a=[],b=[];for(let i=0;i<nu;i++){a.push(j*nu+i);b.push(ji*nu+i);}wall(a,b,keep);},col=(i,ii)=>{const a=[],b=[];for(let j=0;j<nv;j++){a.push(j*nu+i);b.push(j*nu+ii);}wall(a,b);};
+ if(e[0])col(0,1);if(e[1])col(nu-1,nu-2);if(sg.e2)row(0,1,q=>sg.e2(sg.a0+la.x[q]));else if(e[2])row(0,1);if(e[3])row(nv-1,nv-2);
+ return strip;
 }
 // ---- one part's plates as a mesh ----
 const plAp=ap=>{const a=[0,0,0,0];if(Array.isArray(ap))for(let i=0;i<4;i++)a[i]=Math.max(0,Math.min(6,ap[i]|0));return a;};
@@ -1707,31 +1831,30 @@ function plParts(slots,a,set,normals,seat){
  return slots.map((s,i)=>{const L=PLATE_LOOK[a[s]]||PLATE_LOOK[1],inSet=set&&a[s]===set,N=normals[i]||[0,1,0];
   return {name:'plate'+s,kind:'screw',pivot:[0,0,0],axis:N,slide:s===seat?{k:.34}:{},glow:s===seat&&L.glow?{base:L.gb+L.gk*.75,k:2.4}:{base:L.gb*(inSet?1.25:1),ch:L.gk?'pulse':undefined,k:L.gk*(inSet?1.15:1)}};});
 }
+const PL_SEAT=[[0,1,0],[0,0,-1],[0,0,1],[0,1,0]];   // the way each slot's plate comes off the hull as it seats
 function plGeometry(part,b,ctx,a,set){
  const slots=part==='body'?[0,1,2]:[3],V={p:[],n:[],uv:[],m:[],ix:[]},normals=[],ranges=[];
- slots.forEach((s,pi)=>{const tier=a[s];normals.push(null);if(!tier)return;const L=PLATE_LOOK[tier],tiles=plTiles(part,b,ctx,tier,s),tile=plTile(plLookTile(tier,set&&tier===set)),v0=V.p.length/3;
-  let nx=0,ny=0,nz=0;for(const t of tiles){plBuild(V,t,t.cap?L.th*.8:L.th,tile,pi);if(!t.cap){nx+=t.N[0];ny+=t.N[1];nz+=t.N[2];}}
-  normals[pi]=tiles.length?plUnit(s===3?[0,1,0]:[nx,ny,nz]):null;ranges.push({slot:s,v0,v1:V.p.length/3,tier});});
+ slots.forEach((s,pi)=>{const tier=a[s];normals.push(null);if(!tier)return;const L=PLATE_LOOK[tier],sheets=plSheets(part,b,ctx,s),look=plLookTile(tier,set&&tier===set);
+  for(const sh of sheets)for(const sg of sh.segs){const v0=V.p.length/3,strip=plSeg(V,sh,sg,sg.cap?L.th*.85:L.th,look,pi,!!ctx.low);ranges.push({slot:s,v0,v1:V.p.length/3,tier,strip:strip?1:0});}
+  normals[pi]=sheets.length?PL_SEAT[s]:null;});
  if(!V.ix.length)return null;
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(V.p),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(V.n),3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(V.uv),2));g.setAttribute('mot',new THREE.BufferAttribute(new Float32Array(V.m),4));
  g.setIndex(new THREE.BufferAttribute(V.p.length/3>65535?new Uint32Array(V.ix):new Uint16Array(V.ix),1));g.computeBoundingBox();g.computeBoundingSphere();g.userData.hfShared=true;g.userData.meshy=true;g.userData.plate={slots,normals,ranges,a:a.slice(),set};
  return g;
 }
 const plTint=(hex,k)=>{const c=new THREE.Color(hex);return [c.r*k,c.g*k,c.b*k];};
-// the code-built tank's plates: the same tiles as vertex-coloured kit buckets (one bucket on LOW), each look's glow as a small
-// lit shape standing just off the plate's face (a seam ring, an inlaid bar, a facet edge, a core)
+const plLin=v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);};
+// the code-built tank's plates: the same sheets, each triangle in the colour its look has at that point (so every look, and
+// any finish 6B-V2 adds, shows without a second description); lit parts go to the glow bucket on HIGH, are mixed in on LOW
 function plKit(g,low){
- const k=kit(),P=g.attributes.position.array,NM=g.attributes.normal.array,ix=g.index.array,R=g.userData.plate.ranges,n=ix.length,pos=new Float32Array(n*3),col=new Float32Array(n*3),gp=[],gc=[];
- const C=R.map(r=>{const L=PLATE_LOOK[r.tier];return [plTint(L.base,1),plTint(low&&L.glow?L.glow:L.trim,low&&L.glow?.9:.85),plTint(L.dark,1.1)];}),at=v=>{for(let i=0;i<R.length;i++)if(v>=R[i].v0&&v<R[i].v1)return i;return 0;};
- for(let i=0;i<n;i++){const v=ix[i],ri=at(v),j=(v-R[ri].v0)%64,c=C[ri][j>=16?2:j===5||j===6||j===9||j===10?0:1];pos[i*3]=P[v*3];pos[i*3+1]=P[v*3+1];pos[i*3+2]=P[v*3+2];col[i*3]=c[0];col[i*3+1]=c[1];col[i*3+2]=c[2];}
- const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.BufferAttribute(pos,3));out.setAttribute('color',new THREE.BufferAttribute(col,3));k.lit.push(out);   // the matte bucket on HIGH too: a flat tile in the glossy bucket glints edge to edge under the studio key light and loses its mineral's colour
- if(!low)for(const r of R){const L=PLATE_LOOK[r.tier];if(!L.glow)continue;const c=plTint(L.glow,r.tier===5?.6:1);
-  for(let v=r.v0;v<r.v1;v+=64){const V=j=>[P[(v+j)*3],P[(v+j)*3+1],P[(v+j)*3+2]],nn=[NM[v*3],NM[v*3+1],NM[v*3+2]],ring=r.tier===3,q=ring?[V(0),V(3),V(15),V(12)]:[V(5),V(6),V(10),V(9)];
-   const m=[0,1,2].map(d=>(q[0][d]+q[1][d]+q[2][d]+q[3][d])/4),ex=[0,1,2].map(d=>(q[1][d]-q[0][d])/2),ey=[0,1,2].map(d=>(q[3][d]-q[0][d])/2),pt=(x,y)=>[0,1,2].map(d=>m[d]+ex[d]*x+ey[d]*y+nn[d]*.004),tri=(...ps)=>{for(const p of ps){gp.push(p[0],p[1],p[2]);gc.push(c[0],c[1],c[2]);}},quad=(a,b,c2,d)=>tri(a,b,c2,a,c2,d);
-   if(r.tier===4)quad(pt(-.72,-.2),pt(.72,-.2),pt(.72,.2),pt(-.72,.2));
-   else if(r.tier===6){tri(pt(-.5,0),pt(0,-.62),pt(.5,0));tri(pt(-.5,0),pt(.5,0),pt(0,.62));}
-   else{const i=ring?.93:.9,K=[[-1,-1],[1,-1],[1,1],[-1,1]];for(let e=0;e<4;e++){const A=K[e],B=K[(e+1)%4];quad(pt(A[0],A[1]),pt(B[0],B[1]),pt(B[0]*i,B[1]*i),pt(A[0]*i,A[1]*i));}}}}
- if(gp.length){const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(gp),3));gg.setAttribute('color',new THREE.BufferAttribute(new Float32Array(gc),3));k.glow.push(gg);}
+ const k=kit(),P=g.attributes.position.array,UV=g.attributes.uv.array,ix=g.index.array,R=g.userData.plate.ranges,set=g.userData.plate.set,lit={p:[],c:[]},glow={p:[],c:[]};let ri=0;
+ for(let i=0;i<ix.length;i+=3){const v=[ix[i],ix[i+1],ix[i+2]];while(ri<R.length-1&&v[0]>=R[ri].v1)ri++;if(v[0]<R[ri].v0)ri=R.findIndex(r=>v[0]>=r.v0&&v[0]<r.v1);
+  const r=R[ri],L=PLATE_LOOK[r.tier],tl=plTile(plLookTile(r.tier,set&&r.tier===set)+(r.strip?8:0)),s=((UV[v[0]*2]+UV[v[1]*2]+UV[v[2]*2])/3-tl[0])/tl[2],t=((UV[v[0]*2+1]+UV[v[1]*2+1]+UV[v[2]*2+1])/3-tl[1])/tl[3];
+  const X=plTexel(r.tier,set&&r.tier===set,plClamp(s,0,1),plClamp(t,0,1),r.strip?PL.STRIP:PL.PANEL),em=X[4],gl=L.glow?plTint(L.glow,1):null,hot=!low&&gl&&em>.42,B=hot?glow:lit;
+  let c=[plLin(X[1]),plLin(X[2]),plLin(X[3])];if(hot)c=gl;else if(low&&gl&&em>.2)c=[plLerp(c[0],gl[0],em),plLerp(c[1],gl[1],em),plLerp(c[2],gl[2],em)];
+  for(const q of v){B.p.push(P[q*3],P[q*3+1],P[q*3+2]);B.c.push(c[0],c[1],c[2]);}}
+ const geo=o=>{const x=new THREE.BufferGeometry();x.setAttribute('position',new THREE.BufferAttribute(new Float32Array(o.p),3));x.setAttribute('color',new THREE.BufferAttribute(new Float32Array(o.c),3));return x;};
+ k.lit.push(geo(lit));if(glow.p.length)k.glow.push(geo(glow));   // the matte bucket: a plate in the glossy bucket glints edge to edge under the studio key light and loses its mineral's colour
  return k;
 }
 let plNow=()=>typeof performance!=='undefined'?performance.now():Date.now();
@@ -1767,8 +1890,8 @@ function plMesh(part,ctx,mats){
  if(!E){const g=plGeometry(part,b,ctx,a,set);if(!g)return null;E={g,baked:my?null:bake(plKit(g,!!ctx.low))};if(E.baked)for(const x of Object.values(E.baked))if(x&&x.userData)x.userData.hfShared=true;   /* cached here: a view that rebuilds its tank must not dispose them */PL.geo.set(key,E);
   if(PL.geo.size>96){const f=PL.geo.keys().next().value,old=PL.geo.get(f);PL.geo.delete(f);old.g.dispose();if(old.baked)for(const x of Object.values(old.baked))x&&x.dispose();}}
  if(!my){if(!mats)return null;const grp=meshOf(E.baked,null,mats);grp.userData.plate={part,a,set,kit:true};return grp;}
- for(const s of slots)if(a[s])plPaint(plLookTile(a[s],set&&a[s]===set));
- const P=E.g.userData.plate,seat=anim?anim.slot:-1,pk=key+'|'+seat;
+ const P0=E.g.userData.plate;for(const r of P0.ranges)plPaint(plLookTile(r.tier,set&&r.tier===set)+(r.strip?8:0));
+ const P=P0,seat=anim?anim.slot:-1,pk=key+'|'+seat;
  let pt=PL.ptex.get(pk);if(!pt){pt=Meshy3D.partTexture(plParts(slots,a,set,P.normals,seat));PL.ptex.set(pk,pt);if(PL.ptex.size>160){const f=PL.ptex.keys().next().value;PL.ptex.get(f).dispose();PL.ptex.delete(f);}}
  const asset={geometry:E.g,maps:plAtlas(),info:{kind:'plate',look:{}},partTex:pt,id:'plate',refs:0},grp=Meshy3D.mesh({asset,paint:null,lunar:false,low:!!ctx.low,ghost:!!(mats&&mats.ghost)}),mesh=grp.children[0],U=mesh.userData.meshy.U;
  U.uGlowGain.value=set?2.5:2.1;U.uGlowAnim.value.set(1,set?.55:0);   // a full Selenite or Moonheart set breathes as one
@@ -1779,9 +1902,10 @@ function plMesh(part,ctx,mats){
 }
 // re-point one slot's plate at another look tile (6B-V2's plate finishes): UVs only, in place
 function plRelook(mesh,slot,tile){
- const g=mesh&&mesh.geometry,P=g&&g.userData.plate;if(!P)return false;const r=P.ranges.find(x=>x.slot===slot);if(!r)return false;
- const uv=g.attributes.uv,from=plTile(plLookTile(r.tier,P.set&&r.tier===P.set)),to=plTile(tile);plPaint(tile);
- for(let v=r.v0;v<r.v1;v++)uv.setXY(v,to[0]+(uv.getX(v)-from[0]),to[1]+(uv.getY(v)-from[1]));uv.needsUpdate=true;return true;
+ const g=mesh&&mesh.geometry,P=g&&g.userData.plate;if(!P)return false;const uv=g.attributes.uv;let n=0;
+ for(const r of P.ranges){if(r.slot!==slot)continue;const from=plTile(plLookTile(r.tier,P.set&&r.tier===P.set)+(r.strip?8:0)),to=plTile(tile%8+(r.strip?8:0));plPaint(tile%8+(r.strip?8:0));
+  for(let v=r.v0;v<r.v1;v++)uv.setXY(v,to[0]+(uv.getX(v)-from[0]),to[1]+(uv.getY(v)-from[1]));n++;}
+ uv.needsUpdate=true;return n>0;
 }
 // M3.plates.on(ctx, hullB, weaponB, body, gun, mats): the one call every view makes after it has built a tank: seats the body
 // plates beside the hull and the cheek plates beside the weapon (either parent may be null: a hull-only or weapon-only picture)
@@ -1797,7 +1921,7 @@ function plOn(ctx,hullB,weaponB,body,gun,mats){
  if(gun&&weaponB){const m=plMesh('mount',Object.assign({},ctx,{b:weaponB}),mats);if(m){gun.add(m);n++;}}
  return n;
 }
-const plates={LOOK:PLATE_LOOK,mesh:plMesh,on:plOn,relook:plRelook,tiles:plTiles,atlas:plAtlas,paint:plPaint,texel:plTexel,lookTile:plLookTile,dims:plDims,set:plSet,state:PL,clock(f){plNow=f;}};
+const plates={LOOK:PLATE_LOOK,mesh:plMesh,on:plOn,relook:plRelook,sheets:plSheets,atlas:plAtlas,paint:plPaint,texel:plTexel,lookTile:plLookTile,dims:plDims,set:plSet,state:PL,clock(f){plNow=f;}};
 const foundationChassis=(cls,tier,P,team,gems,lunar)=>lunar?lunarChassis(cls,visualTier(tier),P,team,gems):standardChassis(cls,visualTier(tier),P,team,gems);
 const foundationWeapon=(arch,tier,P,team,lunar,cls)=>arch==='moon'?unifiedMoonbeam(team):standardWeapon(arch,visualTier(tier),P,team,lunar);
 return {MapArt,famChassis,famTools,famFinish,famLunar,famSurfaceY,LUNAR,lunarStock,bridgeVisual,foundationChassis,foundationWeapon,MOON_SCALE,weaponScale,VISUAL_VERSION,CHASSIS_VISUALS,WEAPON_VISUALS,visualTier,fittingKit,plates,kit,put,bake,merge,loft,palette,chassisKit,weaponKit,bossKit,crateKit,gemKit,buildMap,meshOf,crateGeo,starGeo,trackGeo,hexMul,hexMix,DECK_H,WALL_H,TIERC,shapes:{B,CY,SP,CO,OC,IC,TO}};
