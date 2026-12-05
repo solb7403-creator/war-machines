@@ -9065,9 +9065,8 @@ If your context was cleared, read `docs/conquest/audit/SESSION_06BV1_BRIEF.md` f
     `live-finish-browser.py`, wired into `website-check.yml` and `conquest-check.yml`); capture tool
     `dev/tests/plates-capture.py`; "before" pictures `docs/session6bv1/before/`; **critic round 1** (`docs/session6bv1/r1`;
     result and the rebuild it caused: "Critic rounds" below).
-  - **Critic round 2 done (A: B, B: C) and its fixes built** ("Critic rounds" below).
-  - **Next, in order:** (1) round 3 captures to `docs/session6bv1/r3` (only what changed), a fresh critic, fixes (a 4th
-    round only for an item clearly below its reference); (2) the whole test list of the brief (every CI command and browser test, perf.py,
+  - **All four critic rounds done** (A: B, B: C+; "Critic rounds" below, with what stayed open). No more critic rounds.
+  - **Next, in order:** (2) the whole test list of the brief (every CI command and browser test, perf.py,
     arena-perf.py, weather-browser.py, weather-perf.py, legendary-browser.py, conquest-session6b.py, the full
     login-tank-browser.py matrix) and the final captures at five sizes to `docs/session6bv1/final`; (3) two reviewers (2 on
     Opus), fix blockers, one re-review; (4) release (`dev/bump.sh`, PR, `auto-release`, verify Worker and Pages, ROADMAP
@@ -9256,7 +9255,26 @@ not as evidence.
     side. It made the plates no larger (the turret's own shape limits them, not its small details) and stood them off the
     armour, so it was removed.
   - *Not done (PROPOSALS 3 and 4):* one hand-designed cheek plate per weapon; a LIVE finish continuing over the plates.
-- **Round 4** (the last the brief allows): recorded here when it finishes.
+- **Round 4** (`docs/session6bv1/r4`, a fourth fresh critic, the four marked items only; the last round the brief allows).
+  Turret cheek plates **C+, below but acceptable** (fitted and material-matched on pulse 0, pulse 1, twin 1, siege 1; still
+  "the same flat tile on every weapon", badge-sized on pulse 2, twin 0, twin 2, siege 2, lost on black turrets at phone
+  size). Dust Devil **C+, below but acceptable** (clearly moves, reads as a swirl, "as dust only partly": clean bands like a
+  roundel; weaker on HIGH than LOW). Premium feel **C+, below but acceptable** (five of six clearly more than static; no
+  finish has the whole-model signature of a Valorant skin; a full plate set hides most of the finish in a match).
+  **Vent Breaker D+, still CLEARLY BELOW REFERENCE** (louvre stencils and a green stripe, almost no change across the frames).
+  **No fifth round was run (the brief: never more than 4). What was changed after it, unjudged by a critic** (the looks
+  reviewer judges the final pictures in `docs/session6bv1/final`):
+  - *Vent Breaker, rebuilt once more:* the bays are twice as wide and gunmetal, not green (`lvGy`: the tint under a shape
+    can be greyed); the vapour is a billowing body that rolls aft across the whole bay and spills over its edges, not a
+    thin wisp; a slot releases pressure every 1.6 s (the two rows in turn): it flares white and a dense front runs the bay.
+  - *Dust Devil:* the arms are grainy with ragged edges (blown sand, not a roundel) and wound more openly, so they no longer
+    close into a ring; it shows on the turret on LOW too.
+  - *HIGH no weaker than LOW:* the tint under a shape is applied at 0.92 on HIGH (was 0.8), so Maglev Runner's channels and
+    Dust Devil's arms hold under the HIGH gloss.
+  **Open after four rounds (stated plainly):** overall A (plates) stands at B and B (LIVE) at C+ by the critics' marks; the
+  bar "exceptional" is not met by the turret cheeks, Vent Breaker and Dust Devil. What would lift them is in PROPOSALS 3
+  to 5: they need modelled parts or effects above the surface, which this session's rules (no new program, no extra draw,
+  the outline never changes) rule out.
 
 ### PROPOSALS (for the owner; nothing here is built)
 1. **Session 8: recolour two LIVE store cards to what the tank shows.** In a match Arc Charge LIVE is white-violet and Laser
@@ -9273,6 +9291,12 @@ not as evidence.
 4. **6B-V2: the LIVE finish over a plate set.** A full plate set covers most of the hull's deck and sides, so a buyer with
    both sees less of the LIVE finish. The plates are drawn by the same program, so the finish's light can continue over
    their frames; it belongs with the plate finishes 6B-V2 already owns (one design pass for both), not here.
+5. **A decision for the owner before the LIVE finishes go on sale: allow real particles for them?** Every critic compared
+   them with Valorant / Apex skins, whose signature is an effect ABOVE the surface (steam that rises, sand in the air).
+   This session drew them on the surface only, so that the outline can never change (the brief's fairness line) and so
+   that a 3v3 costs no extra draw call. Steam and dust are the two that suffer most from that. A small particle layer
+   inside the tank's own footprint, capped per tank, would lift Vent Breaker and Dust Devil most; it costs draw calls
+   (about one per tank) and needs the fairness line re-read ("never enlarges the outline": a puff above the hull does).
 
 ### Tests added or changed this session (and why)
 - **New:** `dev/tests/plates.mjs` (rules and manifest snapshots, the six looks, the code-built tank on every chassis, weapon and

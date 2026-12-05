@@ -129,8 +129,8 @@ const LiveFinish=(()=>{
  float lvN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lvH(vec3(i,0.)),lvH(vec3(i+vec2(1.,0.),0.)),f.x),mix(lvH(vec3(i+vec2(0.,1.),0.)),lvH(vec3(i+vec2(1.,1.),0.)),f.x),f.y);}
  float lvJ(float x,float s){float i=floor(x);return mix(lvH(vec3(i,s,1.)),lvH(vec3(i+1.,s,1.)),fract(x));}
  float lvL(float d,float w){return smoothstep(w,w*.3,d)+.4*smoothstep(w*4.5,0.,d);}   // a line with a soft halo
- float lvTk=.55;   // how dark the tint under a line is (set by the pattern; read after meshyLive has run)
- vec3 meshyLvTint(){return uLiveA*lvTk;}
+ float lvTk=.55,lvGy=0.;   // how dark the tint under a shape is, and how far it is greyed (set by the pattern; read after meshyLive has run)
+ vec3 meshyLvTint(){return mix(uLiveA,vec3(dot(uLiveA,vec3(.3333))),lvGy)*lvTk;}
  // a pale paint is brighter than white in the shader (the paint is a ratio over the dark factory colour), so a plain mix toward the
  // tint left it white: under a tinted shape the paint is first brought back into range
  vec3 meshyLvMix(vec3 d,float a){return mix(mix(d,min(d,vec3(1.)),smoothstep(0.,.25,a)),meshyLvTint(),a);}
@@ -152,30 +152,30 @@ const LiveFinish=(()=>{
    vec2 q=vec2(p.x*2.1+p.y*1.3,p.z*2.1-p.y*1.1),qi=floor(q),qf=fract(q);float fr=floor(t*8.),h=lvH(vec3(qi,fr)),h2=lvH(vec3(qi,fr-1.)),now=step(.85,h),on=max(now,step(.85,h2)*.45),s=mix(h2,h,now);
    float y0=.5+(lvJ(qf.x*7.+s*31.,s)-.5)*.6,w=max(.027,fwidth(q.y)*1.25),win=smoothstep(.04,.2,qf.x)*smoothstep(.96,.8,qf.x),y1=y0+(lvJ(qf.x*5.+s*17.,s+2.)-.5)*.5*smoothstep(.35,.9,qf.x);
    v=on*(lvL(abs(qf.y-y0),w)+(1.-lite)*.6*lvL(abs(qf.y-y1),w*.7)+now*.07)*win;hot=on*smoothstep(w*.7,0.,abs(qf.y-y0))*win;   // a faint flash of the plate the instant a bolt lands
-  }else if(id==4){   // steam: four louvred vent slots in the deck, each at the head of a dark exhaust channel inlaid in the armour (white vapour does not show on a pale hull without it). Puffs of vapour leave each slot one after another and travel aft, widening, with their shadow beside them on the plate; every 3.2 s all four release pressure: the slots flare and a dense front of vapour runs down the channels
-   vec3 n=cross(gx,gy);float top=smoothstep(.4,.6,abs(n.y)/max(1e-9,length(n))),L=.34/uLive.w,pl=0.,sd=0.,lv=0.,ch=0.,bt=fract(t/3.2),burst=smoothstep(0.,.04,bt)*exp(-bt*4.);
-   for(int i=0;i<4;i++){float fi=float(i),sx=mod(fi,2.)*2.-1.,row=floor(fi*.5);vec2 c=vec2(uLive.z+(.3+.36*row)/uLive.w,sx*uLiveH.y*(1.75-.85*row));
-    float s=(c.x-p.x)/L,dz=p.z-c.y,hw=.03+.12*s+.05*burst,qz=dz+(lvN(vec2(s*3.-t*1.1+fi*5.,fi))-.5)*.07*s,br=.75+.25*sin(t*3.927+fi*1.9);
-    float puff=smoothstep(.3,.62,lvN(vec2(s*5.-t*2.+fi*3.,fi+.5))),fd=(s-bt*1.5)/.17,dens=min(1.3,(.3+.7*puff)*br+1.3*exp(-fd*fd)*step(bt,.75)),run=step(0.,s)*smoothstep(0.,.05,s)*smoothstep(1.,.6,s)*dens;
-    pl=max(pl,run*clamp(1.-abs(qz)/hw,0.,1.));sd=max(sd,(1.-lite)*run*clamp(1.-abs(qz-.04)/hw,0.,1.));
-    ch=max(ch,step(-.03,s)*smoothstep(1.,.92,s)*smoothstep(.06,.045,abs(dz)));
-    float xl=p.x-c.x;lv=max(lv,step(0.,xl)*step(xl,.11)*step(abs(dz),.075)*smoothstep(.0085,.0045,abs(mod(xl,.022)-.011)));}
-   float co=smoothstep(.26,.8,pl)*(.72+.28*lvN(vec2(p.x*22.+t*2.6,p.z*26.)));v=top*(co*.5+lv*(.3+1.2*burst));hot=top*(co+lv*burst*.6);sh=top*max(max(lv,ch)*1.12,smoothstep(.12,.34,max(pl,sd))*(1.-co));lt=1.-.6*uLiveH.w;lvTk=.15;
+  }else if(id==4){   // steam: four louvred vent slots in the deck, each at the head of a dark gunmetal exhaust bay inlaid in the armour (white vapour does not show on a pale hull without a dark ground). Vapour billows out of each slot and rolls aft across its bay, spilling over the edges; every 1.6 s a slot releases pressure (the two rows in turn): it flares white and a dense front of vapour runs the bay
+   vec3 n=cross(gx,gy);float top=smoothstep(.4,.6,abs(n.y)/max(1e-9,length(n))),L=.36/uLive.w,pl=0.,sd=0.,lv=0.,ch=0.,fl=0.;
+   for(int i=0;i<4;i++){float fi=float(i),sx=mod(fi,2.)*2.-1.,row=floor(fi*.5);vec2 c=vec2(uLive.z+(.31+.37*row)/uLive.w,sx*uLiveH.y*(1.7-.8*row));
+    float s=(c.x-p.x)/L,dz=p.z-c.y,bt=fract(t/1.6+row*.5),burst=smoothstep(0.,.05,bt)*exp(-bt*4.5),hw=.06+.13*s+.04*burst,qz=dz+(lvN(vec2(s*3.-t*1.2+fi*5.,fi))-.5)*.1*s;
+    float bil=.55*lvN(vec2(s*4.2-t*2.4+fi*3.,qz*9.+fi))+.45*lvN(vec2(s*9.-t*3.6,qz*17.-fi*2.)),fd=(s-bt*1.25)/.2,dens=clamp(.35+.9*smoothstep(.3,.7,bil)+1.4*exp(-fd*fd)*step(bt,.8),0.,1.5);
+    float run=step(0.,s)*smoothstep(0.,.04,s)*smoothstep(1.,.55,s)*dens;pl=max(pl,run*smoothstep(1.,.25,abs(qz)/hw));sd=max(sd,(1.-lite)*run*smoothstep(1.,.25,abs(qz-.045)/hw));
+    ch=max(ch,step(-.02,s)*smoothstep(1.,.93,s)*smoothstep(.115,.1,abs(dz)));
+    float xl=p.x-c.x;float slat=step(0.,xl)*step(xl,.11)*step(abs(dz),.1)*smoothstep(.0085,.0045,abs(mod(xl,.022)-.011));lv=max(lv,slat);fl=max(fl,slat*burst);}
+   float co=smoothstep(.3,.85,pl);v=top*(co*.35+lv*.2);hot=top*(co+fl*1.5);sh=top*max(max(lv,ch)*1.12,smoothstep(.1,.3,max(pl,sd))*(1.-co));lt=1.-.6*uLiveH.w;lvTk=.2;lvGy=.8;
   }else if(id==5){   // dust: a small whirlwind that wanders the deck (on the weapon it turns about the pivot). Two arms of blown sand wound about its eye, turning once every 3.2 s: a bright crest leading each, a long darker tail, and fine streamers of sand flowing round the eye inside them. On surfaces that face up only (down a side the arms read as drips); LOW: the hull only (a faint arm on the grey turret read as dirt)
    float a0=6.2831853*t/3.2,hw=uLiveH.w;vec2 q=p.xz-hw*vec2(uLive.z+(.5+.3*sin(a0))/uLive.w,uLiveH.y*.9*sin(2.*a0));float r=length(q),an=atan(q.y,q.x);
-   float sg=1.-fract((an-a0+r*5.)/3.14159265),env=smoothstep(1.2,.65,r)*smoothstep(.02,.1,r),band=smoothstep(.1,.18,sg)*smoothstep(.8,.3,sg)*env,crest=smoothstep(0.,.03,sg)*smoothstep(.15,.05,sg)*env;
+   float gn=lvN(p.xz*70.),sg=1.-fract((an-a0+r*3.2)/3.14159265+(lvN(p.xz*9.)-.5)*.16),env=smoothstep(1.2,.65,r)*smoothstep(.02,.12,r),band=smoothstep(.1,.24,sg)*smoothstep(.85,.3,sg)*env,crest=smoothstep(0.,.03,sg)*smoothstep(.16,.05,sg)*env;
    vec2 sp=vec2(r*21.,(an/6.2831853+.5)*6.-t*1.875),si=floor(sp),sf=fract(sp);sf=sf*sf*(3.-2.*sf);float y0=mod(si.y,6.),y1=mod(si.y+1.,6.);   // streamers: thin along r, long round the eye, flowing with it (the lattice closes on itself round the circle: no seam)
    float ln=mix(mix(lvH(vec3(si.x,y0,3.)),lvH(vec3(si.x+1.,y0,3.)),sf.x),mix(lvH(vec3(si.x,y1,3.)),lvH(vec3(si.x+1.,y1,3.)),sf.x),sf.y),fine=min(1.,.07/max(1e-6,fwidth(r)*21.)),li=mix(.5,smoothstep(.55,.8,ln),fine),dk=mix(.5,smoothstep(.5,.25,ln),fine);
-   vec3 n=cross(gx,gy);float wp=mix(1.-lite,1.,hw)*smoothstep(.4,.6,abs(n.y)/max(1e-9,length(n)));
-   v=wp*(crest*(.5+.5*li)+(1.-hw)*band*li*.6);hot=wp*crest*(.35+.5*li);sh=wp*band*(.9+.25*dk);lt=1.-.35*hw;lvTk=.12;   // on the hull the tail is darker sand (light on a pale hull does not show), on the grey turret it is lighter
+   vec3 n=cross(gx,gy);float wp=smoothstep(.4,.6,abs(n.y)/max(1e-9,length(n)));
+   v=wp*(crest*(.5+.5*li)+(1.-hw)*band*li*.6);hot=wp*crest*(.35+.5*li);sh=wp*band*(.9+.25*dk)*(.6+.55*gn);lt=1.-.35*hw;lvTk=.14;   // on the hull the tail is darker sand (light on a pale hull does not show), on the grey turret it is lighter
   }else{   // scan: a hairline sweeping the hull and back every 2.2 s; a fine grid shows faintly and lights up just behind the line
    float ph=6.2831853*t/2.2,d=u-(.06+.88*(.5-.5*cos(ph))),beh=max(0.,-d*sign(sin(ph)))+step(0.,d*sign(sin(ph)))*9.;
    vec3 fw=fwidth(p),dg=abs(fract(p*4.5+.5)-.5)/4.5;float fm=max(fw.x,max(fw.y,fw.z));vec3 on=smoothstep(.15,.4,fw/max(1e-9,fm));
    vec3 gw=max(vec3(.004),fw*1.1);float grid=max(on.x*smoothstep(gw.x,gw.x*.3,dg.x),max(on.y*smoothstep(gw.y,gw.y*.3,dg.y),on.z*smoothstep(gw.z,gw.z*.3,dg.z)))*min(1.,.03/max(1e-6,fm));   // far off, where a pixel is a fair part of a grid cell, the lines dim instead of filling in
    hot=lvL(abs(d),max(.004,fwidth(u)*1.1));v=hot+grid*((1.-lite)*.045+.6*exp(-beh/.09));
   }
-  lvTk*=1.-.6*lite;   // LOW lights a pale hull to near white, so the same tint shows far less there: darker and fuller on LOW
-  float k=paint*face;return vec4((uLiveA*v*lt+uLiveB*hot*.8)*k*abs(uLive.y),clamp(max(v,sh*.9),0.,1.)*mix(.8,.97,lite)*k*uLiveH.w);
+  lvTk*=1.-.6*lite;   // LOW lights a pale hull to near white, so the same tint shows far less there: darker on LOW
+  float k=paint*face;return vec4((uLiveA*v*lt+uLiveB*hot*.8)*k*abs(uLive.y),clamp(max(v,sh*.9),0.,1.)*mix(.92,.97,lite)*k*uLiveH.w);
  }
  `;
  // ---- the same six finishes where there is no Meshy shader: the code-built fallback tank and the 2D view ----
