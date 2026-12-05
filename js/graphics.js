@@ -107,8 +107,8 @@ const LiveFinish=(()=>{
   embers:{id:1,a:'#ff7a2e',b:'#ffd58a',gain:1.5,low:1.15},   // Meteor Scorch: small sparks drifting up the scorched plates, most of them low on the hull
   rail:{id:2,a:'#39e6ff',b:'#e6ffff',gain:1.25,low:.34},       // Maglev Runner: rails of light; a bright bar races them tail to nose
   arcs:{id:3,a:'#cdbcff',b:'#ffffff',gain:1.5,low:.54},      // Arc Charge: a thin forked bolt snapping across a plate, here, then there. White-violet, not the pilot team's blue
-  steam:{id:4,a:'#8ff5d2',b:'#e4fff6',gain:1.1,low:.5},     // Vent Breaker: a gunmetal deck, louvred vent slots breathing round puffs of white vapour that drift aft and thin out
-  dust:{id:5,a:'#ffd9a0',b:'#fff1d6',gain:1.3,low:.2},      // Dust Devil: three arms of blown sand turning about the tank's middle (and the turret's pivot) on a deck of darker sand
+  steam:{id:4,a:'#8ff5d2',b:'#e4fff6',gain:1.1,low:.42},     // Vent Breaker: a gunmetal deck, louvred vent slots breathing round puffs of white vapour that drift aft and thin out
+  dust:{id:5,a:'#ffd9a0',b:'#fff1d6',gain:1.3,low:.16},      // Dust Devil: three arms of blown sand turning about the tank's middle (and the turret's pivot) on a deck of darker sand
   scan:{id:6,a:'#e23dff',b:'#ffd9ff',gain:1.35,low:.75}};   // Laser Grid: a hairline sweeping the hull, a fine grid lighting up just behind it. Magenta-violet: the store card's red is the enemy team's colour in a match (Checkpoint 53, PROPOSAL)
  const WRAP=668.8;   // seconds: a whole number of rail (1.9 s), scan (2.2 s) and swirl / vent (3.2 s, 1.6 s) cycles, so the wrap never shows
  const clock={value:0},reduced=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -162,14 +162,14 @@ const LiveFinish=(()=>{
     float xl=c.x-p.x,dz=p.z-c.y,slat=step(-.012,xl)*step(xl,.1)*step(abs(dz),.11)*smoothstep(.0085,.0045,abs(mod(xl+.012,.022)-.011));lv=max(lv,slat);
     for(int j=0;j<2;j++){float fj=float(j),ph=fract(t/2.6+fi*.37+fj*.5),R=(.03+.1*ph)*L*(.75+.5*wob),life=smoothstep(0.,.07,ph)*smoothstep(1.,.5,ph)*(1.-fj*lite);
      float r=length(p.xz-(c+vec2(-(.02+.3*ph)*L,sx*.04*ph*L)))/R;pf=max(pf,life*smoothstep(1.,.3,r));co=max(co,life*smoothstep(.75,.1,r));rim=max(rim,life*smoothstep(1.,.88,r)*smoothstep(.62,.86,r));fl=max(fl,slat*smoothstep(.12,0.,ph));}}
-   float bl=.6+.4*bil;v=top*(pf*bl*.7+rim*.12+lv*.3);hot=top*(pf*bl*.9+co*.6+fl*1.4);sh=top*.8;lvTk=.22;lvGy=.75;
+   float bl=.6+.4*bil;v=top*(pf*bl*.7+rim*.12+lv*.3);hot=top*(pf*bl*.9+co*.6+fl*1.4);sh=top*1.1;lvTk=.12;lvGy=.75;
   }else if(id==5){   // dust: the deck is the paint's own darker sand under this finish (lit, it is pale; light sand would not show on it). Three arms of blown sand wind about the middle of the hull (on the weapon, about its pivot) and turn once every 3.2 s, as the store card's swirl does: a bright crest leads each arm, a tail of fine streamers and grains follows it. On surfaces that face up only (down a side the arms read as drips)
    float hw=uLiveH.w,L=1./uLive.w,a0=6.2831853*t/3.2;vec2 q=p.xz-vec2(hw*(uLive.z+.5*L),0.);float r=length(q),rr=r/mix(.55,.5*L,hw),an=atan(q.y,q.x);
    float s2=1.-fract((an-a0)*.4774648+rr*1.3+(lvN(p.xz*7.)-.5)*.18),env=smoothstep(.1,.3,rr)*smoothstep(1.7,1.1,rr),arm=smoothstep(0.,.04,s2)*smoothstep(.5,.06,s2)*env,crest=smoothstep(0.,.02,s2)*smoothstep(.09,.03,s2)*env,gn=lvN(p.xz*70.);
    vec2 sp=vec2(r*11.,(an/6.2831853+.5)*6.-t*1.875),si=floor(sp),sf=fract(sp);sf=sf*sf*(3.-2.*sf);float y0=mod(si.y,6.),y1=mod(si.y+1.,6.);   // streamers: thin along r, long round the eye, flowing with it (the lattice closes on itself round the circle: no seam)
    float ln=mix(mix(lvH(vec3(si.x,y0,3.)),lvH(vec3(si.x+1.,y0,3.)),sf.x),mix(lvH(vec3(si.x,y1,3.)),lvH(vec3(si.x+1.,y1,3.)),sf.x),sf.y),fine=min(1.,.12/max(1e-6,fwidth(r)*11.)),li=mix(.45,smoothstep(.42,.72,ln),fine);
    vec3 n=cross(gx,gy);float wp=smoothstep(.4,.6,abs(n.y)/max(1e-9,length(n)));
-   v=wp*(arm*(.08+.92*li)*(.65+.7*gn)*mix(.45,1.,hw)+crest*.35);hot=wp*(crest*(.35+.65*li)+arm*li*.25*hw);sh=wp*mix(.9,1.,lite)*hw;lvTk=.3;lvWp=.55;
+   v=wp*(arm*(.08+.92*li)*(.65+.7*gn)*mix(.45,1.,hw)+crest*.35);hot=wp*(crest*(.35+.65*li)+arm*li*.25*hw);sh=wp*1.1*hw;lvTk=.2;lvWp=.55;
   }else{   // scan: a hairline sweeping the hull and back every 2.2 s; a fine grid shows faintly and lights up just behind the line
    float ph=6.2831853*t/2.2,d=u-(.06+.88*(.5-.5*cos(ph))),beh=max(0.,-d*sign(sin(ph)))+step(0.,d*sign(sin(ph)))*9.;
    vec3 fw=fwidth(p),dg=abs(fract(p*4.5+.5)-.5)/4.5;float fm=max(fw.x,max(fw.y,fw.z));vec3 on=smoothstep(.15,.4,fw/max(1e-9,fm));
