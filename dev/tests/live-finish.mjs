@@ -27,8 +27,16 @@ ok(Object.keys(LF.T).sort().join()===Object.values(FX).sort().join(),'exactly si
 ok(new Set(Object.values(LF.T).map(r=>r.id)).size===6&&Object.values(LF.T).every(r=>Number.isInteger(r.id)&&r.id>=1&&r.id<=6),'each row has its own shader id 1..6');
 for(const [fx,r] of Object.entries(LF.T)){ok(/^#[0-9a-f]{6}$/.test(r.a)&&/^#[0-9a-f]{6}$/.test(r.b),fx+' colours');ok(r.gain>0&&r.low>0&&r.low<r.gain||fx==='arcs'||fx==='scan'?r.low>0&&r.low<=r.gain:false,fx+': LOW is lighter than HIGH but still lit ('+r.low+' / '+r.gain+')');}
 ok(Object.values(LF.T).filter(r=>r.low<r.gain).length===6,'every finish is drawn lighter on LOW');
-// the store card and the tank use one colour: the entry's trim is the table's main colour
-for(const k of live)ok(PAINTS[k].trim.toLowerCase()===LF.T[PAINTS[k].fx].a.toLowerCase()||k==='arc_live','the tank\'s '+k+' light is the store card\'s colour ('+PAINTS[k].trim+' / '+LF.T[PAINTS[k].fx].a+')');
+// the store card and the tank use one colour: the entry's trim is the table's main colour. Two exceptions, both from the
+// brief's fairness line ("never looks like ... a team colour"), which outranks matching the card (Checkpoint 53, critic round 2):
+// Arc Charge's card is the pilot team's blue and Laser Grid's is the enemy team's red (TC in js/game.js), so on the tank the
+// arcs are white-violet and the grid magenta-violet. Held here: neither of the two is close to a team colour.
+const hue=h=>{const r=parseInt(h.slice(1,3),16)/255,g=parseInt(h.slice(3,5),16)/255,b=parseInt(h.slice(5,7),16)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;if(d<1e-6)return {h:0,s:0};let H=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;H=(H*60+360)%360;return {h:H,s:d/mx};};
+const hd=(a,b)=>{const d=Math.abs(a-b)%360;return Math.min(d,360-d);},TEAM=['#4d9fff','#ff4d5e'];
+ok(TEAM.every(c=>read('js/game.js').includes(c)),'the two team colours are still '+TEAM);
+for(const k of live){const a=LF.T[PAINTS[k].fx].a,X=hue(a);
+ if(k==='arc_live'||k==='grid_live')ok(a.toLowerCase()!==PAINTS[k].trim.toLowerCase()&&TEAM.every(c=>X.s<.3||hd(X.h,hue(c).h)>=40),k+': on the tank its light is not a team colour ('+a+', hue '+X.h.toFixed(0)+', saturation '+X.s.toFixed(2)+')');
+ else ok(PAINTS[k].trim.toLowerCase()===a.toLowerCase(),'the tank\'s '+k+' light is the store card\'s colour ('+PAINTS[k].trim+' / '+a+')');}
 // ---- 2. each animates ----
 const times=[];for(let i=0;i<48;i++)times.push(i*.085+.01);
 for(const fx of Object.keys(LF.T)){

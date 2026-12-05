@@ -9065,8 +9065,9 @@ If your context was cleared, read `docs/conquest/audit/SESSION_06BV1_BRIEF.md` f
     `live-finish-browser.py`, wired into `website-check.yml` and `conquest-check.yml`); capture tool
     `dev/tests/plates-capture.py`; "before" pictures `docs/session6bv1/before/`; **critic round 1** (`docs/session6bv1/r1`;
     result and the rebuild it caused: "Critic rounds" below).
-  - **Next, in order:** (1) critic round 2 captures to `docs/session6bv1/r2`, a fresh critic, fixes; round 3 (a 4th only for
-    an item clearly below its reference); (2) the whole test list of the brief (every CI command and browser test, perf.py,
+  - **Critic round 2 done (A: B, B: C) and its fixes built** ("Critic rounds" below).
+  - **Next, in order:** (1) round 3 captures to `docs/session6bv1/r3` (only what changed), a fresh critic, fixes (a 4th
+    round only for an item clearly below its reference); (2) the whole test list of the brief (every CI command and browser test, perf.py,
     arena-perf.py, weather-browser.py, weather-perf.py, legendary-browser.py, conquest-session6b.py, the full
     login-tank-browser.py matrix) and the final captures at five sizes to `docs/session6bv1/final`; (3) two reviewers (2 on
     Opus), fix blockers, one re-review; (4) release (`dev/bump.sh`, PR, `auto-release`, verify Worker and Pages, ROADMAP
@@ -9149,11 +9150,11 @@ not as evidence.
     per finish, in the model's own space). Rebuilt after critic round 1, which failed the first version as "soft glowing
     blobs over the tank". Now every pattern is thin lines or points with dark between them, only on the painted armour (the
     model's paint mask), fading out where a surface turns edge-on to the viewer: small sparks drifting up the scorched
-    plates (Meteor Scorch); two hairline rails in dark inlaid channels with three chevrons of light running them tail to nose
-    every 1.9 s (Maglev Runner); one thin forked bolt snapping across a plate, then another elsewhere (Arc Charge); short
-    vent slots in the armour, each breathing a plume that streams aft (Vent Breaker); a whirl of sand grains in two spiral
-    arms turning every 3.2 s (Dust Devil); a hairline sweeping the hull every 2.2 s with a fine grid lighting up just behind
-    it (Laser Grid). No particle, no extra mesh, no new program, no extra draw call. Reason: the budgets, and the fairness
+    plates (Meteor Scorch); rails in dark inlaid channels on the deck and along each side, a bright bar racing them tail to
+    nose every 1.9 s (Maglev Runner); one thin forked bolt snapping across a plate, then another elsewhere (Arc Charge);
+    louvred vent slots in the deck, each breathing puffs of vapour that travel aft (Vent Breaker); two broad bands of blown
+    sand turning about the tank's middle every 3.2 s (Dust Devil); a hairline sweeping the hull every 2.2 s with a fine grid
+    lighting up just behind it (Laser Grid). (The Maglev, Vent and Dust patterns are the round 3 versions: "Critic rounds".) No particle, no extra mesh, no new program, no extra draw call. Reason: the budgets, and the fairness
     line: light on the surface cannot hide, blur or enlarge the outline (the test compares the outline pixel for pixel with
     the static finish).
 16. **`js/meshy3d.js` is edited in one place only** (the shared program's shader text and uniforms, lines ~211-300; Session
@@ -9172,8 +9173,11 @@ not as evidence.
     chevrons, the bolt's fork, the grains' glints, the faint always-on grid); the same program as every LOW Meshy tank.
 20. **Fair by construction.** The lit area is a small part of the deck (the test bounds it), so it is never a wash of colour:
     not a team colour (team colour stays on the tracks, the core and the team sockets), not the white hit flash, not the
-    shield's or the boost's full-body glow, not a hazard's ground marker. Laser Grid keeps its store card's red, as a thin
-    sweeping line only. No bot wears one.
+    shield's or the boost's full-body glow, not a hazard's ground marker. **Two finishes do not take their store card's
+    colour on the tank, because the card's colour is a team colour in a match** (critic round 2): Arc Charge's arcs are
+    white-violet (`#cdbcff`; the card is the pilot team's blue) and Laser Grid's line and grid are magenta-violet
+    (`#e23dff`; the card is the enemy team's red). The brief's fairness line outranks matching the card; the PAINTS lines
+    and `css/app.css` are Session 8's and are untouched (PROPOSAL 1 below). No bot wears one.
 21. **Where there is no Meshy shader** (the code-built fallback tank, the 2D view) the same six motions are drawn from one
     shared shape list (`LiveFinish.shapes`): at most eight small lit shapes on the deck, in the tank's own glow material (one
     draw, no new program), clipped inside the hull. On the fallback tank it is added by the views' one plates call
@@ -9189,7 +9193,49 @@ not as evidence.
   distance on the phone, and almost nothing showed from the chase side. B: soft glowing blobs that read as an overlay (and on
   the turret as stock armour with a light on it), Maglev Runner invisible on its white hull, Laser Grid a red wash.
   **What was done:** both rebuilt from the ground up, not tuned (choices 3 to 5, 9, 11, 15, 17, 17b, 19 above).
-- **Round 2 / 3:** recorded here as they finish.
+- **Round 2** (`docs/session6bv1/r2`, a second fresh critic). **A: B. B: C.** Marked clearly below its reference: the turret
+  cheek plates (one flat rectangle on all ten weapons, "a nameplate"), Maglev Runner (near the static finish on the phone;
+  the turret's pattern read as lightning), Vent Breaker (no steam: dashes and glyphs), Dust Devil (a dot stipple, no swirl;
+  on LOW a blotch on the turret read as dirt), and the fairness line (Laser Grid in the enemy's red, Arc Charge in the
+  pilot's blue, Moonheart skirts as long blue glowing bars on an enemy). Also: Ferrite a cloudy noise, Selenite a saturated
+  purple without sheen, Ilmenite and Moonheart the weakest pair to tell apart.
+  **What was done (round 3 build):**
+  - *Maglev Runner:* two rails on the deck and one along each side of the hull, each in a dark inlaid channel; one bright bar
+    races them tail to nose every 1.9 s with a wide falloff and an afterglow (was three small chevrons). Nothing jagged.
+  - *Vent Breaker:* four louvred slots in the deck; each breathes puffs of vapour that leave the slot one after another and
+    travel aft, widening: a white heart with a dark teal rim, so a puff reads on the pale hull (white light alone does not).
+  - *Dust Devil:* two broad bands of blown sand turning about the tank's middle every 3.2 s: a bright leading crest, a long
+    darker tail, wind streaks, a few large grains riding them (was a stipple of dots). Only on surfaces that face up (down a
+    side the band read as drips). On LOW it is on the hull only.
+  - *Arc Charge, Laser Grid:* recoloured off the team colours (choice 20). At least a fading bolt is on the tank most of the
+    time (the previous bolt lingers at 45 %).
+  - *Meteor Scorch:* fewer, smaller sparks on LOW; unchanged otherwise (small drifting points, not a flame: a burn is a wash
+    of orange over the tank in this game, this is a dozen pinpoints).
+  - *A dark tone per pattern* (`lvTk`): how dark the paint under a lit shape goes is now set by the pattern (was one value),
+    because steam and sand need a different contrast on their pale hulls than a rail does.
+  - *Turret cheeks:* cut as armour, not as a nameplate: for each weapon the plate is raked back, raked forward or square,
+    whichever that weapon's own side takes best (the largest smooth fit; the first within a sixth of the largest). Still
+    over the manifest's cheek anchor on all ten.
+  - *Moonheart:* the only light is the core (a white heart with an icy edge) and a tight icy fringe round its bezel; the
+    blue halo and the vein of light along a strip are gone, and the set's frame line is a thin ice-white. At range a plate
+    is a point of white light on black glass, never a bar of blue. This also separates it from Ilmenite at a glance.
+  - *Ferrite:* a rolled iron plate gone to rust: mill grain along the plate, rust run down it in streaks, dark scale, an
+    orange bloom, bare steel on the worn lip, a row of rivets along each long edge (was fractal noise).
+  - *Selenite:* silver-lilac glass (was a saturated violet): every facet its own silver, a few deep ones for depth, a
+    hairline of light on every cut, each facet tilted its own way and more mirror-like, so the studio lights run across them.
+  - *Not done:* a larger lower-nose plate on vanguard 0, titan 1 and titan 2 (the critic's ninth item). The nose plate is the
+    largest smooth patch at the FRONT socket; those three noses are stepped, and a bigger sheet would bridge the steps
+    (the flat-tile look round 1 failed). Left as measured.
+- **Round 3:** recorded here when it finishes.
+
+### PROPOSALS (for the owner; nothing here is built)
+1. **Session 8: recolour two LIVE store cards to what the tank shows.** In a match Arc Charge LIVE is white-violet and Laser
+   Grid LIVE is magenta-violet (choice 20: their cards' blue and red are the two team colours). The cards
+   (`css/app.css .pfx-arcs`, `.pfx-scan`) and the PAINTS `trim` of `arc_live` and `grid_live` are Session 8's files, so they
+   still show blue and red. One line each when Session 8 merges; until then the card and the tank differ in hue for these two.
+2. **The Moonbeam's cheek anchors sit on its glowing emitter** (`meta.cheeks` in the manifest), so its TURRET plate covers
+   part of the emitter. Moving a socket is not a looks-only change, so it was left. Proposed: move the two anchors about
+   30 cm aft onto the armoured housing in the next asset pass.
 
 ### Tests added or changed this session (and why)
 - **New:** `dev/tests/plates.mjs` (rules and manifest snapshots, the six looks, the code-built tank on every chassis, weapon and
@@ -9215,5 +9261,13 @@ not as evidence.
   LOW). The 2D view failed "moves" honestly after the rebuild (the thinner shapes lay under the 2D turret disc): the 2D
   drawing was fixed (shapes at least 1.3 px thick with a bright core, playing on the open deck ahead of the turret), the
   test was left as it was.
+- **`live-finish.mjs`: the colour check follows choice 20.** "The tank's light is the store card's colour" still holds for
+  four finishes; for Arc Charge and Laser Grid it now holds the opposite on purpose: the tank's colour differs from the
+  card's and is at least 40 degrees of hue from both team colours (or nearly white). The brief's fairness line changed this
+  rule, not a failing number.
+- **`live-finish-browser.py`: the two 3v3 matches it compares are now the same match.** "A 3v3 in LIVE finishes costs no
+  draw call more than the same match in static finishes" compared two different random matches, so it failed once (58
+  against 60) on what happened to be on screen, not on the finishes. Both matches now run from one fixed random seed (same
+  spawns, bots and shots); the rule (`LIVE <= static`) is unchanged and now measures only the finishes (60 / 60).
 - **No existing test was skipped, deleted or loosened.** (Kept current below if the whole-list run finds one whose rule the
   brief changed.)

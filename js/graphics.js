@@ -101,11 +101,11 @@ const GraphicsResolution=(()=>{
 const LiveFinish=(()=>{
  const T={
   embers:{id:1,a:'#ff7a2e',b:'#ffd58a',gain:1.5,low:1.15},   // Meteor Scorch: small sparks drifting up the scorched plates, most of them low on the hull
-  rail:{id:2,a:'#39e6ff',b:'#e6ffff',gain:1.25,low:1},       // Maglev Runner: two hairline rails; a chevron of light runs them tail to nose
-  arcs:{id:3,a:'#8fd4ff',b:'#f0fbff',gain:1.5,low:1.2},      // Arc Charge: a thin forked bolt snapping across a plate, here, then there
-  steam:{id:4,a:'#8ff5d2',b:'#e4fff6',gain:1.1,low:.85},     // Vent Breaker: thin white wisps curling up the hull
-  dust:{id:5,a:'#ffd9a0',b:'#fff1d6',gain:1.05,low:.8},      // Dust Devil: streaks of sand-light swirling about the tank's middle (and the turret's)
-  scan:{id:6,a:'#ff3b30',b:'#ffd0c8',gain:1.35,low:1.05}};   // Laser Grid: a hairline sweeping the hull, a fine grid lighting up just behind it
+  rail:{id:2,a:'#39e6ff',b:'#e6ffff',gain:1.25,low:1},       // Maglev Runner: rails of light; a bright bar races them tail to nose
+  arcs:{id:3,a:'#cdbcff',b:'#ffffff',gain:1.5,low:1.2},      // Arc Charge: a thin forked bolt snapping across a plate, here, then there. White-violet, not the pilot team's blue
+  steam:{id:4,a:'#8ff5d2',b:'#e4fff6',gain:1.1,low:.85},     // Vent Breaker: vent slots breathing plumes that stream aft
+  dust:{id:5,a:'#ffd9a0',b:'#fff1d6',gain:1.05,low:.8},      // Dust Devil: two bands of blown sand turning about the tank's middle (and the turret's)
+  scan:{id:6,a:'#e23dff',b:'#ffd9ff',gain:1.35,low:1.05}};   // Laser Grid: a hairline sweeping the hull, a fine grid lighting up just behind it. Magenta-violet: the store card's red is the enemy team's colour in a match (Checkpoint 53, PROPOSAL)
  const WRAP=668.8;   // seconds: a whole number of rail (1.9 s), scan (2.2 s) and swirl (3.2 s) cycles, so the wrap never shows
  const clock={value:0},reduced=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
  let fixed=null,rm=null,rmAt=-1e9;
@@ -129,7 +129,8 @@ const LiveFinish=(()=>{
  float lvN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lvH(vec3(i,0.)),lvH(vec3(i+vec2(1.,0.),0.)),f.x),mix(lvH(vec3(i+vec2(0.,1.),0.)),lvH(vec3(i+vec2(1.,1.),0.)),f.x),f.y);}
  float lvJ(float x,float s){float i=floor(x);return mix(lvH(vec3(i,s,1.)),lvH(vec3(i+1.,s,1.)),fract(x));}
  float lvL(float d,float w){return smoothstep(w,w*.3,d)+.28*smoothstep(w*3.6,0.,d);}   // a thin line with a narrow halo
- vec3 meshyLvTint(){return uLiveA*.55;}
+ float lvTk=.55;   // how dark the tint under a line is (set by the pattern; read after meshyLive has run)
+ vec3 meshyLvTint(){return uLiveA*lvTk;}
  vec4 meshyLive(float paint){
   if(uLive.x<.5)return vec4(0.);
   vec3 p=vMeshyP;float t=uLiveT,lite=step(uLive.y,0.),u=(p.x-uLive.z)*uLive.w,v=0.,hot=0.,sh=0.,lt=1.;int id=int(uLive.x+.5);
@@ -140,25 +141,29 @@ const LiveFinish=(()=>{
    vec2 o=cf.xz-(.3+.4*vec2(lvH(ci+1.7),lvH(ci+9.1)));float d=length(vec3(o.x,(cf.y-.5)*.42,o.y)),r=max(.15,fwidth(c.x)*1.3),k=min(1.,.22/r);
    float tw=.5+.5*sin(t*(2.2+3.*h)+h*40.),lw=uLiveH.z+(1.-uLiveH.z)*smoothstep(uLiveH.x*1.05,uLiveH.x*.35,p.y);
    v=on*smoothstep(r,r*.35,d)*tw*lw*k;hot=on*smoothstep(r*.5,0.,d)*tw*lw*k;
-  }else if(id==2){   // rail: two hairline rails along the hull; every 1.9 s three chevrons of light run them from tail to nose, points leading
-   float lz=abs(abs(p.z)-uLiveH.y),line=lvL(lz,max(.007,fwidth(p.z)*1.2)),ph=fract(t/1.9),e=ph*ph*(3.-2.*ph),d=u+abs(p.z)*uLive.w*.5-(-.25+1.6*e),wu=max(.006,fwidth(u)*1.2),in2=step(abs(p.z),uLiveH.y+.03);
-   float pulse=exp(-d*d/.0022),trail=(1.-lite)*step(d,0.)*exp(d/.28)*.5,chev=lvL(abs(d),wu)+.55*lvL(abs(d+.07),wu)+(1.-lite)*.3*lvL(abs(d+.14),wu);
-   v=line*(.3+pulse+trail)+chev*in2*.7;hot=line*pulse+lvL(abs(d),wu)*in2*.4;sh=smoothstep(.026,.014,lz);   // each rail sits in a dark inlaid channel, so it reads on a white hull
+  }else if(id==2){   // rail: two rails of light on the deck and one along each side of the hull, each in a dark inlaid channel (so it reads on a white hull); every 1.9 s a bright bar races them from tail to nose, an afterglow behind it
+   vec3 n=cross(gx,gy);float top=step(.55*length(n),abs(n.y)),lz=mix(abs(p.y-uLiveH.x*.5),abs(abs(p.z)-uLiveH.y),top),w=max(.016,max(fwidth(p.y),fwidth(p.z))*1.3),line=smoothstep(w,w*.35,lz),halo=smoothstep(w*4.5,0.,lz);
+   float ph=fract(t/1.9),e=ph*ph*(3.-2.*ph),d=u-(-.25+1.6*e),head=exp(-d*d/.012),trail=step(d,0.)*exp(d/mix(.4,.2,lite));
+   v=line*(.2+1.3*head+.75*trail)+halo*(.55*head+(1.-lite)*.22*trail);hot=line*head;sh=smoothstep(w*2.4,w*1.3,lz);
   }else if(id==3){   // arcs: one thin jagged bolt across a plate for a frame or two, a fork leaving it part way; then dark, then another somewhere else
-   vec2 q=vec2(p.x*2.1+p.y*1.3,p.z*2.1-p.y*1.1),qi=floor(q),qf=fract(q);float fr=floor(t*8.),h=lvH(vec3(qi,fr)),h2=lvH(vec3(qi,fr-1.)),now=step(.9,h),on=max(now,step(.9,h2)*.4),s=mix(h2,h,now);
+   vec2 q=vec2(p.x*2.1+p.y*1.3,p.z*2.1-p.y*1.1),qi=floor(q),qf=fract(q);float fr=floor(t*8.),h=lvH(vec3(qi,fr)),h2=lvH(vec3(qi,fr-1.)),now=step(.85,h),on=max(now,step(.85,h2)*.45),s=mix(h2,h,now);
    float y0=.5+(lvJ(qf.x*7.+s*31.,s)-.5)*.6,w=max(.016,fwidth(q.y)*1.25),win=smoothstep(.04,.2,qf.x)*smoothstep(.96,.8,qf.x),y1=y0+(lvJ(qf.x*5.+s*17.,s+2.)-.5)*.5*smoothstep(.35,.9,qf.x);
    v=on*(lvL(abs(qf.y-y0),w)+(1.-lite)*.6*lvL(abs(qf.y-y1),w))*win;hot=on*smoothstep(w*.6,0.,abs(qf.y-y0))*win;
-  }else if(id==4){   // steam: short vent slots cut across the armour; each breathes out a pale plume that streams aft along the plate, spreading and thinning
-   vec3 n=cross(gx,gy);float top=step(.55*length(n),abs(n.y));vec2 q=mix(vec2(p.x,p.y*1.6+sign(p.z)*3.),p.xz,top)*vec2(2.3,4.6);q.x+=floor(q.y)*.37;
-   vec2 qi=floor(q),qf=fract(q);float h=lvH(vec3(qi,4.)),on=step(mix(.5,.64,lite),h),ph=fract(t*.31+h*5.),br=smoothstep(0.,.2,ph)*smoothstep(1.,.45,ph);
-   float s=(.8-qf.x)/.72,hw=.13+.26*s,cy=qf.y-.5+(lvN(vec2(s*3.-t*.9+h*9.,h*3.))-.5)*.25*s,wisp=smoothstep(.3,.7,lvN(vec2(s*4.2-t*1.6+h*7.,cy/hw*1.6+h*5.)));
-   float plume=step(0.,s)*step(s,1.)*smoothstep(hw,hw*.25,abs(cy))*(1.-s)*(.42+.58*wisp)*br,slot=smoothstep(.03+fwidth(p.x)*2.3,.012,abs(qf.x-.83))*step(abs(qf.y-.5),.16);
-   v=on*(plume+slot*(.25+.5*br));hot=on*(plume*plume*.6+slot*br*.4);sh=on*max(slot,plume*.85);lt=1.-.6*uLiveH.w;   // on the pale hull the plume is a tint of the paint, not more light
-  }else if(id==5){   // dust: a whirl of sand about the middle, two spiral arms of grains turning every 3.2 s; down the sides the same grains stream past
-   float a0=6.2831853*t/3.2,cs=cos(a0),sn=sin(a0),G=mix(46.,28.,lite);vec2 q=vec2(cs*p.x+sn*p.z,cs*p.z-sn*p.x);float r=length(q),arm=smoothstep(.5,.92,.5+.5*cos(2.*(atan(q.y,q.x)+r*3.4)))*smoothstep(.08,.22,r);
-   vec3 n=cross(gx,gy);vec2 g=mix(vec2(p.x+1.9635*p.z*t,p.y),q,step(.55*length(n),abs(n.y)))*G,gi=floor(g),gf=fract(g);float gr=mix(.16,.34,lvH(vec3(gi,5.))),px=fwidth(p.x)*G;
-   float grain=smoothstep(gr+px,gr*.4,length(gf-(.3+.4*vec2(lvH(vec3(gi,7.)),lvH(vec3(gi,9.))))))*step(.42,lvH(vec3(gi,2.))),far=clamp(px*1.6-.3,0.,1.);   // grains while a pixel is finer than a grain; farther off each arm is one soft streak
-   v=arm*mix(.14+grain,.42,far);lt=1.-.75*uLiveH.w;   // on the sand hull the grains are darker sand with bright glints; on the grey turret they are lighthot=(1.-lite)*arm*grain*step(.84,lvH(vec3(gi,floor(t*6.))))*(1.-far);
+  }else if(id==4){   // steam: four vent slots cut in the deck (louvres); each breathes a pale plume that streams aft, spreading and thinning, lumps of vapour travelling down it
+   vec3 n=cross(gx,gy);float top=smoothstep(.4,.6,abs(n.y)/max(1e-9,length(n))),L=.3/uLive.w,pl=0.,lv=0.,co=0.;
+   for(int i=0;i<4;i++){float fi=float(i),sx=mod(fi,2.)*2.-1.,row=floor(fi*.5);vec2 c=vec2(uLive.z+(.3+.36*row)/uLive.w,sx*uLiveH.y*(1.75-.85*row));
+    float s=(c.x-p.x)/L,hw=.035+.17*s,qz=p.z-c.y+(lvN(vec2(s*3.-t*1.1+fi*5.,fi))-.5)*.1*s,br=.75+.25*sin(t*3.927+fi*1.9);
+    float puff=smoothstep(.3,.62,lvN(vec2(s*5.-t*2.+fi*3.,fi+.5))),edge=.8+.2*lvN(vec2(s*9.-t*3.,qz/hw*2.+fi*9.));   // puffs of vapour leave the slot one after another and travel aft
+    pl=max(pl,step(0.,s)*smoothstep(0.,.05,s)*smoothstep(1.,.55,s)*clamp(1.-abs(qz)/hw,0.,1.)*(.3+.7*puff)*edge*br);
+    float xl=p.x-c.x;lv=max(lv,step(0.,xl)*step(xl,.11)*step(abs(p.z-c.y),.075)*smoothstep(.0085,.0045,abs(mod(xl,.022)-.011)));}
+   co=smoothstep(.4,.66,pl);float rim=smoothstep(.07,.24,pl)*(1.-co);v=top*(co*.55+rim*.12+lv*.15);hot=top*co;sh=top*max(lv,rim);lt=1.-.6*uLiveH.w;lvTk=.2;   // on the pale hull the plume is mostly a tint of the paint with a white core
+  }else if(id==5){   // dust: two broad bands of blown sand turning about the middle every 3.2 s: a sharp leading edge, a long thinning tail, wind streaks along the flow, a few large grains riding it
+   float a0=6.2831853*t/3.2,r=length(p.xz),ang=(atan(p.z,p.x)-a0+r*2.2)/3.14159265,sg=1.-fract(ang),arm=mod(floor(ang),2.),band=smoothstep(0.,.06,sg)*exp(-sg*3.6)*smoothstep(.1,.28,r);
+   float streak=.35+.65*smoothstep(.2,.8,lvN(vec2(r*24.,sg*3.5+arm*7.)));
+   float cs=cos(a0),sn=sin(a0);vec2 g=vec2(cs*p.x+sn*p.z,cs*p.z-sn*p.x)*13.,gi=floor(g),gf=fract(g);float gr=mix(.1,.2,lvH(vec3(gi,5.))),px=fwidth(p.x)*13.;
+   float grain=smoothstep(gr+px,gr*.4,length(gf-(.3+.4*vec2(lvH(vec3(gi,7.)),lvH(vec3(gi,9.))))))*step(.86,lvH(vec3(gi,2.)))*smoothstep(0.,.2,band);
+   vec3 n=cross(gx,gy);float wp=mix(1.-lite,1.,uLiveH.w)*smoothstep(.4,.6,abs(n.y)/max(1e-9,length(n)));   // on the surfaces that face up (down a side the band read as drips); LOW: the hull only (a faint band on the grey turret read as dirt)
+   float crest=smoothstep(0.,.05,sg)*smoothstep(.3,.07,sg)*smoothstep(.1,.28,r);v=wp*(crest*streak+grain*.6);hot=wp*((1.-lite)*grain*.8+crest*streak*.45);sh=wp*band*(.45+.55*streak);lvTk=.16;   // on the sand hull the band is darker blown sand with a bright leading edge; on the grey turret it is light
   }else{   // scan: a hairline sweeping the hull and back every 2.2 s; a fine grid shows faintly and lights up just behind the line
    float ph=6.2831853*t/2.2,d=u-(.06+.88*(.5-.5*cos(ph))),beh=max(0.,-d*sign(sin(ph)))+step(0.,d*sign(sin(ph)))*9.;
    vec3 fw=fwidth(p),dg=abs(fract(p*4.5+.5)-.5)/4.5;float fm=max(fw.x,max(fw.y,fw.z));vec3 on=smoothstep(.15,.4,fw/max(1e-9,fm));
@@ -174,7 +179,7 @@ const LiveFinish=(()=>{
  // [x, z, half length, half width, turn]. One list drives both views, so they show the same motion as the shader.
  function shapes(fx,t){
   const S=[];
-  if(fx==='rail'){const c=-.2+1.5*ease((t/1.9)%1);S.push([.5,-.5,.5,.012,0],[.5,.5,.5,.012,0]);if(c>0&&c<1)S.push([c,0,.014,.62,0],[Math.max(0,c-.05),-.5,.05,.03,0],[Math.max(0,c-.05),.5,.05,.03,0]);}
+  if(fx==='rail'){const c=-.25+1.6*ease((t/1.9)%1);S.push([.5,-.5,.5,.012,0],[.5,.5,.5,.012,0]);if(c>0&&c<1)S.push([Math.max(0,c-.06),-.5,.08,.035,0],[Math.max(0,c-.06),.5,.08,.035,0]);}
   else if(fx==='scan')S.push([.06+.88*(.5-.5*Math.cos(6.2831853*t/2.2)),0,.008,1,0]);
   else if(fx==='embers')for(let i=0;i<6;i++){const l=(t*.5+hh(i,1))%1;S.push([.15+.75*hh(i,2)-l*.18,(hh(i,3)*2-1)*.8,.022*Math.sin(Math.PI*l),.022*Math.sin(Math.PI*l)*2.2,.785]);}
   else if(fx==='arcs'){const fr=Math.floor(t*8);for(let i=0;i<4;i++)if(hh(i,fr)>.7)S.push([.15+.7*hh(i+9,fr),(hh(i+5,fr)*2-1)*.7,.13,.04,hh(i+3,fr)*3.14]);}   // .04: a bolt is over a pixel thick on the 2D view's small tank

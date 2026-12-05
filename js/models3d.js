@@ -1493,7 +1493,7 @@ const PLATE_LOOK=[null,
  {n:'Ilmenite',base:'#171b24',dark:'#0b0d13',trim:'#7f9cc4',glow:null,ro:.42,me:.85,th:.022,gb:0,gk:0},
  {n:'Armalcolite',base:'#5b6d84',dark:'#39465a',trim:'#a3b6ce',glow:'#57d2ea',ro:.5,me:.72,th:.022,gb:.55,gk:0},
  {n:'Tranquillityite',base:'#2a1d1d',dark:'#0f0a0a',trim:'#5a3028',glow:'#ff7a3d',ro:.42,me:.85,th:.022,gb:.4,gk:0},
- {n:'Selenite',base:'#b8a9dc',dark:'#4a3c86',trim:'#f1eaff',glow:'#c8a2ff',ro:.08,me:.35,th:.02,gb:.7,gk:0},
+ {n:'Selenite',base:'#cfc8ea',dark:'#6a629c',trim:'#f4f0ff',glow:'#d9c8ff',ro:.06,me:.55,th:.02,gb:.7,gk:0},
  {n:'Moonheart',base:'#0c0f17',dark:'#04050a',trim:'#2b3a55',glow:'#a8e4ff',ro:.1,me:.6,th:.024,gb:-.05,gk:1}];
 // the atlas: 4 x 4 tiles. 0-5 the six minerals, 6 / 7 the Selenite / Moonheart set faces; 8-15 the same eight drawn for a long
 // strip (a fender cap). G, C, F: the gutter, chamfer and frame shares of a tile's border; PANEL / STRIP: how many times longer
@@ -1518,11 +1518,15 @@ function plTexel(tier,set,s,t,dz){
  const lip=inF?plSs(0,.3,fe)*(1-plSs(.7,1,fe)):0;
  // corner bolts sit in the frame's corner cells (never stretched)
  const cb=c1+PL.F*.5,bd=Math.hypot(Math.min(s,1-s)-cb,Math.min(t,1-t)-cb);
- if(tier===1){   // Ferrite: rolled iron gone to rust: red-brown scale, dark pitting, an orange bloom here and there, bare steel where an edge has chipped
-  const n1=plFbm(wx*1.5+3,wy*1.5+1),n2=plFbm(wx*4.6+11,wy*4.6+5),n3=plNoise(wx*17,wy*17),n4=plNoise(wx*31+4,wy*31+9),r=plSs(.3,.68,n1*.6+n2*.4);
-  col=mix([50,28,23],[104,56,38],plSs(.25,.75,n1));col=mix(col,[84,44,31],.22*(n2-.5)+.16);col=mix(col,B,plSs(.62,.86,n1*.5+n2*.5)*.42);col=mix(col,[188,104,48],plSs(.74,.9,n2)*plSs(.5,.7,n1)*.55);
-  const pit=plSs(.72,.86,n3)*plSs(.4,.62,n4);col=mix(col,[28,16,13],pit*.75);h=.5+(n2-.5)*.12-pit*.16;ro=.82+.16*n2;me=.26-.16*r;
-  if(inF){h+=.06*lip;ao-=.1*(1-plSs(0,.25,fe));}
+ if(tier===1){   // Ferrite: a rolled iron plate gone to rust: the mill's grain along the plate, rust that has run down it in streaks, dark scale in patches, an orange bloom here and there, bare steel on the worn lip, a row of rivets along each long edge
+  const grain=plNoise(wx*3+1,wy*70+3)*.5+plNoise(wx*7+9,wy*130+1)*.5,run=plFbm(wx*10+2,wy*.9+5)*.65+plNoise(wx*23+4,wy*2.2+1)*.35,patch=plFbm(wx*1.3+3,wy*1.3+1),n3=plNoise(wx*17,wy*17),n4=plNoise(wx*31+4,wy*31+9);
+  const k1=plSs(.46,.68,run)*(.55+.45*plSs(.3,.7,patch)),bloom=plSs(.66,.86,run)*plSs(.5,.75,patch),scale=plSs(.58,.8,1-patch);
+  col=mix([66,41,33],[88,53,40],grain);col=mix(col,[116,64,40],plSs(.35,.75,plFbm(wx*2.6+8,wy*2.6+2))*.55);col=mix(col,[152,78,36],k1*.7);col=mix(col,[40,24,20],scale*.5*(1-k1));col=mix(col,[204,116,50],bloom*.6);col=mix(col,B,.12);
+  const pit=plSs(.74,.88,n3)*plSs(.4,.62,n4);col=mix(col,[26,15,12],pit*.7);h=.5+(grain-.5)*.04+k1*.03-pit*.15;ro=.78+.18*run;me=.3-.22*k1;
+  if(inF){const wear=plSs(.5,.82,plFbm(wx*2.3+3,wy*2.3+8))*lip;h+=.07*lip;ao-=.1*(1-plSs(0,.25,fe));col=mix(col,T,wear*.7);me=me+(.9-me)*wear;ro=ro+(.4-ro)*wear;
+   // rivets: a row along the top and the bottom of the frame, one unit apart, and one each side of the middle on the ends
+   const tb=Math.min(t,1-t)<Math.min(s,1-s),al=tb?X:Y,inR=tb?s>=c2&&s<=1-c2:t>=c2&&t<=1-c2,rd=Math.hypot(al-Math.round(al-.5)-.5,(e-cb)/c2*.4);
+   if(inR&&rd<.1){if(rd<.065){const k=1-plSs(.035,.065,rd);h=Math.max(h,.5+.34*k);col=mix(col,[92,80,76],k);ro=ro+(.5-ro)*k;me=me+(.85-me)*k;}else ao-=.3*(1-plSs(.065,.1,rd));}}
   if(bd<.062){const k=1-plSs(.034,.062,bd);h=Math.max(h,.5+.4*k);col=mix(col,[72,62,60],k);ro=ro+(.46-ro)*k;me=me+(.9-me)*k;}else if(bd<.09)ao-=.35*(1-plSs(.062,.09,bd));
  }else if(tier===2){   // Ilmenite: graphite-black machined plate, a pressed panel, satin steel-blue edges
   const nb=plFbm(wx*9,wy*9),nf=plNoise(wx*60,wy*60);
@@ -1544,22 +1548,21 @@ function plTexel(tier,set,s,t,dz){
    else if(d<bz){const k=1-d/bz;col=mix(col,[8,5,5],k);h=.5+.2*k;ao-=.25*k;}}
   if(inF){h=.5+.12*lip;const ln=1-Math.min(1,Math.abs(fe-.5)/.1);if(ln>0)col=mix(col,T,.7*ln);}
   if(bd<.028){const k=1-plSs(.016,.028,bd);h=Math.max(h,.5+.26*k);col=mix(col,T,.8*k);}
- }else if(tier===5){   // Selenite: deep violet glass cut in broad facets, a white-violet rim of light inside a polished silver frame
+ }else if(tier===5){   // Selenite: silver-lilac moon glass cut in broad facets: every facet its own silver, a few deep ones for depth, a hairline of light on every cut, each tilted its own way so the studio lights run across them; a white rim of light inside a polished silver frame
   const K=strip?1.1:1.25,px=wx*K,py=wy*K;let d1=9,d2=9,id=0,cx=0,cy=0;
   for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const gx=Math.floor(px)+i,gy=Math.floor(py)+j,qx=gx+.15+.7*plHash(gx*3+1,gy*7+2),qy=gy+.15+.7*plHash(gx*5+9,gy*3+4),d=Math.hypot(px-qx,py-qy);if(d<d1){d2=d1;d1=d;id=gx*31+gy*57;cx=qx;cy=qy;}else if(d<d2)d2=d;}
-  const ed=1-plSs(0,.05,d2-d1),tx=plHash(id,3)-.5,ty=plHash(id,8)-.5,tone=plHash(id,5);
-  col=mix(mix(D,[108,90,176],tone),B,plSs(.82,1,tone)*.5);col=mix(col,[226,214,255],ed*.3);h=.5+((px-cx)*tx+(py-cy)*ty)*.5-ed*.03;ro=.05+.07*tone;me=.2;em=ed*.12;
-  if(inI){const fc=1-Math.max(Math.abs(X)/dz,Math.abs(Y)),rim=1-plSs(0,strip?.24:.16,fc);if(rim>0){col=mix(col,[244,236,255],rim*.9);em=Math.max(em,rim*(set?1:.75));}}
-  if(inF){col=mix([120,118,140],[206,204,222],lip);h=.5+.2*lip;ro=.18;me=.95;em=0;if(set){const ln=1-Math.min(1,Math.abs(fe-.45)/.16);if(ln>0){em=.9*ln;col=mix(col,mix(W,[255,255,255],.4),ln);}}}
- }else{   // Moonheart: obsidian; one blue-white core in a blue halo, a vein of light running out from each of its points
-  const rp=plFbm(wx*1.6+1,wy*1.6+7),ax=Math.abs(X),ay=Math.abs(Y),cwd=strip?1.3:.7,chh=strip?.5:.36,dm=ax/cwd+ay/chh;   // dm: a lozenge about the centre
-  col=mix(D,B,.4+.9*rp);col=mix(col,[22,36,70],.3*plSs(.5,.85,rp));h=.5+.04*rp;ro=.07+.1*rp;
+  const ed=1-plSs(0,.045,d2-d1),tx=plHash(id,3)-.5,ty=plHash(id,8)-.5,tone=plHash(id,5),deep=1-plSs(.14,.24,tone);
+  col=mix([150,146,192],[226,221,244],plSs(.2,1,tone));col=mix(col,[96,88,152],deep*.85);col=mix(col,[252,249,255],ed*.6);h=.5+((px-cx)*tx+(py-cy)*ty)*.62-ed*.03-deep*.05;ro=.04+.06*tone;me=.62-.25*deep;em=ed*.1;
+  if(inI){const fc=1-Math.max(Math.abs(X)/dz,Math.abs(Y)),rim=1-plSs(0,strip?.24:.16,fc);if(rim>0){col=mix(col,[250,246,255],rim*.9);em=Math.max(em,rim*(set?1:.75));}}
+  if(inF){col=mix([128,128,146],[216,216,230],lip);h=.5+.2*lip;ro=.16;me=.95;em=0;if(set){const ln=1-Math.min(1,Math.abs(fe-.45)/.16);if(ln>0){em=.9*ln;col=mix(col,mix(W,[255,255,255],.5),ln);}}}
+ }else{   // Moonheart: obsidian; one blue-white core (a white heart, an icy edge) in a dark bezel with a tight icy fringe. No other light on the plate: at range it is a point of white light on black glass, never a bar of blue (blue is the pilot team's colour)
+  const rp=plFbm(wx*1.6+1,wy*1.6+7),fl=plNoise(wx*.9+4,wy*3.1+2),ax=Math.abs(X),ay=Math.abs(Y),cwd=strip?1.05:.7,chh=strip?.46:.36,dm=ax/cwd+ay/chh;   // dm: a lozenge about the centre
+  col=mix(D,B,.4+.9*rp);col=mix(col,[30,36,56],.35*plSs(.55,.8,fl));h=.5+.04*rp+.03*(fl-.5);ro=.06+.1*rp;
   if(inI){
-   if(dm<1){const k=dm;col=mix([176,224,255],[28,110,255],plSs(.1,.85,k));em=1-.4*k*k;h=.5+.14*(1-k);ro=.08;me=0;}
+   if(dm<1){const k=dm;col=mix([255,255,255],[150,206,255],plSs(.15,.95,k));em=1-.35*k*k;h=.5+.14*(1-k);ro=.08;me=0;}
    else if(dm<1.22){const k=1-Math.abs(dm-1.11)/.11;col=mix(col,[20,30,52],.9);h=.5+.28*k;ao-=.2*(1-k);me=.92;ro=.2;}
-   else{const halo=Math.pow(Math.max(0,1-(dm-1.22)/1.25),2)*.5,vn=(1-plSs(.03,.09,ay))*(1-plSs(dz*.72,dz*.94,ax))*.75,g=Math.min(1,halo+vn);
-    if(g>.01){col=mix(col,[40,128,255],Math.min(1,g*1.3));em=g*.8;h-=.08*vn;}}}
-  if(inF){h=.5+.14*lip;const ln=1-Math.min(1,Math.abs(fe-.5)/.16);if(ln>0){if(set){em=.6*ln;col=mix(col,[90,180,255],.85*ln);}else col=mix(col,T,.5*ln);}}
+   else{const g=Math.pow(Math.max(0,1-(dm-1.22)/.55),2)*.4;if(g>.01){col=mix(col,[150,200,255],Math.min(1,g*1.4));em=g;}}}
+  if(inF){h=.5+.14*lip;const ln=1-Math.min(1,Math.abs(fe-.5)/(set?.09:.16));if(ln>0){if(set){em=.5*ln;col=mix(col,[214,236,255],.9*ln);}else col=mix(col,T,.5*ln);}}
  }
  if(e<c0){col=mix(col,[6,6,8],.8);em=0;h=.08;ao=.7;}
  else if(e<c1){const k=(e-c0)/PL.C,w=plNoise(wx*5+1,wy*5+7);h=Math.min(h,.1+.4*k);   // the chamfer: worn toward its crest
@@ -1763,10 +1766,13 @@ function plSides(soup,D){
 // TURRET: one plate on each cheek of the weapon, about its socket, on the weapon's own side: it curves with a dome, keeps off
 // the weapon's raised details and tapers toward the barrel. A pair: the same outline on both cheeks.
 function plCheeks(soup,D){
- const k=plClamp(D.w.width/.5,.8,1.3),C=D.C,st=.025,ha=.4*k,hb=.2*k,R={a0:-ha,a1:ha,b0:-hb,b1:hb,na:2*Math.round(ha/st),nb:2*Math.round(hb/st)},map=(a,b)=>[a,b*(1-.2*(a+ha)/(2*ha))];
+ const k=plClamp(D.w.width/.5,.8,1.3),C=D.C,st=.025,ha=.4*k,hb=.2*k,R={a0:-ha,a1:ha,b0:-hb,b1:hb,na:2*Math.round(ha/st),nb:2*Math.round(hb/st)};
+ // cut as turret armour, not as a nameplate: raked back, raked forward or square, whichever this weapon's own side takes best (the first that is within a sixth of the largest)
+ const maps=[(a,b)=>[a-.5*b,b*(1-.2*(a+ha)/(2*ha))],(a,b)=>[a+.5*b,b*(1-.2*(a+ha)/(2*ha))],(a,b)=>[a,b*(1-.2*(a+ha)/(2*ha))]];
  const o={floor:-.3,lim:.1,bump:.02,grad:1.5,minA:Math.round(.15/st),minB:Math.round(.07/st),maxA:Math.round(.66*k/st),maxB:Math.round(.32*k/st),at:[R.na>>1,R.nb>>1]};
  const fr=c=>({O:c,U:[1,0,0],V:[0,1,0],N:[0,0,Math.sign(c[2])||1]}),pair=C.length===2&&Math.abs(C[0][0]-C[1][0])<.03&&Math.abs(C[0][1]-C[1][1])<.03&&C[0][2]*C[1][2]<0;
- const fits=pair?[plDrape(soup,C.map(fr),R,map,o)]:C.map(c=>plDrape(soup,[fr(c)],R,map,o)),out=[];
+ const best=frs=>{let pick=null,big=0;const all=maps.map(m=>plDrape(soup,frs,R,m,o)),ar=S=>S?(S[0].A1-S[0].A0)*(S[0].B1-S[0].B0)*(S[0].relaxed?.5:1):0;for(const S of all)big=Math.max(big,ar(S));for(const S of all)if(S&&!pick&&ar(S)>=big*.84)pick=S;return pick;};
+ const fits=pair?[best(C.map(fr))]:C.map(c=>best([fr(c)])),out=[];
  C.forEach((c,i)=>{const sd=Math.sign(c[2])||1,S=pair?fits[0]:fits[i];let sh=S&&S[pair?i:0];
   if(!sh)sh=plFlat([c[0],c[1],c[2]+sd*Math.min(0,plTop(soup,c,[0,0,sd]))],[1,0,0],[0,1,0],[0,0,sd],.2*k,.09*k);
   const two=sh.A1-sh.A0>.62,m=(sh.A0+sh.A1)/2;

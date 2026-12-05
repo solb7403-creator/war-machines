@@ -45,12 +45,13 @@ STRUCT=r"""()=>{const out={};
  for(const c of ['scout','vanguard','titan'])for(let t=0;t<3;t++){const k=L[i++%6],T=mk({cls:c,ct:t,paint:k+'_live'}),m=LT.meshes(T).find(m=>m.userData.meshy&&m.userData.meshy.kind==='chassis');out.every.push({what:c+' '+t,fx:PAINTS[k+'_live'].fx,id:m?m.userData.meshy.U.uLive.value.x:null,want:LiveFinish.T[PAINTS[k+'_live'].fx].id});}
  for(const [a,t] of [['pulse',0],['pulse',1],['pulse',2],['twin',0],['twin',1],['twin',2],['siege',0],['siege',1],['siege',2],['moon',2]]){const k=L[i++%6],T=mk({arch:a,wt:t,ct:a==='moon'?2:1,paint:k+'_live'}),m=LT.meshes(T).find(m=>m.userData.meshy&&(m.userData.meshy.kind==='weapon'||m.userData.meshy.kind==='moon'));out.every.push({what:a+' '+t,fx:PAINTS[k+'_live'].fx,id:m?m.userData.meshy.U.uLive.value.x:null,want:LiveFinish.T[PAINTS[k+'_live'].fx].id});}
  return out;}"""
-MATCH=r"""async(paints)=>{closeAll();save.welcomed=true;save.mp=5;save.gtype='arena';save.mode='3v3';save.map='classic';store();prepareMatch();startMatch();document.body.classList.add('battle');fit();
+MATCH=r"""async(paints)=>{const rnd0=Math.random;let sd=20261205;Math.random=()=>{sd=(Math.imul(sd,1664525)+1013904223)>>>0;return sd/4294967296;};   // the two matches compared below are the same match (same spawns, same bots, same shots): only the finishes differ
+ closeAll();save.welcomed=true;save.mp=5;save.gtype='arena';save.mode='3v3';save.map='classic';store();prepareMatch();startMatch();document.body.classList.add('battle');fit();
  units.forEach((u,i)=>{u.paint=paints[i%paints.length];u.ap=null;});
  for(let i=0;i<24;i++){update(1/30);fxTick(1/30);drawBattle();await new Promise(r=>setTimeout(r,30));}
  let lit=0;RS.traverse(o=>{if(o.isMesh&&o.userData.meshy&&o.userData.meshy.U.uLive&&o.userData.meshy.U.uLive.value.x>0)lit++;});
  const r={calls:R3.calls,progs:RR.info.programs.map(p=>p.cacheKey.slice(0,60)).sort(),units:units.length,lit,q:R3.q,hp:units.map(u=>[u.hp,u.maxhp,u.r])};
- state='menu';document.body.classList.remove('battle');exitBattle();return r;}"""
+ state='menu';document.body.classList.remove('battle');exitBattle();Math.random=rnd0;return r;}"""
 FALLBACK=r"""()=>{const out=[];
  for(const k of ['scorch','maglev','arc','vent','devil','grid']){const T0=buildTank(LT.spec({paint:k}),artR().mats),m0=LT.meshes(T0).length;const read=t=>{LiveFinish.hold(t);const T=buildTank(LT.spec({paint:k+'_live'}),artR().mats),all=LT.meshes(T),m=all.filter(o=>o.userData.liveFinish),P=m[0]?Array.from(m[0].geometry.attributes.position.array):[];LiveFinish.hold();
    const hb=[0,0];T.g.updateMatrixWorld(true);const V=new THREE.Vector3();for(const o of all){if(o.userData.liveFinish||!T.body.getObjectById(o.id)||T.tur.getObjectById(o.id))continue;const A=o.geometry.attributes.position;for(let i=0;i<A.count;i+=3){V.fromBufferAttribute(A,i).applyMatrix4(o.matrixWorld);hb[0]=Math.max(hb[0],Math.abs(V.x));hb[1]=Math.max(hb[1],Math.abs(V.z));}}
