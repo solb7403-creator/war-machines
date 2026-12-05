@@ -77,13 +77,14 @@ PULSE=r"""async()=>{const T=PT.mk({ap:[6,6,6,6]}),m=PT.plates(T.body)[0],U=m.use
 RELOOK=r"""()=>{const T=PT.mk({ap:[3,3,3,0]}),m=PT.plates(T.body)[0],g=m.geometry.clone();g.userData.plate=JSON.parse(JSON.stringify(m.geometry.userData.plate));const M={geometry:g},P0=Array.from(g.attributes.position.array),U0=Array.from(g.attributes.uv.array);
  const done=M3.plates.relook(M,1,M3.plates.lookTile(6,false)),R=g.userData.plate.ranges.filter(x=>x.slot===1),uv=g.attributes.uv;let moved=0,other=0,range=0;for(const r of R)range+=r.v1-r.v0;for(let i=0;i<uv.count;i++){const d=Math.abs(uv.getX(i)-U0[i*2])+Math.abs(uv.getY(i)-U0[i*2+1]);if(d>1e-6){if(R.some(r=>i>=r.v0&&i<r.v1))moved++;else other++;}}
  return {done,moved,range,other,pos:Array.from(g.attributes.position.array).every((v,i)=>v===P0[i]),bad:M3.plates.relook(M,3,0)};}"""
-MATCH=r"""async(ap)=>{closeAll();save.welcomed=true;save.mp=5;save.gtype='arena';save.mode='3v3';save.map='classic';store();prepareMatch();startMatch();document.body.classList.add('battle');fit();
- units.forEach(u=>{u.ap=ap?ap.slice():null;});
+MATCH=r"""async([ap,paints])=>{const rnd0=Math.random;let sd=20261205;Math.random=()=>{sd=(Math.imul(sd,1664525)+1013904223)>>>0;return sd/4294967296;};   // the matches compared below are the same match (same spawns, bots and shots): only the plates and finishes differ
+ closeAll();save.welcomed=true;save.mp=5;save.gtype='arena';save.mode='3v3';save.map='classic';store();prepareMatch();startMatch();document.body.classList.add('battle');fit();
+ units.forEach((u,i)=>{u.ap=ap?ap.slice():null;if(paints)u.paint=paints[i%paints.length];});
  for(let i=0;i<24;i++){update(1/30);fxTick(1/30);drawBattle();await new Promise(r=>setTimeout(r,30));}
  const per=[];
  RS.traverse(o=>{if(o.isMesh&&o.userData.plate)per.push(o.userData.plate.part);});
  const r={calls:R3.calls,progs:RR.info.programs.map(p=>p.cacheKey.slice(0,60)).sort(),units:units.length,plates:per.length,body:per.filter(p=>p==='body').length,mount:per.filter(p=>p==='mount').length,q:R3.q};
- state='menu';document.body.classList.remove('battle');exitBattle();return r;}"""
+ state='menu';document.body.classList.remove('battle');exitBattle();Math.random=rnd0;return r;}"""
 SEAT=r"""async()=>{
  let now=1000;M3.plates.clock(()=>now);
  const shot=(sp,o)=>{const cv=document.createElement('canvas');cv.width=260;cv.height=200;const x=cv.getContext('2d');artTank(x,260,200,PT.spec(sp),3,Object.assign({az:.95,el:.6,t:1.3},o));return x.getImageData(0,0,260,200).data;};
@@ -197,12 +198,14 @@ async def main():
                     ok(sg['bare']==0 and sg['firstAnim']=={'slot':1,'tier':1},'garage: the very first plate on a bare tank seats with the highlight too',sg);ok(sg['front']=={'slot':0,'tier':3} and sg['t0']['lift']>.9 and sg['t0']['flash']==0,'garage: the FRONT plate just mounted starts lifted off the hull',sg);ok(sg['t1']['lift']<.05 and sg['t1']['flash']>.03,'garage: it lands and the hull lights under it',sg);ok(sg['t2']=={'lift':0,'flash':0},'garage: then it rests, the highlight gone',sg);ok(sg['anim'] and sg['anim']['slot']==3 and sg['anim']['tier']==3,'mounting the TURRET plate in the garage seats it with the highlight',sg)
                     ar=await pg.evaluate(ART);ok(ar['a']==[4,4,4,4] and ar['b'] is None,'the pilot\'s own tank pictures wear their plates',ar)
                 # a full 3v3: first without plates, then every tank in a Moonheart set
-                m0=await pg.evaluate(MATCH,None);m1=await pg.evaluate(MATCH,[6,6,6,6])
+                m0=await pg.evaluate(MATCH,[None,None]);m1=await pg.evaluate(MATCH,[[6,6,6,6],None]);m2=await pg.evaluate(MATCH,[[6,6,6,6],['scorch_live','maglev_live','arc_live','vent_live','devil_live','grid_live']])
                 ok(m0['units']==6 and m0['plates']==0,q+': a 3v3 without plates draws none',m0['plates'])
                 ok(m1['body']==6 and m1['mount']==6,q+': every tank of a 3v3 in a Moonheart set = two plate draws per tank',m1['body'],m1['mount'])
                 ok(set(m1['progs'])<=set(m0['progs']),q+': plates add no shader program',sorted(set(m1['progs'])-set(m0['progs'])))
                 ok(m1['calls']-m0['calls']<=12,q+': at most two draws per tank on top of the bare match',m0['calls'],m1['calls'])
-                print('plates-browser: %s match: %d draws bare, %d in six Moonheart sets, %d programs'%(q,m0['calls'],m1['calls'],len(m1['progs'])),flush=True)
+                # the brief's budget case: every tank in a Moonheart set AND a LIVE finish
+                ok(m2['body']==6 and m2['mount']==6 and set(m2['progs'])<=set(m0['progs']) and m2['calls']-m0['calls']<=12,q+': every tank in a Moonheart set and a LIVE finish: no program and at most two draws per tank on top of the bare match',m0['calls'],m2['calls'],sorted(set(m2['progs'])-set(m0['progs'])))
+                print('plates-browser: %s match: %d draws bare, %d in six Moonheart sets, %d with a LIVE finish on every tank too, %d programs'%(q,m0['calls'],m1['calls'],m2['calls'],len(m2['progs'])),flush=True)
                 ok(not errs,'no page errors',errs[:4]);await b.close()
         if want('fallback'):
             for q in ('high','low'):

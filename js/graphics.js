@@ -91,21 +91,25 @@ const GraphicsResolution=(()=>{
 // Six animated premium finishes (PAINTS *_live in js/rules.js name only the fx). Everything about how one moves and glows is a
 // row of this table, keyed by fx; the PAINTS lines hold no effect data. Looks only: nothing here is read by the simulation, the
 // server or PvP, and every viewer sees the same thing (the clock is the wall clock, so even the phase matches).
-// The effect is thin, sparse light ON the painted armour of the Meshy tank, added inside the tank's own shader program
-// (js/meshy3d.js): a few sparks, one rail chevron, two or three bolts, some wisps, a swirl of streaks, a hairline scan. It is
-// masked to the paint (nothing on tracks, trim or glass), it fades out where the surface turns edge-on to the viewer (nothing
-// on the outline) and it never fills an area with colour: it cannot hide, blur or grow the outline or read as a glow around
-// the tank (critic round 1 failed the first build's broad washes as shield / burn / freeze look-alikes).
-//  id: the pattern in the shader below; a: the light, b: its hot core; gain: strength on HIGH; low: strength on LOW (LOW also
-//  drops each pattern's second layer); it matches the store card of the same fx (css/app.css .pfx-*).
+// The effect is light ON the painted armour of the Meshy tank, added inside the tank's own shader program (js/meshy3d.js):
+// a few sparks, rails with a racing bar, two or three bolts, puffs of vapour, arms of blown sand, a hairline scan. It is masked
+// to the paint (nothing on tracks, trim or glass), it fades out where the surface turns edge-on to the viewer (nothing on the
+// outline) and it never fills an area with LIGHT: it cannot hide, blur or grow the outline or read as a glow around the tank
+// (critic round 1 failed the first build's broad washes of light as shield / burn / freeze look-alikes). Under a shape the
+// paint may be tinted darker (a matt colour, not light), so the shape shows on a hull the studio lights to near white; Vent
+// Breaker and Dust Devil tint the whole deck that way (reviewer 1 failed them as too faint without it).
+//  id: the pattern in the shader below; a: the light, b: its hot core; gain: strength on HIGH; low: strength on LOW, set so the
+//  light LOW adds on screen is no more than HIGH's (LOW has no tone mapping, so the same number would show brighter there:
+//  dev/tests/live-finish-browser.py measures it); LOW also drops each pattern's second layer. It matches the store card of the
+//  same fx (css/app.css .pfx-*).
 const LiveFinish=(()=>{
  const T={
   embers:{id:1,a:'#ff7a2e',b:'#ffd58a',gain:1.5,low:1.15},   // Meteor Scorch: small sparks drifting up the scorched plates, most of them low on the hull
-  rail:{id:2,a:'#39e6ff',b:'#e6ffff',gain:1.25,low:1},       // Maglev Runner: rails of light; a bright bar races them tail to nose
-  arcs:{id:3,a:'#cdbcff',b:'#ffffff',gain:1.5,low:1.2},      // Arc Charge: a thin forked bolt snapping across a plate, here, then there. White-violet, not the pilot team's blue
-  steam:{id:4,a:'#8ff5d2',b:'#e4fff6',gain:1.1,low:.85},     // Vent Breaker: vent slots breathing plumes that stream aft
-  dust:{id:5,a:'#ffd9a0',b:'#fff1d6',gain:1.05,low:.8},      // Dust Devil: two bands of blown sand turning about the tank's middle (and the turret's)
-  scan:{id:6,a:'#e23dff',b:'#ffd9ff',gain:1.35,low:1.05}};   // Laser Grid: a hairline sweeping the hull, a fine grid lighting up just behind it. Magenta-violet: the store card's red is the enemy team's colour in a match (Checkpoint 53, PROPOSAL)
+  rail:{id:2,a:'#39e6ff',b:'#e6ffff',gain:1.25,low:.34},       // Maglev Runner: rails of light; a bright bar races them tail to nose
+  arcs:{id:3,a:'#cdbcff',b:'#ffffff',gain:1.5,low:.54},      // Arc Charge: a thin forked bolt snapping across a plate, here, then there. White-violet, not the pilot team's blue
+  steam:{id:4,a:'#8ff5d2',b:'#e4fff6',gain:1.1,low:.5},     // Vent Breaker: a gunmetal deck, louvred vent slots breathing round puffs of white vapour that drift aft and thin out
+  dust:{id:5,a:'#ffd9a0',b:'#fff1d6',gain:1.3,low:.2},      // Dust Devil: three arms of blown sand turning about the tank's middle (and the turret's pivot) on a deck of darker sand
+  scan:{id:6,a:'#e23dff',b:'#ffd9ff',gain:1.35,low:.75}};   // Laser Grid: a hairline sweeping the hull, a fine grid lighting up just behind it. Magenta-violet: the store card's red is the enemy team's colour in a match (Checkpoint 53, PROPOSAL)
  const WRAP=668.8;   // seconds: a whole number of rail (1.9 s), scan (2.2 s) and swirl / vent (3.2 s, 1.6 s) cycles, so the wrap never shows
  const clock={value:0},reduced=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
  let fixed=null,rm=null,rmAt=-1e9;
@@ -129,7 +133,7 @@ const LiveFinish=(()=>{
  float lvN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lvH(vec3(i,0.)),lvH(vec3(i+vec2(1.,0.),0.)),f.x),mix(lvH(vec3(i+vec2(0.,1.),0.)),lvH(vec3(i+vec2(1.,1.),0.)),f.x),f.y);}
  float lvJ(float x,float s){float i=floor(x);return mix(lvH(vec3(i,s,1.)),lvH(vec3(i+1.,s,1.)),fract(x));}
  float lvL(float d,float w){return smoothstep(w,w*.3,d)+.4*smoothstep(w*4.5,0.,d);}   // a line with a soft halo
- float lvTk=.55,lvGy=0.;   // how dark the tint under a shape is, and how far it is greyed (set by the pattern; read after meshyLive has run)
+ float lvTk=.55,lvGy=0.,lvWp=0.;   // how dark the tint under a shape is, how far it is greyed, and how much of it the weapon takes (set by the pattern; read after meshyLive has run)
  vec3 meshyLvTint(){return mix(uLiveA,vec3(dot(uLiveA,vec3(.3333))),lvGy)*lvTk;}
  // a pale paint is brighter than white in the shader (the paint is a ratio over the dark factory colour), so a plain mix toward the
  // tint left it white: under a tinted shape the paint is first brought back into range
@@ -152,22 +156,20 @@ const LiveFinish=(()=>{
    vec2 q=vec2(p.x*2.1+p.y*1.3,p.z*2.1-p.y*1.1),qi=floor(q),qf=fract(q);float fr=floor(t*8.),h=lvH(vec3(qi,fr)),h2=lvH(vec3(qi,fr-1.)),now=step(.85,h),on=max(now,step(.85,h2)*.45),s=mix(h2,h,now);
    float y0=.5+(lvJ(qf.x*7.+s*31.,s)-.5)*.6,w=max(.027,fwidth(q.y)*1.25),win=smoothstep(.04,.2,qf.x)*smoothstep(.96,.8,qf.x),y1=y0+(lvJ(qf.x*5.+s*17.,s+2.)-.5)*.5*smoothstep(.35,.9,qf.x);
    v=on*(lvL(abs(qf.y-y0),w)+(1.-lite)*.6*lvL(abs(qf.y-y1),w*.7)+now*.07)*win;hot=on*smoothstep(w*.7,0.,abs(qf.y-y0))*win;   // a faint flash of the plate the instant a bolt lands
-  }else if(id==4){   // steam: four louvred vent slots in the deck, each at the head of a dark gunmetal exhaust bay inlaid in the armour (white vapour does not show on a pale hull without a dark ground). Vapour billows out of each slot and rolls aft across its bay, spilling over the edges; every 1.6 s a slot releases pressure (the two rows in turn): it flares white and a dense front of vapour runs the bay
-   vec3 n=cross(gx,gy);float top=smoothstep(.4,.6,abs(n.y)/max(1e-9,length(n))),L=.36/uLive.w,pl=0.,sd=0.,lv=0.,ch=0.,fl=0.;
-   for(int i=0;i<4;i++){float fi=float(i),sx=mod(fi,2.)*2.-1.,row=floor(fi*.5);vec2 c=vec2(uLive.z+(.31+.37*row)/uLive.w,sx*uLiveH.y*(1.7-.8*row));
-    float s=(c.x-p.x)/L,dz=p.z-c.y,bt=fract(t/1.6+row*.5),burst=smoothstep(0.,.05,bt)*exp(-bt*4.5),hw=.06+.13*s+.04*burst,qz=dz+(lvN(vec2(s*3.-t*1.2+fi*5.,fi))-.5)*.1*s;
-    float bil=.55*lvN(vec2(s*4.2-t*2.4+fi*3.,qz*9.+fi))+.45*lvN(vec2(s*9.-t*3.6,qz*17.-fi*2.)),fd=(s-bt*1.25)/.2,dens=clamp(.35+.9*smoothstep(.3,.7,bil)+1.4*exp(-fd*fd)*step(bt,.8),0.,1.5);
-    float run=step(0.,s)*smoothstep(0.,.04,s)*smoothstep(1.,.55,s)*dens;pl=max(pl,run*smoothstep(1.,.25,abs(qz)/hw));sd=max(sd,(1.-lite)*run*smoothstep(1.,.25,abs(qz-.045)/hw));
-    ch=max(ch,step(-.02,s)*smoothstep(1.,.93,s)*smoothstep(.115,.1,abs(dz)));
-    float xl=p.x-c.x;float slat=step(0.,xl)*step(xl,.11)*step(abs(dz),.1)*smoothstep(.0085,.0045,abs(mod(xl,.022)-.011));lv=max(lv,slat);fl=max(fl,slat*burst);}
-   float co=smoothstep(.3,.85,pl);v=top*(co*.35+lv*.2);hot=top*(co+fl*1.5);sh=top*max(max(lv,ch)*1.12,smoothstep(.1,.3,max(pl,sd))*(1.-co));lt=1.-.6*uLiveH.w;lvTk=.2;lvGy=.8;
-  }else if(id==5){   // dust: a small whirlwind that wanders the deck (on the weapon it turns about the pivot). Two arms of blown sand wound about its eye, turning once every 3.2 s: a bright crest leading each, a long darker tail, and fine streamers of sand flowing round the eye inside them. On surfaces that face up only (down a side the arms read as drips); LOW: the hull only (a faint arm on the grey turret read as dirt)
-   float a0=6.2831853*t/3.2,hw=uLiveH.w;vec2 q=p.xz-hw*vec2(uLive.z+(.5+.3*sin(a0))/uLive.w,uLiveH.y*.9*sin(2.*a0));float r=length(q),an=atan(q.y,q.x);
-   float gn=lvN(p.xz*70.),sg=1.-fract((an-a0+r*3.2)/3.14159265+(lvN(p.xz*9.)-.5)*.16),env=smoothstep(1.2,.65,r)*smoothstep(.02,.12,r),band=smoothstep(.1,.24,sg)*smoothstep(.85,.3,sg)*env,crest=smoothstep(0.,.03,sg)*smoothstep(.16,.05,sg)*env;
-   vec2 sp=vec2(r*21.,(an/6.2831853+.5)*6.-t*1.875),si=floor(sp),sf=fract(sp);sf=sf*sf*(3.-2.*sf);float y0=mod(si.y,6.),y1=mod(si.y+1.,6.);   // streamers: thin along r, long round the eye, flowing with it (the lattice closes on itself round the circle: no seam)
-   float ln=mix(mix(lvH(vec3(si.x,y0,3.)),lvH(vec3(si.x+1.,y0,3.)),sf.x),mix(lvH(vec3(si.x,y1,3.)),lvH(vec3(si.x+1.,y1,3.)),sf.x),sf.y),fine=min(1.,.07/max(1e-6,fwidth(r)*21.)),li=mix(.5,smoothstep(.55,.8,ln),fine),dk=mix(.5,smoothstep(.5,.25,ln),fine);
+  }else if(id==4){   // steam: the deck is gunmetal under this finish (the paint's own dark grey; lit silver, white vapour would not show on it). Four louvred vent slots; each breathes round puffs of mint-white vapour that drift aft, swell and thin out, as the store card's puffs do (two alive per slot; LOW: one). A slot's louvres flare as each puff leaves
+   vec3 n=cross(gx,gy);float top=smoothstep(.4,.6,abs(n.y)/max(1e-9,length(n))),L=1./uLive.w,pf=0.,co=0.,rim=0.,lv=0.,fl=0.,wob=lvN(p.xz*11.+vec2(t*.5,0.)),bil=lvN(p.xz*9.+vec2(t*1.1,t*.3));
+   for(int i=0;i<4;i++){float fi=float(i),sx=mod(fi,2.)*2.-1.,row=floor(fi*.5);vec2 c=vec2(uLive.z+(.3+.4*row)*L,sx*uLiveH.y*(1.55-.45*row));
+    float xl=c.x-p.x,dz=p.z-c.y,slat=step(-.012,xl)*step(xl,.1)*step(abs(dz),.11)*smoothstep(.0085,.0045,abs(mod(xl+.012,.022)-.011));lv=max(lv,slat);
+    for(int j=0;j<2;j++){float fj=float(j),ph=fract(t/2.6+fi*.37+fj*.5),R=(.03+.1*ph)*L*(.75+.5*wob),life=smoothstep(0.,.07,ph)*smoothstep(1.,.5,ph)*(1.-fj*lite);
+     float r=length(p.xz-(c+vec2(-(.02+.3*ph)*L,sx*.04*ph*L)))/R;pf=max(pf,life*smoothstep(1.,.3,r));co=max(co,life*smoothstep(.75,.1,r));rim=max(rim,life*smoothstep(1.,.88,r)*smoothstep(.62,.86,r));fl=max(fl,slat*smoothstep(.12,0.,ph));}}
+   float bl=.6+.4*bil;v=top*(pf*bl*.7+rim*.12+lv*.3);hot=top*(pf*bl*.9+co*.6+fl*1.4);sh=top*.8;lvTk=.22;lvGy=.75;
+  }else if(id==5){   // dust: the deck is the paint's own darker sand under this finish (lit, it is pale; light sand would not show on it). Three arms of blown sand wind about the middle of the hull (on the weapon, about its pivot) and turn once every 3.2 s, as the store card's swirl does: a bright crest leads each arm, a tail of fine streamers and grains follows it. On surfaces that face up only (down a side the arms read as drips)
+   float hw=uLiveH.w,L=1./uLive.w,a0=6.2831853*t/3.2;vec2 q=p.xz-vec2(hw*(uLive.z+.5*L),0.);float r=length(q),rr=r/mix(.55,.5*L,hw),an=atan(q.y,q.x);
+   float s2=1.-fract((an-a0)*.4774648+rr*1.3+(lvN(p.xz*7.)-.5)*.18),env=smoothstep(.1,.3,rr)*smoothstep(1.7,1.1,rr),arm=smoothstep(0.,.04,s2)*smoothstep(.5,.06,s2)*env,crest=smoothstep(0.,.02,s2)*smoothstep(.09,.03,s2)*env,gn=lvN(p.xz*70.);
+   vec2 sp=vec2(r*11.,(an/6.2831853+.5)*6.-t*1.875),si=floor(sp),sf=fract(sp);sf=sf*sf*(3.-2.*sf);float y0=mod(si.y,6.),y1=mod(si.y+1.,6.);   // streamers: thin along r, long round the eye, flowing with it (the lattice closes on itself round the circle: no seam)
+   float ln=mix(mix(lvH(vec3(si.x,y0,3.)),lvH(vec3(si.x+1.,y0,3.)),sf.x),mix(lvH(vec3(si.x,y1,3.)),lvH(vec3(si.x+1.,y1,3.)),sf.x),sf.y),fine=min(1.,.12/max(1e-6,fwidth(r)*11.)),li=mix(.45,smoothstep(.42,.72,ln),fine);
    vec3 n=cross(gx,gy);float wp=smoothstep(.4,.6,abs(n.y)/max(1e-9,length(n)));
-   v=wp*(crest*(.5+.5*li)+(1.-hw)*band*li*.6);hot=wp*crest*(.35+.5*li);sh=wp*band*(.9+.25*dk)*(.6+.55*gn);lt=1.-.35*hw;lvTk=.14;   // on the hull the tail is darker sand (light on a pale hull does not show), on the grey turret it is lighter
+   v=wp*(arm*(.08+.92*li)*(.65+.7*gn)*mix(.45,1.,hw)+crest*.35);hot=wp*(crest*(.35+.65*li)+arm*li*.25*hw);sh=wp*mix(.9,1.,lite)*hw;lvTk=.3;lvWp=.55;
   }else{   // scan: a hairline sweeping the hull and back every 2.2 s; a fine grid shows faintly and lights up just behind the line
    float ph=6.2831853*t/2.2,d=u-(.06+.88*(.5-.5*cos(ph))),beh=max(0.,-d*sign(sin(ph)))+step(0.,d*sign(sin(ph)))*9.;
    vec3 fw=fwidth(p),dg=abs(fract(p*4.5+.5)-.5)/4.5;float fm=max(fw.x,max(fw.y,fw.z));vec3 on=smoothstep(.15,.4,fw/max(1e-9,fm));
@@ -175,7 +177,7 @@ const LiveFinish=(()=>{
    hot=lvL(abs(d),max(.004,fwidth(u)*1.1));v=hot+grid*((1.-lite)*.045+.6*exp(-beh/.09));
   }
   lvTk*=1.-.6*lite;   // LOW lights a pale hull to near white, so the same tint shows far less there: darker on LOW
-  float k=paint*face;return vec4((uLiveA*v*lt+uLiveB*hot*.8)*k*abs(uLive.y),clamp(max(v,sh*.9),0.,1.)*mix(.92,.97,lite)*k*uLiveH.w);
+  float k=paint*face;return vec4((uLiveA*v*lt+uLiveB*hot*.8)*k*abs(uLive.y),clamp(max(v,sh*.9),0.,1.)*mix(.92,.97,lite)*k*mix(lvWp,1.,uLiveH.w));
  }
  `;
  // ---- the same six finishes where there is no Meshy shader: the code-built fallback tank and the 2D view ----
@@ -194,25 +196,31 @@ const LiveFinish=(()=>{
  }
  // the code-built fallback tank (M3.meshOf): ONE small mesh of lit shapes lying on the deck, in the caller's own glow material
  // (no new program, one draw), rewritten each frame from shapes(). d: {fx, x0, x1, y, hw}
+ // One geometry per finish and hull size, shared by every tank of that hull (reviewer 2: a geometry per tank was never released
+ // by the match view); userData.hfShared tells the views that dispose a tank's own geometry to leave it.
+ const kits=new Map();
  function kit(d,mats){
   const F=T[d.fx];if(!F||!mats||!mats.glow||mats.ghost||typeof THREE==='undefined')return null;
-  const N=8,pos=new Float32Array(N*12),col=new Float32Array(N*12),ix=[],c=new THREE.Color(F.a);for(let i=0;i<N;i++){ix.push(i*4,i*4+2,i*4+1,i*4,i*4+3,i*4+2);for(let j=0;j<4;j++){col[i*12+j*3]=c.r;col[i*12+j*3+1]=c.g;col[i*12+j*3+2]=c.b;}}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setIndex(ix);
-  const m=new THREE.Mesh(g,mats.glow),L=d.x1-d.x0;m.frustumCulled=false;m.userData.liveFinish=d.fx;
-  const lay=()=>{tick();const S=shapes(d.fx,clock.value);
-   for(let i=0;i<N;i++){const s=S[i],o=i*12;if(!s){pos.fill(0,o,o+12);continue;}const cx=d.x0+Math.max(0,Math.min(1,s[0]))*L,cz=s[1]*d.hw,hx=s[2]*L,hz=s[3]*d.hw,cs=Math.cos(s[4]),sn=Math.sin(s[4]);
-    [[-1,-1],[1,-1],[1,1],[-1,1]].forEach((q,j)=>{const x=q[0]*hx,z=q[1]*hz;pos[o+j*3]=Math.max(d.x0,Math.min(d.x1,cx+x*cs-z*sn));pos[o+j*3+1]=d.y;pos[o+j*3+2]=Math.max(-d.hw,Math.min(d.hw,cz+x*sn+z*cs));});}
-   g.attributes.position.needsUpdate=true;};
-  lay();m.onBeforeRender=lay;   // laid once now (a still picture renders one frame), then every frame
+  const key=[d.fx,d.x0,d.x1,d.y,d.hw].join('|');let K=kits.get(key);
+  if(!K){const N=8,pos=new Float32Array(N*12),col=new Float32Array(N*12),ix=[],c=new THREE.Color(F.a);for(let i=0;i<N;i++){ix.push(i*4,i*4+2,i*4+1,i*4,i*4+3,i*4+2);for(let j=0;j<4;j++){col[i*12+j*3]=c.r;col[i*12+j*3+1]=c.g;col[i*12+j*3+2]=c.b;}}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setIndex(ix);
+   const L=d.x1-d.x0;let at=NaN;
+   const lay=()=>{tick();if(clock.value===at)return;at=clock.value;const S=shapes(d.fx,at);
+    for(let i=0;i<N;i++){const s=S[i],o=i*12;if(!s){pos.fill(0,o,o+12);continue;}const cx=d.x0+Math.max(0,Math.min(1,s[0]))*L,cz=s[1]*d.hw,hx=s[2]*L,hz=s[3]*d.hw,cs=Math.cos(s[4]),sn=Math.sin(s[4]);
+     [[-1,-1],[1,-1],[1,1],[-1,1]].forEach((q,j)=>{const x=q[0]*hx,z=q[1]*hz;pos[o+j*3]=Math.max(d.x0,Math.min(d.x1,cx+x*cs-z*sn));pos[o+j*3+1]=d.y;pos[o+j*3+2]=Math.max(-d.hw,Math.min(d.hw,cz+x*sn+z*cs));});}
+    g.attributes.position.needsUpdate=true;};
+   kits.set(key,K={g,lay});}
+  const m=new THREE.Mesh(K.g,mats.glow);m.frustumCulled=false;m.userData.liveFinish=d.fx;m.userData.hfShared=true;
+  K.lay();m.onBeforeRender=K.lay;   // laid once now (a still picture renders one frame), then every frame
   return m;
  }
  // the 2D view (js/render.js drawTankPx): the same shapes inside the hull plate (the caller has clipped to it). r: the tank's radius
  function draw2d(ctx,r,fx){
-  const F=T[fx];if(!F)return;tick();const S=shapes(fx,clock.value);ctx.globalAlpha=fx==='steam'||fx==='dust'?.7:.9;
+  const F=T[fx];if(!F)return;tick();const S=shapes(fx,clock.value),ga=ctx.globalAlpha;ctx.globalAlpha=ga*(fx==='steam'||fx==='dust'?.7:.9);   // times the caller's own alpha (a ghosted tank stays ghosted)
   // the 2D tank is a few dozen pixels long: a shape is drawn at least 1.3 px thick and 3 px long, with a bright core, or it would not show
   // and a small shape plays on the open deck ahead of the turret (the 2D turret disc and the core sockets cover the rest of the hull)
   for(const s of S){const hl=Math.max(1.5,s[2]*2.17*r*(s[2]<.3?.7:1)),hw=Math.max(.65,s[3]*.56*r*1.6);ctx.save();const sm=s[2]<.3&&s[3]<.5;ctx.translate((-1.05+2.17*(sm?.58+.38*s[0]:s[0]))*r,s[1]*(sm?.8:1)*.56*r);ctx.rotate(s[4]);ctx.fillStyle=F.a;ctx.fillRect(-hl,-hw,hl*2,hw*2);ctx.fillStyle=F.b;ctx.fillRect(-hl*.7,-hw*.4,hl*1.4,hw*.8);ctx.restore();}
-  ctx.globalAlpha=1;
+  ctx.globalAlpha=ga;
  }
  return {T,WRAP,glsl,uniforms,tick,clock,shapes,kit,draw2d,of:fx=>T[fx]||null,low(U){if(U.uLive&&U.uLive.low)U.uLive.value.y=-U.uLive.low;},hold(t){fixed=t===undefined?null:t;}};
 })();

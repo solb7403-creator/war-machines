@@ -115,12 +115,10 @@ async def main():
                     ok(not r['owned'] and r['same'] and r['wear']=='stock',r['id']+': tapping it grants nothing, and an unowned LIVE finish is never worn into a match',r)
                 ok(sr['pay']==0,'no checkout was started for a LIVE finish',sr['pay'])
             ok(not errs,'no page errors',errs[:4]);await b.close()
-        # LOW is the lighter version (lower gain and no second layer: live-finish.mjs holds the table); HIGH and LOW light a
-        # surface through different materials, so their pictures are not compared with each other: each must simply be lit.
-        # The light is measured against the same LIVE tank with the finish's gain at zero, not against the static finish: a LIVE
-        # paint is glossy (PAINTS shine) and a pale hull is tinted darker under a line, so the two tanks' total brightness
-        # says nothing about the finish's own light
-        for k in LIVE:ok(light[('low',k)]>0 and light[('high',k)]>0,'%s adds light to the tank on HIGH and on LOW'%k,light[('low',k)],light[('high',k)])
+        # LOW is the lighter version: lit, and no brighter than HIGH. The light is measured against the same LIVE tank with the
+        # finish's gain at zero, not against the static finish: a LIVE paint is glossy (PAINTS shine) and the paint under a
+        # shape is tinted, so the two tanks' total brightness says nothing about the finish's own light
+        for k in LIVE:ok(0<light[('low',k)]<light[('high',k)]*1.02,'%s: LOW is lit, and no brighter than HIGH'%k,light[('low',k)],light[('high',k)])
         # the code-built fallback tank
         for q in ('high','low'):
             b,pg,errs=await game(p,init="window.LUNAR_MESHY=false;");await pg.evaluate("(g)=>setGfx(g)",q);await pg.wait_for_timeout(400)

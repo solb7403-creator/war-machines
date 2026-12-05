@@ -1,7 +1,7 @@
 {
   "scope": "Exact continuation of the continuous canonical starter earned save. No new resource/equipment/health/position/outcome fixture. Shared authoritative input replay, not a native browser combat recording.",
   "initial": {
-    "cp": 165,
+    "cp": 125,
     "loadout": {
       "w": {
         "a": "pulse",
@@ -58,11 +58,12 @@
     "chain": {
       "links": 3,
       "bonus": 0,
-      "chance": 0.30000000000000004
+      "chance": 0.30000000000000004,
+      "item": "repair"
     }
   },
   "hp": 1612.8116000000005,
-  "cp": 325,
+  "cp": 285,
   "loadout": {
     "w": {
       "a": "pulse",

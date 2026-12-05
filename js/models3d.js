@@ -1498,8 +1498,8 @@ const PLATE_LOOK=[null,
 // the atlas: 4 x 4 tiles. 0-5 the six minerals, 6 / 7 the Selenite / Moonheart set faces; 8-15 the same eight drawn for a long
 // strip (a fender cap). G, C, F: the gutter, chamfer and frame shares of a tile's border; PANEL / STRIP: how many times longer
 // than tall the inside of a tile is drawn for.
-const PL={cols:4,rows:4,G:.02,C:.07,F:.15,PANEL:2,STRIP:5,size:0,maps:null,done:new Set(),fits:new WeakMap(),geo:new Map(),ptex:new Map(),seat:new Map(),SEAT_MS:620};
-const plRGB=h=>{const n=parseInt(h.slice(1),16);return [n>>16,(n>>8)&255,n&255];};
+const PL={cols:4,rows:4,G:.02,C:.07,F:.15,PANEL:2,STRIP:5,size:0,maps:null,done:new Set(),jobs:new Map(),dirty:false,warm:false,fits:new WeakMap(),geo:new Map(),ptex:new Map(),seat:new Map(),SEAT_MS:620};
+const plRGBs=new Map(),plRGB=h=>{let c=plRGBs.get(h);if(!c){const n=parseInt(h.slice(1),16);plRGBs.set(h,c=[n>>16,(n>>8)&255,n&255]);}return c;};   // read only: a texel is painted from these 65,000 times a tile
 const plHash=(x,y)=>{let n=Math.imul(x|0,374761393)^Math.imul(y|0,668265263);n=Math.imul(n^n>>>13,1274126177);return ((n^n>>>16)>>>0)/4294967296;};
 const plNoise=(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),fx=x-xi,fy=y-yi,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);return (plHash(xi,yi)*(1-u)+plHash(xi+1,yi)*u)*(1-v)+(plHash(xi,yi+1)*(1-u)+plHash(xi+1,yi+1)*u)*v;};
 const plFbm=(x,y)=>plNoise(x,y)*.5+plNoise(x*2.03+7.1,y*2.03+3.7)*.3+plNoise(x*4.1+13.3,y*4.1+5.9)*.2;
@@ -1583,15 +1583,29 @@ function plAtlas(){
   const tx=new THREE.DataTexture(a,w,h,THREE.RGBAFormat,THREE.UnsignedByteType);tx.colorSpace=srgb?THREE.SRGBColorSpace:'';tx.wrapS=tx.wrapT=THREE.ClampToEdgeWrapping;tx.minFilter=THREE.LinearMipmapLinearFilter;tx.magFilter=THREE.LinearFilter;tx.generateMipmaps=true;tx.anisotropy=4;tx.flipY=false;tx.userData={meshy:true,plate:true};tx.needsUpdate=true;return tx;};
  PL.maps={base:mk(true,[40,44,52]),normal:mk(false,[128,128,255]),orm:mk(false,[255,128,128]),mask:mk(false,[0,0,0])};return PL.maps;
 }
-function plPaint(tile){
- if(PL.done.has(tile))return;PL.done.add(tile);
- const M=plAtlas(),T=PL.size,W=T*PL.cols,look=tile%8,dz=tile>=8?PL.STRIP:PL.PANEL,tier=look<6?look+1:look-1,set=look>=6,ox=(tile%PL.cols)*T,oy=Math.floor(tile/PL.cols)*T,H=new Float32Array(T*T),b=M.base.image.data,n=M.normal.image.data,o=M.orm.image.data,k=M.mask.image.data;
- for(let j=0;j<T;j++)for(let i=0;i<T;i++){const p=plTexel(tier,set,(i+.5)/T,(j+.5)/T,dz),q=((oy+j)*W+ox+i)*4;H[j*T+i]=p[0];b[q]=p[1];b[q+1]=p[2];b[q+2]=p[3];o[q]=p[7]*255;o[q+1]=p[5]*255;o[q+2]=p[6]*255;k[q]=0;k[q+1]=p[4]*255;k[q+2]=0;}
+// A tile costs tens of milliseconds to paint (measured Dec 5, 2026, reviewer 2's blocker: 35-120 ms a 256 px tile on a computer,
+// about the same for a 128 px tile on a phone four times slower), and a match of mixed tiers can need a dozen at its first
+// frame. So a tile is painted in rows: plWarm paints every tile a few rows at a time while the page is idle after the 3D
+// renderer is up, and plPaint finishes on the spot whatever a tank needs sooner. The picture is the same either way.
+function plRows(tile,stop){   // paints the tile's remaining rows; stop(): give up for now (false: not finished)
+ if(PL.done.has(tile))return true;
+ const M=plAtlas(),T=PL.size,W=T*PL.cols,look=tile%8,dz=tile>=8?PL.STRIP:PL.PANEL,tier=look<6?look+1:look-1,set=look>=6,ox=(tile%PL.cols)*T,oy=Math.floor(tile/PL.cols)*T,b=M.base.image.data,n=M.normal.image.data,o=M.orm.image.data,k=M.mask.image.data;
+ let J=PL.jobs.get(tile);if(!J)PL.jobs.set(tile,J={H:new Float32Array(T*T),j:0});const H=J.H;
+ for(;J.j<T;J.j++){if(stop&&stop())return false;const j=J.j;for(let i=0;i<T;i++){const p=plTexel(tier,set,(i+.5)/T,(j+.5)/T,dz),q=((oy+j)*W+ox+i)*4;H[j*T+i]=p[0];b[q]=p[1];b[q+1]=p[2];b[q+2]=p[3];o[q]=p[7]*255;o[q+1]=p[5]*255;o[q+2]=p[6]*255;k[q]=0;k[q+1]=p[4]*255;k[q+2]=0;}}
  const S=T/128*2.6;   // relief strength, the same slope at either tile size
  for(let j=0;j<T;j++)for(let i=0;i<T;i++){const i0=Math.max(0,i-1),i1=Math.min(T-1,i+1),j0=Math.max(0,j-1),j1=Math.min(T-1,j+1),dx=(H[j*T+i1]-H[j*T+i0])*S,dy=(H[j1*T+i]-H[j0*T+i])*S,l=Math.hypot(dx,dy,1),q=((oy+j)*W+ox+i)*4;
   n[q]=(-dx/l*.5+.5)*255;n[q+1]=(dy/l*.5+.5)*255;n[q+2]=(1/l*.5+.5)*255;}   // green is flipped back by the material's normalScale (1,-1), as on every Meshy map
- for(const tx of Object.values(M))tx.needsUpdate=true;
+ PL.jobs.delete(tile);PL.done.add(tile);PL.dirty=true;return true;
 }
+function plPaint(tile){plRows(tile);if(PL.dirty){PL.dirty=false;for(const tx of Object.values(PL.maps))tx.needsUpdate=true;}}   // a tile painted ahead reaches the GPU the first time any tile is asked for after it
+function plWarm(){
+ if(PL.warm||typeof THREE==='undefined'||typeof window==='undefined'||window.LUNAR_NO_PLWARM||typeof performance==='undefined')return;PL.warm=true;
+ let tile=0;const idle=typeof requestIdleCallback==='function',next=()=>{if(idle)requestIdleCallback(step,{timeout:400});else setTimeout(step,40);},
+  step=dl=>{const t0=performance.now(),lim=dl&&dl.timeRemaining?Math.max(1.5,Math.min(8,dl.timeRemaining())):3,stop=()=>performance.now()-t0>lim;   // a busy page (a match) still gets 1.5 ms now and then
+   while(tile<PL.cols*PL.rows&&plRows(tile,stop))tile++;if(tile<PL.cols*PL.rows)next();};
+ next();
+}
+if(typeof window!=='undefined'&&window.addEventListener){let tries=0;const poll=()=>{if(PL.warm||++tries>60)return;if(typeof R3!=='undefined'&&R3.ready&&typeof THREE!=='undefined')plWarm();else setTimeout(poll,1500);};window.addEventListener('load',()=>setTimeout(poll,1500),{once:true});}
 // ---- the surface under a slot ----
 // every triangle of the model the plates seat on (never its glow shells)
 function plSoup(b){const out=[];if(!b)return out;
@@ -1909,7 +1923,7 @@ function plMesh(part,ctx,mats){
  if(!E){const g=plGeometry(part,b,ctx,a,set);if(!g)return null;E={g,baked:my?null:bake(plKit(g,!!ctx.low))};if(E.baked)for(const x of Object.values(E.baked))if(x&&x.userData)x.userData.hfShared=true;   /* cached here: a view that rebuilds its tank must not dispose them */PL.geo.set(key,E);
   if(PL.geo.size>96){const f=PL.geo.keys().next().value,old=PL.geo.get(f);PL.geo.delete(f);old.g.dispose();if(old.baked)for(const x of Object.values(old.baked))x&&x.dispose();}}
  if(!my){if(!mats)return null;const grp=meshOf(E.baked,null,mats);grp.userData.plate={part,a,set,kit:true};return grp;}
- const P0=E.g.userData.plate;for(const r of P0.ranges)plPaint(plLookTile(r.tier,set&&r.tier===set)+(r.strip?8:0));
+ const P0=E.g.userData.plate;for(const r of P0.ranges)plPaint(plLookTile(r.tier,set&&r.tier===set)+(r.strip?8:0));plWarm();
  const P=P0,seat=anim?anim.slot:-1,pk=key+'|'+seat;
  let pt=PL.ptex.get(pk);if(!pt){pt=Meshy3D.partTexture(plParts(slots,a,set,P.normals,seat));PL.ptex.set(pk,pt);if(PL.ptex.size>160){const f=PL.ptex.keys().next().value;PL.ptex.get(f).dispose();PL.ptex.delete(f);}}
  const asset={geometry:E.g,maps:plAtlas(),info:{kind:'plate',look:{}},partTex:pt,id:'plate',refs:0},grp=Meshy3D.mesh({asset,paint:null,lunar:false,low:!!ctx.low,ghost:!!(mats&&mats.ghost)}),mesh=grp.children[0],U=mesh.userData.meshy.U;
@@ -1940,7 +1954,7 @@ function plOn(ctx,hullB,weaponB,body,gun,mats){
  if(gun&&weaponB){const m=plMesh('mount',Object.assign({},ctx,{b:weaponB}),mats);if(m){gun.add(m);n++;}}
  return n;
 }
-const plates={LOOK:PLATE_LOOK,mesh:plMesh,on:plOn,relook:plRelook,sheets:plSheets,atlas:plAtlas,paint:plPaint,texel:plTexel,lookTile:plLookTile,dims:plDims,set:plSet,state:PL,clock(f){plNow=f;}};
+const plates={LOOK:PLATE_LOOK,mesh:plMesh,on:plOn,relook:plRelook,sheets:plSheets,atlas:plAtlas,paint:plPaint,warm:plWarm,texel:plTexel,lookTile:plLookTile,dims:plDims,set:plSet,state:PL,clock(f){plNow=f;}};
 const foundationChassis=(cls,tier,P,team,gems,lunar)=>lunar?lunarChassis(cls,visualTier(tier),P,team,gems):standardChassis(cls,visualTier(tier),P,team,gems);
 const foundationWeapon=(arch,tier,P,team,lunar,cls)=>arch==='moon'?unifiedMoonbeam(team):standardWeapon(arch,visualTier(tier),P,team,lunar);
 return {MapArt,famChassis,famTools,famFinish,famLunar,famSurfaceY,LUNAR,lunarStock,bridgeVisual,foundationChassis,foundationWeapon,MOON_SCALE,weaponScale,VISUAL_VERSION,CHASSIS_VISUALS,WEAPON_VISUALS,visualTier,fittingKit,plates,kit,put,bake,merge,loft,palette,chassisKit,weaponKit,bossKit,crateKit,gemKit,buildMap,meshOf,crateGeo,starGeo,trackGeo,hexMul,hexMix,DECK_H,WALL_H,TIERC,shapes:{B,CY,SP,CO,OC,IC,TO}};
