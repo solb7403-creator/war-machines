@@ -1664,7 +1664,8 @@ function plTiles(part,b,ctx,tier,slot){
    const sw=Math.max(.07,Math.min(.17,o.trackW*.6)),zc=Math.abs(S[2])-.045-sw/2-.012;
    out=out.concat(plRow(soup,{O:[S[0],0,sd*zc],N:[0,1,0],up:[0,0,-sd]},sd>0?-cx:cx,0,hu,sw/2,L.side,1,{floor:.05,lim:D.deck+.03,tilt:[.3,.2]}).map(t=>Object.assign(t,{cap:1})));
   }else{const k=Math.max(.8,Math.min(1.3,D.w.width/.5));
-   for(const C of D.C){const sd=Math.sign(C[2])||1;out=out.concat(plRow(soup,{O:C,N:[0,0,sd],up:[0,1,0]},0,0,.22*k,.1*k,L.cheek[0],L.cheek[1],{floor:-.35,tilt:[.5,.5]}));
+   for(const C of D.C){const sd=Math.sign(C[2])||1;   // the largest plate that sits wholly on the weapon's side
+    for(const f of [1.18,1,.82,.66]){const r=plRow(soup,{O:C,N:[0,0,sd],up:[0,1,0]},0,0,.22*k*f,.1*k*f,L.cheek[0],L.cheek[1],{floor:-.35,tilt:[.5,.5],need:9});if(r.length===L.cheek[0]*L.cheek[1]){out=out.concat(r);break;}}
     if(!out.some(t=>Math.sign(t.c[2])===sd))out.push({c:C.slice(),eu:[sd,0,0],ev:[0,1,0],n:[0,0,sd],a:.2*k,b:.09*k,sink:.05,N:[0,0,sd]});}}
  }
  M.set(key,out);return out;
@@ -1749,9 +1750,9 @@ function plMesh(part,ctx,mats){
  const a=plAp(ctx.ap),slots=part==='body'?[0,1,2]:[3];if(typeof THREE==='undefined'||!ctx.b||!slots.some(s=>a[s]))return null;
  const b=ctx.b,my=!!b.meshy&&typeof Meshy3D!=='undefined',set=plSet(a),anchor=my?b.meshy.asset.geometry:Object.values(b).find(g=>g&&g.attributes);if(!anchor)return null;
  const id=anchor.uuid,key=[id,part,slots.map(s=>a[s]).join(''),set,my?'m':ctx.low?'kl':'kh'].join('|');let E=PL.geo.get(key);
- if(!E){const g=plGeometry(part,b,ctx,a,set);if(!g)return null;E={g,baked:my?null:bake(plKit(g,!!ctx.low))};PL.geo.set(key,E);
+ if(!E){const g=plGeometry(part,b,ctx,a,set);if(!g)return null;E={g,baked:my?null:bake(plKit(g,!!ctx.low))};if(E.baked)for(const x of Object.values(E.baked))if(x&&x.userData)x.userData.hfShared=true;   /* cached here: a view that rebuilds its tank must not dispose them */PL.geo.set(key,E);
   if(PL.geo.size>96){const f=PL.geo.keys().next().value,old=PL.geo.get(f);PL.geo.delete(f);old.g.dispose();if(old.baked)for(const x of Object.values(old.baked))x&&x.dispose();}}
- if(!my){const grp=meshOf(E.baked,null,mats);grp.userData.plate={part,a,set,kit:true};return grp;}
+ if(!my){if(!mats)return null;const grp=meshOf(E.baked,null,mats);grp.userData.plate={part,a,set,kit:true};return grp;}
  for(const s of slots)if(a[s])plPaint(plLookTile(a[s],set&&a[s]===set));
  const anim=part==='body'||a[3]?plSeatOf(Object.assign({},ctx,{seat:ctx.seat?ctx.seat+'|'+part:null}),part==='body'?[a[0],a[1],a[2],0]:[0,0,0,a[3]]):null,P=E.g.userData.plate,seat=anim?anim.slot:-1,pk=key+'|'+seat;
  let pt=PL.ptex.get(pk);if(!pt){pt=Meshy3D.partTexture(plParts(slots,a,set,P.normals,seat));PL.ptex.set(pk,pt);if(PL.ptex.size>160){const f=PL.ptex.keys().next().value;PL.ptex.get(f).dispose();PL.ptex.delete(f);}}
@@ -1768,7 +1769,15 @@ function plRelook(mesh,slot,tile){
  const uv=g.attributes.uv,from=plTile(plLookTile(r.tier,P.set&&r.tier===P.set)),to=plTile(tile);plPaint(tile);
  for(let v=r.v0;v<r.v1;v++)uv.setXY(v,to[0]+(uv.getX(v)-from[0]),to[1]+(uv.getY(v)-from[1]));uv.needsUpdate=true;return true;
 }
-const plates={LOOK:PLATE_LOOK,mesh:plMesh,relook:plRelook,tiles:plTiles,atlas:plAtlas,paint:plPaint,texel:plTexel,lookTile:plLookTile,dims:plDims,set:plSet,state:PL,clock(f){plNow=f;}};
+// M3.plates.on(ctx, hullB, weaponB, body, gun, mats): the one call every view makes after it has built a tank: seats the body
+// plates beside the hull and the cheek plates beside the weapon (either parent may be null: a hull-only or weapon-only picture)
+function plOn(ctx,hullB,weaponB,body,gun,mats){
+ if(!Array.isArray(ctx.ap)||!ctx.ap.some(Boolean))return 0;let n=0;
+ if(body&&hullB){const m=plMesh('body',Object.assign({},ctx,{b:hullB}),mats);if(m){body.add(m);n++;}}
+ if(gun&&weaponB){const m=plMesh('mount',Object.assign({},ctx,{b:weaponB}),mats);if(m){gun.add(m);n++;}}
+ return n;
+}
+const plates={LOOK:PLATE_LOOK,mesh:plMesh,on:plOn,relook:plRelook,tiles:plTiles,atlas:plAtlas,paint:plPaint,texel:plTexel,lookTile:plLookTile,dims:plDims,set:plSet,state:PL,clock(f){plNow=f;}};
 const foundationChassis=(cls,tier,P,team,gems,lunar)=>lunar?lunarChassis(cls,visualTier(tier),P,team,gems):standardChassis(cls,visualTier(tier),P,team,gems);
 const foundationWeapon=(arch,tier,P,team,lunar,cls)=>arch==='moon'?unifiedMoonbeam(team):standardWeapon(arch,visualTier(tier),P,team,lunar);
 return {MapArt,famChassis,famTools,famFinish,famLunar,famSurfaceY,LUNAR,lunarStock,bridgeVisual,foundationChassis,foundationWeapon,MOON_SCALE,weaponScale,VISUAL_VERSION,CHASSIS_VISUALS,WEAPON_VISUALS,visualTier,fittingKit,plates,kit,put,bake,merge,loft,palette,chassisKit,weaponKit,bossKit,crateKit,gemKit,buildMap,meshOf,crateGeo,starGeo,trackGeo,hexMul,hexMix,DECK_H,WALL_H,TIERC,shapes:{B,CY,SP,CO,OC,IC,TO}};

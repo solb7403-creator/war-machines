@@ -86,13 +86,13 @@ class View {
  if(this.vehicleWait)this.vehicleWait.visible=show==='wait';
  if(show==='wait'){body.add(gun);return;}
  const proc=f=>show==='kit'&&typeof Meshy3D!=='undefined'?Meshy3D.withDetail('none',f):f();   // a failed download: BOTH parts code-built, and what seats on them
- const add=(raw,parent)=>{parent.add(M3.meshOf(M3.bake(raw.k),null,this.modelMats));for(const a of raw.anims||[]){const m=M3.meshOf(M3.bake(a.k),null,this.modelMats);m.position.set(...a.p);parent.add(m);}};
+ const add=(raw,parent)=>{const b=M3.bake(raw.k);parent.add(M3.meshOf(b,null,this.modelMats));for(const a of raw.anims||[]){const m=M3.meshOf(M3.bake(a.k),null,this.modelMats);m.position.set(...a.p);parent.add(m);}return b;};
  const H=proc(()=>M3.chassisKit(L.c.c,L.c.t,P,team,L.cores,L.skin==='lunar'));const hullB=M3.bake(H.k);body.add(M3.meshOf(hullB,null,this.modelMats));for(const a of H.anims||[]){const m=M3.meshOf(M3.bake(a.k),null,this.modelMats);m.position.set(...a.p);body.add(m);}
- gun.position.y=H.meta.ty;body.add(gun);const Wkit=proc(()=>M3.weaponKit(L.w.a,L.w.t,P,team,L.skin==='lunar',L.c.c,L.c.t));gun.scale.setScalar(Wkit.meta.scale||M3.weaponScale(L.w.a,L.c.c));add(Wkit,gun);
+ gun.position.y=H.meta.ty;body.add(gun);const Wkit=proc(()=>M3.weaponKit(L.w.a,L.w.t,P,team,L.skin==='lunar',L.c.c,L.c.t));gun.scale.setScalar(Wkit.meta.scale||M3.weaponScale(L.w.a,L.c.c));const gunB=add(Wkit,gun);
  if(typeof Meshy3D!=='undefined')this.vehicle.userData.tankId=Meshy3D.label(L,H.meta.meshy&&Wkit.meta.meshy?'meshy':'kit');
  if(this.authority?.state?.achievements?.['field-veteran']){this.form(body,this.box,-.55,H.meta.ty*.7,0,.12,.18,1.25,0xf0d38c);this.form(body,this.box,-.65,H.meta.ty*.7+.15,0,.14,.12,.6,0x8ee8df);}
  const fits=fittingVisuals(L),context={cls:L.c.c,ct:L.c.t,arch:L.w.a,wt:L.w.t,lunar:L.skin==='lunar'};add(proc(()=>M3.fittingKit(fits,team,'body',context)),body);add(proc(()=>M3.fittingKit(fits,team,'mount',context)),gun);
- if(Array.isArray(L.ap)&&L.ap.some(Boolean)&&M3.plateKit){const low=this.autoLow||typeof gfxMode==='function'&&gfxMode()==='low';add(proc(()=>M3.plateKit(L.ap,'body',context,low)),body);add(proc(()=>M3.plateKit(L.ap,'mount',context,low)),gun);}   // Hull Plating (RESOURCE_ECONOMY.md §6.1)
+ if(M3.plates)M3.plates.on({ap:L.ap,cls:L.c.c,ct:L.c.t,arch:L.w.a,wt:L.w.t,low:!!this.autoLow||typeof gfxMode==='function'&&gfxMode()==='low'},hullB,gunB,body,gun,this.modelMats);   // Hull Plating (RESOURCE_ECONOMY.md §6.1): real plates seated on this hull and weapon
  if(L.vl>0&&typeof vaultParts==='function')vaultParts({body},{b:hullB},{vl:L.vl,vt:typeof vtOf==='function'?vtOf(L.vl):L.vl>=10?2:1},this.modelMats);
  const cosmetics=this.authority?.state?.cosmetics;if(root.ConquestCatalog&&cosmetics)for(const slot of ['armor','trail']){const id=cosmetics.equipped[slot];if(id){const g=root.ConquestCatalog.build(T,id,{low:this.autoLow||typeof gfxMode==='function'&&gfxMode()==='low',reducedMotion:true});g.userData.cosmetic=true;g.traverse(o=>o.userData.cosmetic=true);if(slot==='trail'){g.position.set(3.5,0,0);gun.add(g);}else body.add(g);this.mergeArchitecture(g);}}
  if(this.style){try{this.style.dressTank(this.vehicle);this.style.own?.(this.vehicle);}catch(_){}}

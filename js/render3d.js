@@ -239,7 +239,7 @@ const hfKey=()=>typeof Equipment3D!=='undefined'&&Equipment3D.enabled?'hf:'+Equi
 // which Meshy files of this spec have arrived: a tank is rebuilt once when its own model lands, never for someone else's
 const myKey=s=>typeof Meshy3D!=='undefined'&&!s.boss?Meshy3D.stamp(s.cls,s.ct,s.arch,s.wt):'';   // offline pilots' ghost tanks too (5E-2a): their Meshy model, drawn as a hologram (Meshy3D.mesh ghost)
 // Hull Plating: real plates seated on this hull and weapon (M3.plates; the same call in every view)
-function platesOn(spec,H,Wk,body,wg,mats){const c={ap:spec.ap,cls:spec.cls,ct:spec.ct,arch:spec.arch,wt:spec.wt,low:R3.q!=='high',seat:spec.seat||null},pb=M3.plates.mesh('body',Object.assign({b:H.b},c),mats),pm=M3.plates.mesh('mount',Object.assign({b:Wk.b},c),mats);if(pb)body.add(pb);if(pm)wg.add(pm);}
+function platesOn(spec,H,Wk,body,wg,mats){M3.plates.on({ap:spec.ap,cls:spec.cls,ct:spec.ct,arch:spec.arch,wt:spec.wt,low:R3.q!=='high',seat:spec.seat||null},H.b,Wk.b,body,wg,mats);}
 function chassisB(s){return bakedOf(hfKey()+myKey(s)+['c',s.cls,s.ct,s.paint,s.lunar?1:0,s.team,s.gems].join('|'),()=>M3.chassisKit(s.cls,s.ct,PAINTS[s.paint],s.team,s.gems?s.gems.split(','):[],s.lunar));}
 function weaponB(s){return bakedOf(hfKey()+myKey(s)+['w',s.arch,s.wt,s.paint,s.lunar?1:0,s.team,s.lunar?s.cls:'standard'].join('|'),()=>M3.weaponKit(s.arch,s.wt,PAINTS[s.paint],s.team,s.lunar,s.cls,s.ct));}
 let BOSSB=null;

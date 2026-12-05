@@ -79,7 +79,7 @@ window.LunarShowroom=class {
  }
  setLoadout(L,parts=3){
   const show=typeof tankShow==='function'?tankShow(L,parts,!!this.renderer):'kit';   // 'wait': no tank yet; 'kit': the code-built tank (a model download failed, or the models are off)
-  const next=JSON.stringify([show,L.w,L.c,L.cores,L.paint,L.skin,L.mods,L.looks,L.vl,this.context,parts,typeof Environment3D!=='undefined'?Environment3D.key():'legacy',typeof Equipment3D!=='undefined'&&Equipment3D.enabled?Equipment3D.generation:0,typeof Meshy3D!=='undefined'?Meshy3D.stamp(L.c.c,L.c.t,L.w.a,L.w.t,this.detail()):'']);if(this.key===next)return;this.key=next;this.wake=performance.now();this.L=L;
+  const next=JSON.stringify([show,L.w,L.c,L.cores,L.paint,L.skin,L.mods,L.looks,L.vl,L.ap,this.context,parts,typeof Environment3D!=='undefined'?Environment3D.key():'legacy',typeof Equipment3D!=='undefined'&&Equipment3D.enabled?Equipment3D.generation:0,typeof Meshy3D!=='undefined'?Meshy3D.stamp(L.c.c,L.c.t,L.w.a,L.w.t,this.detail()):'']);if(this.key===next)return;this.key=next;this.wake=performance.now();this.L=L;
   if(!this.renderer){this.fallback();return;}
   if(this.model){this.scene.remove(this.model);this.disposeGeometry(this.model);this.model=null;this.motion=null;}
   this.setEnvironment();this.waiting(show==='wait');
@@ -96,8 +96,9 @@ window.LunarShowroom=class {
   // same per-class Moonbeam scale as the game's buildTank(): one scaled child group, the cached kit stays unscaled
   const Wkit=parts!==1?full(()=>M3.weaponKit(L.w.a,L.w.t,P,team,L.skin==='lunar',L.c.c,L.c.t)):null;
   const ws=Wkit&&Wkit.meta.scale||M3.weaponScale(L.w.a,L.c.c),gun=ws===1?turret:new THREE.Group();if(gun!==turret){gun.scale.setScalar(ws);turret.add(gun);}
-  if(Wkit)this.kit(Wkit,gun);
+  const gunB=Wkit?this.kit(Wkit,gun):null;
   const fits=fittingVisuals(L),context={cls:L.c.c,ct:L.c.t,arch:L.w.a,wt:L.w.t,lunar:L.skin==='lunar'};if(parts!==2)body.add(M3.meshOf(M3.bake(M3.fittingKit(fits,team,'body',context).k),null,this.mats));if(parts!==1)gun.add(M3.meshOf(M3.bake(M3.fittingKit(fits,team,'mount',context).k),null,this.mats));
+  if(M3.plates)M3.plates.on({ap:L.ap,cls:L.c.c,ct:L.c.t,arch:L.w.a,wt:L.w.t,low:false,seat:'garage'},hullB,gunB,parts!==2?body:null,parts!==1?gun:null,this.mats);   // Hull Plating: the plate just mounted seats with a short highlight
   if(parts!==2&&L.vl>0&&typeof vaultParts==='function'){const v={body};vaultParts(v,{b:hullB},{vl:L.vl,vt:typeof vtOf==='function'?vtOf(L.vl):L.vl>=10?2:1},this.mats);root.userData.vaultTooth=v.tooth;}
   if(typeof GraphicsMotion!=='undefined'&&(typeof Equipment3D!=='undefined'&&Equipment3D.active()||H.meta.meshy))this.motion=GraphicsMotion.attach(root,H.meta.track);
   if(typeof Meshy3D!=='undefined')root.userData.tankId=Meshy3D.label(L,(parts===2||H.meta.meshy)&&(parts===1||Wkit.meta.meshy)?'meshy':'kit');
