@@ -228,7 +228,7 @@ const Meshy3D=(()=>{
  }
  `;
  const FS_HEAD=`uniform sampler2D uMask;uniform vec3 uPaintA;uniform vec3 uPaintB;uniform vec4 uPaintP;uniform vec4 uTrim;uniform vec4 uGlowTint;uniform float uGlowGain;uniform float uGlowBase;uniform float uFlash;uniform vec3 uGhost;varying float vMeshyGlow;
- `+(typeof LiveFinish!=='undefined'?LiveFinish.glsl:'vec4 meshyLive(float paint){return vec4(0.);}vec3 meshyLvTint(){return vec3(0.);}\n');   // the LIVE finishes' surface light (js/graphics.js LiveFinish): in every Meshy program, off unless the paint names an fx
+ `+(typeof LiveFinish!=='undefined'?LiveFinish.glsl:'vec4 meshyLive(float paint){return vec4(0.);}vec3 meshyLvMix(vec3 d,float a){return d;}\n');   // the LIVE finishes' surface light (js/graphics.js LiveFinish): in every Meshy program, off unless the paint names an fx
  // A renderer with a tight shader-program budget registers as the host (Conquest: the world and the town share one renderer
  // and 16 programs). Its studio map is prefiltered once by a generator that is disposed straight away, so three never builds
  // its own equirect -> PMREM helper there (two programs that would live as long as the renderer). Meshy meshes pick the
@@ -263,7 +263,7 @@ const Meshy3D=(()=>{
    let f=FS_HEAD+shader.fragmentShader;
    if(maps.mask){
     // paint: the base map is the factory look; armour texels are re-tinted by (pilot paint / factory paint), chips, trim and tracks keep their own colour
-    f=f.replace('#include <map_fragment>','#include <map_fragment>\nvec3 meshyK=texture2D(uMask,vMapUv).rgb;vec3 meshyBase=diffuseColor.rgb;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*mix(uPaintA,uPaintB,meshyK.b),meshyK.r);diffuseColor.rgb=mix(diffuseColor.rgb,uGlowTint.rgb*(.4+.9*dot(meshyBase,vec3(.3333))),uGlowTint.a*uGlowBase*meshyK.g);vec4 meshyLv=meshyLive(meshyK.r);diffuseColor.rgb=mix(diffuseColor.rgb,meshyLvTint(),meshyLv.a);');   // uGlowBase (town items only): a glow tint also recolours the lit part's own paint, so it holds in daylight
+    f=f.replace('#include <map_fragment>','#include <map_fragment>\nvec3 meshyK=texture2D(uMask,vMapUv).rgb;vec3 meshyBase=diffuseColor.rgb;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*mix(uPaintA,uPaintB,meshyK.b),meshyK.r);diffuseColor.rgb=mix(diffuseColor.rgb,uGlowTint.rgb*(.4+.9*dot(meshyBase,vec3(.3333))),uGlowTint.a*uGlowBase*meshyK.g);vec4 meshyLv=meshyLive(meshyK.r);diffuseColor.rgb=meshyLvMix(diffuseColor.rgb,meshyLv.a);');   // uGlowBase (town items only): a glow tint also recolours the lit part's own paint, so it holds in daylight
     if(high)f=f.replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,max(metalnessFactor,uPaintP.y),meshyK.r);roughnessFactor=mix(roughnessFactor,clamp(roughnessFactor*uPaintP.z,.08,1.),meshyK.r);float meshyT=uTrim.a*(1.-meshyK.r)*(1.-meshyK.g)*smoothstep(.86,.97,metalnessFactor);diffuseColor.rgb=mix(diffuseColor.rgb,uTrim.rgb*(.35+1.3*dot(meshyBase,vec3(.3333))),meshyT);');
     f=f.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=mix(meshyBase,uGlowTint.rgb*(.4+.9*dot(meshyBase,vec3(.3333))),uGlowTint.a)*meshyK.g*min(vMeshyGlow,1.7)*uGlowGain+vec3(uFlash)+uGhost+meshyLv.rgb;');
    }

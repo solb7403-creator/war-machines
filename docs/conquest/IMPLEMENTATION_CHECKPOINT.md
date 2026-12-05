@@ -9164,13 +9164,13 @@ not as evidence.
     Vent Breaker and Dust Devil are pale), so the paint under a line takes a darker tone of the finish's colour: the rails sit
     in dark teal channels, the plumes and the sand grains are a tint of the paint with bright glints. Reason: every finish must
     read on its own hull colours, phone first.
-17b. **The weapon carries the finish at about half strength and without the tint.** The paint itself colours the hull only
+17b. **The weapon carries the finish at 0.7 of the hull's strength (0.55 until round 4) and without the tint.** The paint itself colours the hull only
     (as before this session), and a turret lit as strongly as the hull read as an overlay on stock armour (critic round 1).
 18. **One clock for every tank and every viewer:** the wall clock, wrapped on a whole number of every finish's cycle; no random
     number, no per-tank phase. The simulation, the server and PvP never read it (the node test greps for it). Reduced motion
     holds one frame of the pattern, as the store card does.
 19. **LOW is lighter, still animated:** lower gain per finish and the second layers dropped (the trail behind the rail's
-    chevrons, the bolt's fork, the grains' glints, the faint always-on grid); the same program as every LOW Meshy tank.
+    bar, the bolt's fork, the vapour's shadow, the faint always-on grid; Dust Devil on the hull only); the same program as every LOW Meshy tank.
 20. **Fair by construction.** The lit area is a small part of the deck (the test bounds it), so it is never a wash of colour:
     not a team colour (team colour stays on the tracks, the core and the team sockets), not the white hit flash, not the
     shield's or the boost's full-body glow, not a hazard's ground marker. **Two finishes do not take their store card's
@@ -9226,7 +9226,37 @@ not as evidence.
   - *Not done:* a larger lower-nose plate on vanguard 0, titan 1 and titan 2 (the critic's ninth item). The nose plate is the
     largest smooth patch at the FRONT socket; those three noses are stepped, and a bigger sheet would bridge the steps
     (the flat-tile look round 1 failed). Left as measured.
-- **Round 3:** recorded here when it finishes.
+- **Round 3** (`docs/session6bv1/r3`, a third fresh critic). **A: B. B: C+.** At or near reference: the six tiers told apart
+  (B+), LOW (B+), the match shots (B+), Maglev Runner (B), Laser Grid (B+). Below but acceptable: plates built for the hull
+  (B), material match (B), the mineral looks (B-; Ferrite "mahogany planks", Selenite "bathroom tile", both C), the set (B),
+  Meteor Scorch (B-), Arc Charge (C+), fairness (C+, "risk calls": it had not seen the game's real burn / shock / shield
+  effects), LOW (C+), phone (C+). **Marked clearly below its reference, so a 4th round was run for these four only:** the
+  turret cheek plates (C: "the same rhombus with a diamond on every weapon", vanishing on black turrets), Vent Breaker (D+:
+  no steam reads), Dust Devil (D+: white dots that read as snow, no swirl, nothing on LOW) and the premium feel against the
+  static finish (C: vent and devil no different from static, arcs one pixel wide, the turret left stock).
+  **What was done (round 4 build):**
+  - *Why Vent and Dust kept failing, found this round:* both hulls are pale, and (1) white or sand-coloured light added to a
+    pale hull does not show, (2) the darker tint under a shape did not show either on LOW: the LOW material lights a pale
+    hull past white, so a half-strength tint is still white. Both are now built on a DARK ground laid by the finish itself,
+    at full strength where it matters, and LOW applies the tint fuller and darker (`lvTk`, the alpha in `meshyLive`).
+  - *Vent Breaker:* each of the four louvred slots sits at the head of a dark exhaust channel inlaid in the deck; white
+    puffs of vapour leave the slot one after another and run down the channel, widening, with their shadow beside them;
+    every 3.2 s all four release pressure: the slots flare and a dense front of vapour runs the channels.
+  - *Dust Devil:* a whirlwind that wanders the deck in a figure of eight every 3.2 s (it used to turn about the tank's
+    middle, where the turret hid its eye): two arms wound about its eye, each a bright crest with a broad darker tail of
+    blown sand, fine streamers flowing round the eye inside them. No dots. On LOW the dark arms carry it (hull only).
+  - *Arc Charge:* bolts nearly twice as thick with a soft halo, a thinner fork, a faint flash of the plate the instant a bolt
+    lands.
+  - *The weapon* carries every finish at 0.7 of the hull's strength (was 0.55).
+  - *Turret cheeks:* fitted flush first (only the near-flat part of the turret's side; over its slopes only when nothing
+    flat holds the anchor: from behind the plate no longer leans on the turret like a board); a plate that does not cover
+    its manifest anchor is never chosen; a steel edge trim on Moonheart and a lighter one on Tranquillityite so the plate's
+    outline reads on a black turret and on the Lunar hull; a bolt in each corner on every tier.
+  - *Tried and taken out:* letting the cheek plate ride over rivets and panel lines as spaced armour to cover more of the
+    side. It made the plates no larger (the turret's own shape limits them, not its small details) and stood them off the
+    armour, so it was removed.
+  - *Not done (PROPOSALS 3 and 4):* one hand-designed cheek plate per weapon; a LIVE finish continuing over the plates.
+- **Round 4** (the last the brief allows): recorded here when it finishes.
 
 ### PROPOSALS (for the owner; nothing here is built)
 1. **Session 8: recolour two LIVE store cards to what the tank shows.** In a match Arc Charge LIVE is white-violet and Laser
@@ -9236,6 +9266,13 @@ not as evidence.
 2. **The Moonbeam's cheek anchors sit on its glowing emitter** (`meta.cheeks` in the manifest), so its TURRET plate covers
    part of the emitter. Moving a socket is not a looks-only change, so it was left. Proposed: move the two anchors about
    30 cm aft onto the armoured housing in the next asset pass.
+3. **6B-V2: a modelled TURRET plate per weapon.** The cheek plates are fitted by measurement (the largest flat patch at the
+   anchor, raked to the turret), which gives ten correct plates but not ten designs; three critics marked them below the
+   rest. A modelled plate per weapon (ten small Meshy parts in the asset pipeline, seated at the same anchors) is the step
+   that would lift them; it is asset work, outside this session's code-only scope.
+4. **6B-V2: the LIVE finish over a plate set.** A full plate set covers most of the hull's deck and sides, so a buyer with
+   both sees less of the LIVE finish. The plates are drawn by the same program, so the finish's light can continue over
+   their frames; it belongs with the plate finishes 6B-V2 already owns (one design pass for both), not here.
 
 ### Tests added or changed this session (and why)
 - **New:** `dev/tests/plates.mjs` (rules and manifest snapshots, the six looks, the code-built tank on every chassis, weapon and

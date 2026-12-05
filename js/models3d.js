@@ -1492,9 +1492,9 @@ const PLATE_LOOK=[null,
  {n:'Ferrite',base:'#a8683e',dark:'#3a2018',trim:'#8f979f',glow:null,ro:.86,me:.2,th:.026,gb:0,gk:0},
  {n:'Ilmenite',base:'#171b24',dark:'#0b0d13',trim:'#7f9cc4',glow:null,ro:.42,me:.85,th:.022,gb:0,gk:0},
  {n:'Armalcolite',base:'#5b6d84',dark:'#39465a',trim:'#a3b6ce',glow:'#57d2ea',ro:.5,me:.72,th:.022,gb:.55,gk:0},
- {n:'Tranquillityite',base:'#2a1d1d',dark:'#0f0a0a',trim:'#5a3028',glow:'#ff7a3d',ro:.42,me:.85,th:.022,gb:.4,gk:0},
+ {n:'Tranquillityite',base:'#2a1d1d',dark:'#0f0a0a',trim:'#96604c',glow:'#ff7a3d',ro:.42,me:.85,th:.022,gb:.4,gk:0},
  {n:'Selenite',base:'#cfc8ea',dark:'#6a629c',trim:'#f4f0ff',glow:'#d9c8ff',ro:.06,me:.55,th:.02,gb:.7,gk:0},
- {n:'Moonheart',base:'#0c0f17',dark:'#04050a',trim:'#2b3a55',glow:'#a8e4ff',ro:.1,me:.6,th:.024,gb:-.05,gk:1}];
+ {n:'Moonheart',base:'#0c0f17',dark:'#04050a',trim:'#8496b8',glow:'#a8e4ff',ro:.1,me:.6,th:.024,gb:-.05,gk:1}];
 // the atlas: 4 x 4 tiles. 0-5 the six minerals, 6 / 7 the Selenite / Moonheart set faces; 8-15 the same eight drawn for a long
 // strip (a fender cap). G, C, F: the gutter, chamfer and frame shares of a tile's border; PANEL / STRIP: how many times longer
 // than tall the inside of a tile is drawn for.
@@ -1564,6 +1564,7 @@ function plTexel(tier,set,s,t,dz){
    else{const g=Math.pow(Math.max(0,1-(dm-1.22)/.55),2)*.4;if(g>.01){col=mix(col,[150,200,255],Math.min(1,g*1.4));em=g;}}}
   if(inF){h=.5+.14*lip;const ln=1-Math.min(1,Math.abs(fe-.5)/(set?.09:.16));if(ln>0){if(set){em=.5*ln;col=mix(col,[214,236,255],.9*ln);}else col=mix(col,T,.5*ln);}}
  }
+ if((tier===3||tier===5||tier===6)&&bd<.05){if(bd<.03){const k=1-plSs(.016,.03,bd);h=Math.max(h,.5+.3*k);col=mix(col,tier===5?[150,150,170]:T,.8*k);em*=1-k;ro=ro+(.3-ro)*k;me=me+(.9-me)*k;}else ao-=.3*(1-plSs(.03,.05,bd));}   // a bolt in each corner: every plate is bolted on
  if(e<c0){col=mix(col,[6,6,8],.8);em=0;h=.08;ao=.7;}
  else if(e<c1){const k=(e-c0)/PL.C,w=plNoise(wx*5+1,wy*5+7);h=Math.min(h,.1+.4*k);   // the chamfer: worn toward its crest
   if(tier===1){const chip=plSs(.52,.8,plFbm(wx*1.9+3,wy*1.9+8))*plSs(.2,.9,k);col=mix(col,T,chip*.6);me=me+(.9-me)*chip;ro=ro+(.42-ro)*chip;}
@@ -1769,9 +1770,12 @@ function plCheeks(soup,D){
  const k=plClamp(D.w.width/.5,.8,1.3),C=D.C,st=.025,ha=.4*k,hb=.2*k,R={a0:-ha,a1:ha,b0:-hb,b1:hb,na:2*Math.round(ha/st),nb:2*Math.round(hb/st)};
  // cut as turret armour, not as a nameplate: raked back, raked forward or square, whichever this weapon's own side takes best (the first that is within a sixth of the largest)
  const maps=[(a,b)=>[a-.5*b,b*(1-.2*(a+ha)/(2*ha))],(a,b)=>[a+.5*b,b*(1-.2*(a+ha)/(2*ha))],(a,b)=>[a,b*(1-.2*(a+ha)/(2*ha))]];
- const o={floor:-.3,lim:.1,bump:.02,grad:1.5,minA:Math.round(.15/st),minB:Math.round(.07/st),maxA:Math.round(.66*k/st),maxB:Math.round(.32*k/st),at:[R.na>>1,R.nb>>1]};
+ const o={floor:-.3,lim:.1,bump:.02,grad:.75,minA:Math.round(.15/st),minB:Math.round(.07/st),maxA:Math.round(.66*k/st),maxB:Math.round(.32*k/st),at:[R.na>>1,R.nb>>1]};
  const fr=c=>({O:c,U:[1,0,0],V:[0,1,0],N:[0,0,Math.sign(c[2])||1]}),pair=C.length===2&&Math.abs(C[0][0]-C[1][0])<.03&&Math.abs(C[0][1]-C[1][1])<.03&&C[0][2]*C[1][2]<0;
- const best=frs=>{let pick=null,big=0;const all=maps.map(m=>plDrape(soup,frs,R,m,o)),ar=S=>S?(S[0].A1-S[0].A0)*(S[0].B1-S[0].B0)*(S[0].relaxed?.5:1):0;for(const S of all)big=Math.max(big,ar(S));for(const S of all)if(S&&!pick&&ar(S)>=big*.84)pick=S;return pick;};
+ // flush first (only the near-flat part of the side: grad .75), then over its slopes too; a plate that does not cover its anchor is no candidate
+ const best=frs=>{const ar=S=>(S[0].A1-S[0].A0)*(S[0].B1-S[0].B0)*(S[0].relaxed?.5:1),on=S=>S&&S[0].A0<=0&&S[0].A1>=0&&S[0].B0<=0&&S[0].B1>=0;
+  for(const grad of [.75,1.5]){const all=maps.map(m=>plDrape(soup,frs,R,m,Object.assign({},o,{grad}))).filter(on);let big=0;for(const S of all)big=Math.max(big,ar(S));for(const S of all)if(ar(S)>=big*.84)return S;}
+  return null;};
  const fits=pair?[best(C.map(fr))]:C.map(c=>best([fr(c)])),out=[];
  C.forEach((c,i)=>{const sd=Math.sign(c[2])||1,S=pair?fits[0]:fits[i];let sh=S&&S[pair?i:0];
   if(!sh)sh=plFlat([c[0],c[1],c[2]+sd*Math.min(0,plTop(soup,c,[0,0,sd]))],[1,0,0],[0,1,0],[0,0,sd],.2*k,.09*k);
