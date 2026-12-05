@@ -9207,5 +9207,13 @@ not as evidence.
   the first version's cores burned out to white). **The FRONT-at-its-socket rule was NOT loosened** when the rebuilt glacis
   plate ended up to 32 cm behind the nose socket: the lower nose plate (choice 4) was added so the plate sits at the socket
   again, within the same 13 cm as before.
+- **`live-finish-browser.py`: one measure replaced, no threshold moved.** "Each finish adds light on HIGH and on LOW" used to
+  compare the LIVE tank's total brightness with the static finish's. That sum is not the finish's light: a LIVE paint is
+  glossy (`shine:true` in PAINTS, Session 8's entries) and the rebuilt finishes tint pale paint darker under a line
+  (choice 17), so three finishes summed darker than their static versions while plainly lit. It now draws the same LIVE tank
+  at the same moment with the finish's gain and with it at zero and sums what the gain adds (still: more than zero, HIGH and
+  LOW). The 2D view failed "moves" honestly after the rebuild (the thinner shapes lay under the 2D turret disc): the 2D
+  drawing was fixed (shapes at least 1.3 px thick with a bright core, playing on the open deck ahead of the turret), the
+  test was left as it was.
 - **No existing test was skipped, deleted or loosened.** (Kept current below if the whole-list run finds one whose rule the
   brief changed.)

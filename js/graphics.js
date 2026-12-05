@@ -177,7 +177,7 @@ const LiveFinish=(()=>{
   if(fx==='rail'){const c=-.2+1.5*ease((t/1.9)%1);S.push([.5,-.5,.5,.012,0],[.5,.5,.5,.012,0]);if(c>0&&c<1)S.push([c,0,.014,.62,0],[Math.max(0,c-.05),-.5,.05,.03,0],[Math.max(0,c-.05),.5,.05,.03,0]);}
   else if(fx==='scan')S.push([.06+.88*(.5-.5*Math.cos(6.2831853*t/2.2)),0,.008,1,0]);
   else if(fx==='embers')for(let i=0;i<6;i++){const l=(t*.5+hh(i,1))%1;S.push([.15+.75*hh(i,2)-l*.18,(hh(i,3)*2-1)*.8,.022*Math.sin(Math.PI*l),.022*Math.sin(Math.PI*l)*2.2,.785]);}
-  else if(fx==='arcs'){const fr=Math.floor(t*8);for(let i=0;i<4;i++)if(hh(i,fr)>.7)S.push([.15+.7*hh(i+9,fr),(hh(i+5,fr)*2-1)*.7,.13,.02,hh(i+3,fr)*3.14]);}
+  else if(fx==='arcs'){const fr=Math.floor(t*8);for(let i=0;i<4;i++)if(hh(i,fr)>.7)S.push([.15+.7*hh(i+9,fr),(hh(i+5,fr)*2-1)*.7,.13,.04,hh(i+3,fr)*3.14]);}   // .04: a bolt is over a pixel thick on the 2D view's small tank
   else if(fx==='steam')for(let i=0;i<4;i++){const l=(t*.38+hh(i,1))%1,k=.1*Math.sin(Math.PI*l);S.push([.2+.6*hh(i,2)-l*.14,(hh(i,3)*2-1)*.7,k,.03,0]);}
   else if(fx==='dust')for(let i=0;i<4;i++){const a=6.2831853*(t/3.2+i*.25);S.push([.48+.26*Math.cos(a),.7*Math.sin(a),.09,.025,a+1.5708]);}
   return S;
@@ -198,8 +198,10 @@ const LiveFinish=(()=>{
  }
  // the 2D view (js/render.js drawTankPx): the same shapes inside the hull plate (the caller has clipped to it). r: the tank's radius
  function draw2d(ctx,r,fx){
-  const F=T[fx];if(!F)return;tick();const S=shapes(fx,clock.value);ctx.fillStyle=F.a;ctx.globalAlpha=fx==='steam'||fx==='dust'?.5:.85;
-  for(const s of S){ctx.save();ctx.translate((-1.05+2.17*s[0])*r,s[1]*.56*r);ctx.rotate(s[4]);ctx.fillRect(-s[2]*2.17*r,-s[3]*.56*r,s[2]*4.34*r,s[3]*1.12*r);ctx.restore();}
+  const F=T[fx];if(!F)return;tick();const S=shapes(fx,clock.value);ctx.globalAlpha=fx==='steam'||fx==='dust'?.7:.9;
+  // the 2D tank is a few dozen pixels long: a shape is drawn at least 1.3 px thick and 3 px long, with a bright core, or it would not show
+  // and a small shape plays on the open deck ahead of the turret (the 2D turret disc and the core sockets cover the rest of the hull)
+  for(const s of S){const hl=Math.max(1.5,s[2]*2.17*r*(s[2]<.3?.7:1)),hw=Math.max(.65,s[3]*.56*r*1.6);ctx.save();const sm=s[2]<.3&&s[3]<.5;ctx.translate((-1.05+2.17*(sm?.58+.38*s[0]:s[0]))*r,s[1]*(sm?.8:1)*.56*r);ctx.rotate(s[4]);ctx.fillStyle=F.a;ctx.fillRect(-hl,-hw,hl*2,hw*2);ctx.fillStyle=F.b;ctx.fillRect(-hl*.7,-hw*.4,hl*1.4,hw*.8);ctx.restore();}
   ctx.globalAlpha=1;
  }
  return {T,WRAP,glsl,uniforms,tick,clock,shapes,kit,draw2d,of:fx=>T[fx]||null,low(U){if(U.uLive&&U.uLive.low)U.uLive.value.y=-U.uLive.low;},hold(t){fixed=t===undefined?null:t;}};

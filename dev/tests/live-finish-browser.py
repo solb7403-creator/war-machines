@@ -31,11 +31,13 @@ LIB=r"""()=>{
   shot(sp,hold,o){LiveFinish.hold(hold);const cv=document.createElement('canvas');cv.width=300;cv.height=230;const x=cv.getContext('2d');artTank(x,300,230,LT.spec(sp),3,Object.assign({az:.9,el:.75,t:1.3,z:.8},o));LiveFinish.hold();return x.getImageData(0,0,300,230).data;},
   diff(a,b,k){let n=0;for(let i=0;i<a.length;i+=4)if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>(k||30))n++;return n;},
   edge(a,b){let n=0,cover=0;for(let i=3;i<a.length;i+=4){const x=a[i]>40,y=b[i]>40;if(x!==y)n++;if(x)cover++;}return [n,cover];},
-  light(a){let s=0;for(let i=0;i<a.length;i+=4)if(a[i+3]>40)s+=Math.max(a[i],a[i+1],a[i+2]);return s;},
+  // the light a finish adds: the same LIVE tank at the same moment, drawn with the finish's gain and then with it at zero (the
+  // paint, its gloss and the tint under the lines are the same in both, so the difference is the finish's light alone)
+  added(sp,hold){const F=LiveFinish.T[PAINTS[sp.paint].fx],g=F.gain,l=F.low,a=LT.shot(sp,hold);F.gain=1e-6;F.low=1e-6;let b;try{b=LT.shot(sp,hold);}finally{F.gain=g;F.low=l;}let s=0;for(let i=0;i<a.length;i+=4)s+=Math.max(0,Math.max(a[i],a[i+1],a[i+2])-Math.max(b[i],b[i+1],b[i+2]));return s;},
   meshes(T){const out=[];T.g.traverse(o=>{if(o.isMesh)out.push(o);});return out;},
  };return true;}"""
 ANIM=r"""([k,t0,t1,sp])=>{const live=Object.assign({paint:k+'_live'},sp),stat=Object.assign({paint:k},sp),a=LT.shot(live,t0),b=LT.shot(live,t1),c=LT.shot(stat,t0),d=LT.shot(stat,t1),a2=LT.shot(live,t0);
- return {moves:LT.diff(a,b),repeat:LT.diff(a,a2),still:LT.diff(c,d),more:LT.diff(a,c),edge:LT.edge(a,c),edge2:LT.edge(b,c),light:[LT.light(a),LT.light(b),LT.light(c)]};}"""
+ return {moves:LT.diff(a,b),repeat:LT.diff(a,a2),still:LT.diff(c,d),more:LT.diff(a,c),edge:LT.edge(a,c),edge2:LT.edge(b,c),light:[LT.added(live,t0),LT.added(live,t1)]};}"""
 STRUCT=r"""()=>{const out={};
  const mk=s=>buildTank(LT.spec(s),artR().mats),info=T=>LT.meshes(T).map(m=>({g:m.geometry.uuid,key:m.material.customProgramCacheKey?m.material.customProgramCacheKey():'',live:m.userData.meshy&&m.userData.meshy.U.uLive?[m.userData.meshy.U.uLive.value.x,m.userData.meshy.U.uLive.value.y]:null,kind:m.userData.meshy?m.userData.meshy.kind:null,clock:m.userData.meshy?m.userData.meshy.U.uLiveT===LiveFinish.clock:null}));
  out.stock=info(mk({}));out.stat=info(mk({paint:'grid'}));out.live=info(mk({paint:'grid_live'}));out.lunar=info(mk({paint:'arc_live',lunar:true}));out.q=R3.q;
@@ -87,7 +89,7 @@ async def main():
                     ok(r['still']==0,tag+': the earned static finish stands still',r['still'])
                     ok(r['more']>120,tag+' shows clearly more than the earned static finish',r['more'])
                     ok(r['edge'][0]==0 and r['edge2'][0]==0 and r['edge'][1]>3000,tag+': the outline is exactly the static tank\'s outline',r['edge'],r['edge2'])
-                    if not sp:light[(q,k)]=max(r['light'][0],r['light'][1])-r['light'][2]
+                    if not sp:light[(q,k)]=max(r['light'])
             s=await pg.evaluate(STRUCT)
             ok(len(s['live'])==len(s['stat'])==len(s['stock']) and [m['g'] for m in s['live']]==[m['g'] for m in s['stat']],q+': a LIVE tank is the same meshes as the static one (nothing added)',len(s['live']),len(s['stat']))
             ok([m['key'] for m in s['live']]==[m['key'] for m in s['stock']],q+': LIVE and stock share one shader program')
@@ -113,7 +115,10 @@ async def main():
                 ok(sr['pay']==0,'no checkout was started for a LIVE finish',sr['pay'])
             ok(not errs,'no page errors',errs[:4]);await b.close()
         # LOW is the lighter version (lower gain and no second layer: live-finish.mjs holds the table); HIGH and LOW light a
-        # surface through different materials, so their pictures are not compared with each other: each must simply be lit
+        # surface through different materials, so their pictures are not compared with each other: each must simply be lit.
+        # The light is measured against the same LIVE tank with the finish's gain at zero, not against the static finish: a LIVE
+        # paint is glossy (PAINTS shine) and a pale hull is tinted darker under a line, so the two tanks' total brightness
+        # says nothing about the finish's own light
         for k in LIVE:ok(light[('low',k)]>0 and light[('high',k)]>0,'%s adds light to the tank on HIGH and on LOW'%k,light[('low',k)],light[('high',k)])
         # the code-built fallback tank
         for q in ('high','low'):

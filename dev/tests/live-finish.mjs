@@ -44,7 +44,7 @@ ok(/\}else\{[^}]*6\.2831853\*t\/2\.2/.test(g),'the scan line sweeps on the clock
 ok(g.includes('if(uLive.x<.5)return vec4(0.);'),'a tank without a LIVE finish gets no light at all (same program, zero work shown)');
 // ---- 3. LOW and reduced motion ----
 {const U={uLive:{value:{y:1.3},low:1}};LF.low(U);ok(U.uLive.value.y===-1,'LOW: the gain is the row\'s LOW gain, flagged for the lighter pattern');const U0={uLive:{value:{y:0},low:0}};LF.low(U0);ok(U0.uLive.value.y===0,'LOW leaves a tank without a LIVE finish alone');}
-ok(/lite=step\(uLive\.y,0\.\)/.test(g)&&(g.match(/\(1\.-lite\)/g)||[]).length>=2,'LOW drops the second layers (the counter swirl, the scan grid)');
+ok(/lite=step\(uLive\.y,0\.\)/.test(g)&&(g.match(/\(1\.-lite\)/g)||[]).length>=2,'LOW drops the second layers (the trail behind the chevrons, the bolt\'s fork, the glints, the faint always-on grid)');
 LF.hold(2.5);LF.tick();ok(LF.clock.value===2.5,'tests and captures can hold the clock');LF.hold();
 {const c2=createContext({console,Math,Date,matchMedia:()=>({matches:true})});c2.globalThis=c2;runInContext(read('js/graphics.js')+';globalThis.LF=LiveFinish;',c2);c2.LF.tick();const a=c2.LF.clock.value;c2.LF.tick();ok(a===1.24&&c2.LF.clock.value===1.24,'reduced motion: one still frame of the pattern');}
 // ---- 4. fair ----
