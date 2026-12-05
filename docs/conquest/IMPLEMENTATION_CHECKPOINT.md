@@ -9066,11 +9066,14 @@ If your context was cleared, read `docs/conquest/audit/SESSION_06BV1_BRIEF.md` f
     `dev/tests/plates-capture.py`; "before" pictures `docs/session6bv1/before/`; **critic round 1** (`docs/session6bv1/r1`;
     result and the rebuild it caused: "Critic rounds" below).
   - **All four critic rounds done** (A: B, B: C+; "Critic rounds" below, with what stayed open). No more critic rounds.
-  - **Next, in order:** (2) the whole test list of the brief (every CI command and browser test, perf.py,
+  - **Both reviewers have reported** ("Reviewers" below): four blockers (Vent Breaker's look, Dust Devil's look, a dropped
+    LOW-against-HIGH check, a stall painting plate looks at a match's first frame). **All four are fixed and pushed**
+    (commit `2de2e31d`); `live-finish-browser.py` (209 checks) and `plates-browser.py --conquest` (4024 checks) pass on it.
+  - **Next, in order:** (2) the whole test list of the brief on the fixed code (every CI command and browser test, perf.py,
     arena-perf.py, weather-browser.py, weather-perf.py, legendary-browser.py, conquest-session6b.py, the full
-    login-tank-browser.py matrix) and the final captures at five sizes to `docs/session6bv1/final`; (3) two reviewers (2 on
-    Opus), fix blockers, one re-review; (4) release (`dev/bump.sh`, PR, `auto-release`, verify Worker and Pages, ROADMAP
-    split, release record here).
+    login-tank-browser.py matrix) and the re-captured LIVE sheets and match shots in `docs/session6bv1/final`; (3) the ONE
+    re-review the brief allows; (4) release (`dev/bump.sh`, PR, `auto-release`, verify Worker and Pages, ROADMAP split,
+    release record here).
   - **Scratch to remove before release:** the git worktree at the session scratchpad `base/` (`git worktree prune` is enough
     in a new container).
 
@@ -9151,9 +9154,10 @@ not as evidence.
     model's paint mask), fading out where a surface turns edge-on to the viewer: small sparks drifting up the scorched
     plates (Meteor Scorch); rails in dark inlaid channels on the deck and along each side, a bright bar racing them tail to
     nose every 1.9 s (Maglev Runner); one thin forked bolt snapping across a plate, then another elsewhere (Arc Charge);
-    louvred vent slots in the deck, each breathing puffs of vapour that travel aft (Vent Breaker); two broad bands of blown
-    sand turning about the tank's middle every 3.2 s (Dust Devil); a hairline sweeping the hull every 2.2 s with a fine grid
-    lighting up just behind it (Laser Grid). (The Maglev, Vent and Dust patterns are the round 3 versions: "Critic rounds".) No particle, no extra mesh, no new program, no extra draw call. Reason: the budgets, and the fairness
+    a gunmetal deck with louvred vent slots, each breathing round puffs of white vapour that drift aft, swell and thin out
+    (Vent Breaker); three arms of blown sand turning about the tank's middle every 3.2 s on a deck of darker sand (Dust
+    Devil); a hairline sweeping the hull every 2.2 s with a fine grid
+    lighting up just behind it (Laser Grid). (Maglev is the round 3 version; Vent and Dust are the versions built after the looks reviewer failed them: "Reviewers".) No particle, no extra mesh, no new program, no extra draw call. Reason: the budgets, and the fairness
     line: light on the surface cannot hide, blur or enlarge the outline (the test compares the outline pixel for pixel with
     the static finish).
 16. **`js/meshy3d.js` is edited in one place only** (the shared program's shader text and uniforms, lines ~211-300; Session
@@ -9276,6 +9280,112 @@ not as evidence.
   to 5: they need modelled parts or effects above the surface, which this session's rules (no new program, no extra draw,
   the outline never changes) rule out.
 
+### Reviewers (two fresh, independent, read-only; Dec 5, 2026)
+Both judged commit `e94a73f8` (the code of `9da6ee3c` plus the final pictures). Neither had any part in the build.
+- **Reviewer 1, looks: plates PASS (grade B); LIVE FAIL on two of six.**
+  - A1 plates built for each model: PASS (hull B+, turret cheeks C: "the same flat black tile with a diamond everywhere";
+    badge-sized lower nose plates on titan 2, titan 1, vanguard 0; the Moonbeam's plate covers its emitter, PROPOSAL 2).
+  - A2 tiers readable: PASS at every size, HIGH and LOW (Armalcolite A-, Tranquillityite A-, Moonheart B+, Ilmenite B,
+    Ferrite C+ "wooden planks or brick, not rust", Selenite C "lilac mosaic tile; no fresnel sheen visible in a still").
+  - A3 sets read as sets: PASS, weak (B-: the set-only cue is a hairline frame, invisible at phone size).
+  - A4 inside the silhouette: PASS. C1 five sizes, phone and computer, the Telegram-like 390x700: PASS, nothing broken.
+  - B1 each animates and matches its card: **FAIL** (4 of 6: Vent Breaker "faint grey smears, no steam, nearly identical
+    across its frames"; Dust Devil "a wandering dark-brown mottled stain plus a cream blob on the turret").
+  - B2 premium: **FAIL** overall C+ (Grid B+, Arc B, Scorch B-, Maglev C+, Dust C-, Vent D).
+  - B3 fair: PASS, with one risk: Dust Devil's dark-rimmed patch looked like the game's own damage scorch (`js/fx3d.js`
+    `wear`).
+  - C2 the bar "exceptional": **FAIL**; meets a professional bar on the hull plates in Armalcolite, Tranquillityite and
+    Moonheart, on Laser Grid and Arc Charge; not on the turret cheeks, Ferrite, Selenite, Maglev, Dust, Vent.
+  - C3 honesty of this checkpoint: PASS (research limits stated, critic grades reported as given, no playtest or enjoyment
+    claimed). **Blockers: Vent Breaker; Dust Devil.**
+- **Reviewer 2, nothing else changed (ran on Opus): FAIL on two blockers; the gameplay, simulation, economy and Session 8
+  boundary items PASS.**
+  - 1 stats PASS (no hunk in `js/rules.js`, `core.js`, `ui.js`, `game.js`, `match.js`, `net.js`, `pvp.js`, `css/`,
+    `worker/`; PLATE pinned by hash in `plates.mjs`). One stray file: a test had rewritten
+    `docs/conquest-session-2/earned-defense.json` in a wip commit (evidence, not code): **reverted to main's**.
+  - 2 hitboxes, sockets, muzzles PASS (manifest pinned by hash; "inside the silhouette" is tested as inside the model's
+    bounding box plus the plate's own 2 to 3 cm, as choice 9 says).
+  - 3 PvP and the simulation PASS (the Worker's simulation bundle includes none of the changed files; no `Math.random` in
+    the visuals; the server sanitises paint).
+  - 4 fairness PASS (no vertex, alpha or depth change; outline pixel-equal in the test; one wall clock). Note: the 40
+    degree hue rule is applied to Arc and Grid only; Maglev's cyan is 24 degrees from team blue and Scorch's orange 28
+    from enemy red. **Why those two stand** (creative director): they are the earned finishes' own trim colours, already
+    in matches on the static versions, and the store cards' colours (the brief: match the card); they are thin lines and
+    points, never a wash; Arc and Grid were moved because their card colours ARE the two team colours.
+  - 5 budgets: PASS on draws and programs, FAIL on how it was described (the three perf tools assert nothing and never
+    fit a plate or a LIVE paint; the two 3v3 matches compared by `plates-browser.py` were unseeded; the full case, set and
+    LIVE together, was never measured in one match). **Fixed: "Budgets" below.**
+  - 6 LIVE unsellable PASS (`rules.js` untouched: `only:'soon'`, no price field; `ecoPrice`, `ecoGrant`, `ecoLoadout`
+    refuse them; the test path is a direct `u.paint` assignment from tests).
+  - 7 Session 8 boundary PASS (`css/app.css`, `core.js`, `rules.js`, `ui.js`: no hunk; `js/meshy3d.js`: the shared
+    program only, the town material lines untouched; a trial merge with Session 8's branch shows no conflict there).
+    Side effect noted: the store's 2D paint thumbnail (drawn by `drawTankPx`) now shows a LIVE finish's shapes.
+  - 8 tests: **FAIL**: "LOW is lit, and no brighter than HIGH" had been replaced by "lit on both" without a record here
+    while results showed HIGH weaker than LOW. Also unrecorded: two structure counts in the rewritten plates test.
+  - 9 regressions: correctness edge cases PASS (no THREE, no sockets, the stub when `graphics.js` is missing, context
+    loss, a tank with no plates and no LIVE draws as before); **FAIL on a risk**: every plate look was painted texel by
+    texel on the main thread the first time it was shown.
+  - 10 owner rules PASS apart from item 8 (Rule 2). No secrets; no model identifier in code.
+  **Blockers: the dropped check; the paint stall.**
+- **The four blockers and what was done** (creative director; each choice with its reason):
+  1. **Vent Breaker, rebuilt.** Cause: the paint is dark grey (`#4a4f52`) but the studio lights it to pale silver, and
+     white vapour on pale silver does not show; four critic rounds of ever-darker "bays" under thin wisps read as smears.
+     Now the whole deck (up-facing hull faces) is tinted to the paint's own gunmetal, a matt colour, not a light, and the
+     vapour is drawn as the store card draws it: round puffs of mint-white vapour leave each of four louvred slots, drift
+     aft, swell and thin out (two alive per slot, 2.6 s each; LOW: one), and a slot's louvres flare as each puff leaves.
+     Reason: pale on dark reads at chase distance, and puffs that travel a third of the hull are plainly moving.
+  2. **Dust Devil, rebuilt.** The wandering eye with its dark tail (the "stain", and the damage look-alike) is gone. The
+     deck is tinted to the paint's own darker sand, uniformly; three arms of light sand wind about the middle of the hull
+     (on the weapon, about its pivot) and turn once every 3.2 s like the card's swirl, a bright crest leading each, fine
+     streamers and grains inside. On the turret the arms are thin sand-coloured streaks (the weapon takes 55% of the tint
+     under a streak, no deck tint): no blob. Reason: a uniform deck has no rim to read as scorch; sand lighter than its
+     ground is what the card shows.
+  3. **"LOW no brighter than HIGH" restored, and the product changed to meet it** (`live-finish-browser.py`, the same
+     wording and the same 1.02 factor, on the measure that isolates the finish's own light). It failed on five of six
+     when restored (LOW added up to 1.95 times HIGH's light on screen: LOW has no tone mapping and a darker tint under a
+     shape). The LOW strengths in `LiveFinish.T` were lowered until it held: rail 1 to .34, arcs 1.2 to .54, steam .85 to
+     .5, dust .8 to .2, scan 1.05 to .75 (Dust Devil's HIGH raised 1.05 to 1.3 with its deck). Measured LOW / HIGH after:
+     scorch .93, maglev .93, arc .90, vent .92, devil .93, grid .91. LOW was then looked at again at 390x844 and
+     1920x1080: every finish still plainly animated ("moves" and "more than static" are still asserted on LOW).
+     **This is the record the reviewer asked for: the check was wrong to drop; the brief says "LOW lighter".**
+  4. **The paint stall, measured and removed.** Measured in the game (Chromium, this container): 35 to 120 ms a 256 px
+     tile on a computer (1.09 s for all 16 looks), and about the same per 128 px tile on a phone four times slower; a
+     mixed-tier 3v3 can need twelve at its first frame. Now a tile is painted in rows: `plWarm` paints all 16 a few rows
+     at a time while the page is idle (`requestIdleCallback`, or 3 ms every 40 ms where the browser has none; 1.5 ms
+     slices when the page is busy), starting 1.5 s after the 3D renderer is up or at the first plate drawn; a tile needed
+     sooner is finished on the spot. Measured after: all 16 painted 3.2 s after the renderer is ready (16.9 s at four
+     times slower with 256 px tiles), the longest main-thread gap 35 ms (87 ms throttled), and asking for all 16 then
+     costs 0.2 to 0.5 ms. The picture is byte for byte the same (`plates.mjs`, 1,684,334 checks). Hex colours are parsed
+     once, not four times a texel. Cost stated plainly: the four atlas maps (16 MB on a computer, 4 MB on a phone) are
+     now allocated for every 3D player a few seconds after load, not at the first plate. **Not done:** the code-built
+     fallback tank's plate kit (about 300 ms per tier per hull, reviewer 2's timing) is still built on the spot; that tank
+     only appears when the Meshy models fail to load. Open item.
+- **Non-blocking notes, each handled or recorded:**
+  - `plates-browser.py`'s 3v3 comparison now runs one seeded match three times (bare, six Moonheart sets, six Moonheart
+    sets with a LIVE finish on every tank) and asserts the full case too.
+  - The code-built tank's LIVE shapes use one geometry per finish and hull size, shared (it was one per tank and never
+    released by the match view); the 2D view's LIVE shapes now multiply the caller's alpha (a ghosted tank stays ghosted).
+  - The duplicate paths in `conquest-check.yml` are removed.
+  - Left as they are, recorded: the store's 2D thumbnail of a LIVE paint shows the finish's shapes (it is the 2D tank
+    drawing; "in every view"); the LIVE shader text compiles into every Meshy program, the town's included (compile time
+    only, one program for all).
+  - Reviewer 1's weaker marks that are not blockers stay open and are listed under "Open items": turret cheeks C,
+    Selenite C, Ferrite C+, the set cue B-, the small lower nose plates, the Moonbeam plate over its emitter.
+  - Evidence gaps reviewer 1 named (no pictures of plates in Conquest, on the login and town tank, in the 2D view, on the
+    fallback tank, of the seat highlight or of the Moonheart pulse over time): those are held by `plates-browser.py`
+    (every one of them is an asserted case there), not by pictures.
+- **Re-review (the one the brief allows):** see "Re-review" below once it has run.
+
+### Budgets (the brief: every tank of a full team match in a Moonheart set and a LIVE finish, HIGH and LOW)
+- **Measured in one seeded 3v3, the same match three times** (`plates-browser.py`, asserted): bare 60 draws; six Moonheart
+  sets 72; six Moonheart sets with a LIVE finish on every tank 72. Programs: 17 on HIGH, 15 on LOW, none added by plates
+  or by LIVE (asserted as a subset of the bare match's programs). So the full case costs 12 draws (two per tank: body
+  plates, cheek plates) and no program; a LIVE finish costs no draw and no program (it is inside the tank's own shader).
+- **What `perf.py`, `arena-perf.py` and `weather-perf.py` hold, stated honestly:** they assert nothing (they print frame
+  times, draw calls and programs) and they never fit a plate or a LIVE paint, so they cannot by themselves show the
+  budget. They were run on this branch with the whole list; their numbers are under "Whole test list" below.
+- Software-renderer frame times are relative only; no optimisation loop was run; no resolution or quality was lowered.
+
 ### PROPOSALS (for the owner; nothing here is built)
 1. **Session 8: recolour two LIVE store cards to what the tank shows.** In a match Arc Charge LIVE is white-violet and Laser
    Grid LIVE is magenta-violet (choice 20: their cards' blue and red are the two team colours). The cards
@@ -9314,12 +9424,15 @@ not as evidence.
   the first version's cores burned out to white). **The FRONT-at-its-socket rule was NOT loosened** when the rebuilt glacis
   plate ended up to 32 cm behind the nose socket: the lower nose plate (choice 4) was added so the plate sits at the socket
   again, within the same 13 cm as before.
-- **`live-finish-browser.py`: one measure replaced, no threshold moved.** "Each finish adds light on HIGH and on LOW" used to
+- **`live-finish-browser.py`: "LOW is lit, and no brighter than HIGH" was dropped in round 4 and is RESTORED** (reviewer 2,
+  blocker 1; "Reviewers" above): same wording, same 1.02 factor; the LOW strengths were lowered until it holds. What
+  follows describes the measure only, which stays replaced:
+- **`live-finish-browser.py`: one measure replaced.** "Each finish adds light on HIGH and on LOW" used to
   compare the LIVE tank's total brightness with the static finish's. That sum is not the finish's light: a LIVE paint is
   glossy (`shine:true` in PAINTS, Session 8's entries) and the rebuilt finishes tint pale paint darker under a line
   (choice 17), so three finishes summed darker than their static versions while plainly lit. It now draws the same LIVE tank
-  at the same moment with the finish's gain and with it at zero and sums what the gain adds (still: more than zero, HIGH and
-  LOW). The 2D view failed "moves" honestly after the rebuild (the thinner shapes lay under the 2D turret disc): the 2D
+  at the same moment with the finish's gain and with it at zero and sums what the gain adds (more than zero on both, and
+  LOW's no more than 1.02 times HIGH's). The 2D view failed "moves" honestly after the rebuild (the thinner shapes lay under the 2D turret disc): the 2D
   drawing was fixed (shapes at least 1.3 px thick with a bright core, playing on the open deck ahead of the turret), the
   test was left as it was.
 - **`live-finish.mjs`: the colour check follows choice 20.** "The tank's light is the store card's colour" still holds for
@@ -9330,5 +9443,12 @@ not as evidence.
   draw call more than the same match in static finishes" compared two different random matches, so it failed once (58
   against 60) on what happened to be on screen, not on the finishes. Both matches now run from one fixed random seed (same
   spawns, bots and shots); the rule (`LIVE <= static`) is unchanged and now measures only the finishes (60 / 60).
+- **Two structure counts in the rewritten plates test, recorded late** (reviewer 2): "FRONT has at least 2 tiles, LEFT at
+  least 3" became "at least 1 plate per slot", and "a cheek plate has at least 64 vertices" became "at least 16". The
+  first build made a plate from 64-vertex tile boxes; the rebuild makes one draped sheet per plate, whose smallest grid
+  is 4 by 4. The counts follow the geometry's unit; what they guard (a plate exists on every slot, the same on both
+  sides) is unchanged.
+- **`plates-browser.py`: the 3v3 comparison is one seeded match** (as in `live-finish-browser.py`), and a third run adds
+  the brief's full case (Moonheart sets and LIVE finishes together): no program, at most two draws per tank.
 - **No existing test was skipped, deleted or loosened.** (Kept current below if the whole-list run finds one whose rule the
   brief changed.)
