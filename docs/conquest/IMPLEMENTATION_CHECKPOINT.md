@@ -9415,6 +9415,32 @@ Both judged commit `e94a73f8` (the code of `9da6ee3c` plus the final pictures). 
   budget. They were run on this branch with the whole list; their numbers are under "Whole test list" below.
 - Software-renderer frame times are relative only; no optimisation loop was run; no resolution or quality was lowered.
 
+### Open items (honest; none hidden, none blocking the release)
+The brief's bar is "exceptional, professional, stands out". The critics' and reviewers' final marks are B overall for the
+plates and B+ to B- for the six finishes: good, built for each model, fair and inside every budget, but **not yet
+exceptional**. Nobody has played with them: every mark here is from captured pictures and automated tests, none from a
+person playing a match (owner rule 1: simulated and captured results are not proof of enjoyment).
+- **Plates (A).** The TURRET cheek plates are the weakest part (critics: C; ten correct fitted plates, not ten designs:
+  PROPOSAL 3). Selenite reads as pale glass but its fresnel sheen is modest at chase distance (C); Ferrite reads as rust
+  but plain (C+). The set cue of a full Selenite or Moonheart set (a lit line round each plate, all breathing together)
+  reads in the garage and less at match distance (B-). The lower nose plates are small on the short-nosed hulls. The
+  Moonbeam's TURRET plate covers part of its emitter (PROPOSAL 2). On the code-built fallback tank only (no Meshy model
+  loaded), building a plate kit costs about 300 ms per tier per hull the first time.
+- **LIVE finishes (B).** Vent Breaker's tank is much darker from above than its static version (a paint tint under the
+  vapour; fair by the brief's line, but the owner should look before it goes on sale). Dust Devil on LOW is the weakest of
+  the six. Vent Breaker's steam is hard to pick out at match distance under a full plate set (PROPOSAL 4). From the front
+  on HIGH the polished track guards mirror the studio, so Vent Breaker's and Dust Devil's bodies read paler there than on
+  LOW. Laser Grid shows a broad pink flare on one small tank in the 390x844 HIGH match shot (the line's halo at range).
+  Arc Charge and Laser Grid differ in hue from their store cards on purpose (choice 20, PROPOSAL 1). Steam and dust drawn
+  on the surface cannot match skins whose effect rises above it (PROPOSAL 5).
+- **Seen in the captures, older than this session, not changed:** the game's black damage disc has low contrast on a dark
+  deck (already true of Meteor Scorch and Laser Grid static; health bars carry it); a speckle on the hull's rear grille;
+  the SHIELD button overlaps the tank at 320x568; MYSTERY BOX labels over the minimap; Arc Charge's royal-blue paint
+  (Session 8's PAINTS entry) is close to the team blue.
+- **Not measured:** frame rate on a real phone (the test machine draws with a software renderer; its frame times are
+  relative only). The three perf tools assert nothing and never fit a plate or a LIVE paint ("Budgets").
+- `gear-browser.py` fails on main from an old expectation (Checkpoint 45 open item); not this session's, not run as a gate.
+
 ### PROPOSALS (for the owner; nothing here is built)
 1. **Session 8: recolour two LIVE store cards to what the tank shows.** In a match Arc Charge LIVE is white-violet and Laser
    Grid LIVE is magenta-violet (choice 20: their cards' blue and red are the two team colours). The cards
