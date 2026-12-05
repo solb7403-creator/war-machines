@@ -1631,16 +1631,17 @@ function plRow(soup,fr,cu,cv,hu,hv,cols,rows,o){
  o=o||{};const N=plUnit(fr.N),U=plUnit(plCross(fr.up,N)),V=plCross(N,U),O=fr.O,top=plTop(soup,O,N),F=plField(soup,O,U,V,N,cu-hu-.02,cu+hu+.02,cv-hv-.02,cv+hv+.02),gap=o.gap===undefined?.016:o.gap,out=[];
  const a=(2*hu-gap*(cols-1))/cols/2,b=(2*hv-gap*(rows-1))/rows/2,lu=o.sym?0:o.tilt?o.tilt[0]:.84,lv=o.tilt?o.tilt[1]:.84;
  for(let j=0;j<rows;j++){const row=[];
-  for(let i=0;i<cols;i++){const u=cu-hu+a+i*(2*a+gap),v=cv-hv+b+j*(2*b+gap),P=plSamples(F,u,v,a,b,o.floor===undefined?-.6:o.floor);if(P.length<(o.need||7))continue;const g=plSlope(P);if(g)row.push({u,v,P,g});}
+  for(let i=0;i<cols;i++){const u=cu-hu+a+i*(2*a+gap),v=cv-hv+b+j*(2*b+gap),P=plSamples(F,u,v,a,b,o.floor===undefined?-.6:o.floor);if(P.length<(o.need||7))continue;const g=plSlope(P);if(g)row.push({u,v,P,g,i});}
   if(!row.length)continue;
   const gu=Math.max(-lu,Math.min(lu,plMedian(row.map(t=>t.g[0])))),gv=Math.max(-lv,Math.min(lv,plMedian(row.map(t=>t.g[1]))));
   for(const t of row)Object.assign(t,plLift(t.P,gu,gv,o.hang));
   // tiles of a row that seat within a finger of each other share one height: a clean run of plates
-  const dm=plMedian(row.map(t=>t.d+gu*t.u));for(const t of row)if(Math.abs(t.d+gu*t.u-dm)<.022){const nd=dm-gu*t.u;t.sink=Math.min(.1,Math.max(0,t.sink+nd-t.d));t.d=nd;}
+  const dm=plMedian(row.map(t=>t.d+gu*t.u));for(const t of row)if(Math.abs(t.d+gu*t.u-dm)<.022||o.hang&&t.d+gu*t.u<dm){   // a hanging skirt is one straight run: a tile over a recess (between two wheels) hangs on the run's line
+   const nd=dm-gu*t.u;t.sink=Math.min(.1,Math.max(0,t.sink+nd-t.d));t.d=nd;}
   for(const t of row){if((o.lim!==undefined&&t.d>o.lim)||(o.min!==undefined&&t.d<o.min))continue;
    const eu=plUnit([U[0]+gu*N[0],U[1]+gu*N[1],U[2]+gu*N[2]]),w=[V[0]+gv*N[0],V[1]+gv*N[1],V[2]+gv*N[2]],n=plUnit(plCross(eu,w)),ev=plCross(n,eu);
    const A=a*Math.hypot(1,gu),B=b*Math.hypot(1,gv),over=t.d+A*Math.abs(eu[0]*N[0]+eu[1]*N[1]+eu[2]*N[2])+B*Math.abs(ev[0]*N[0]+ev[1]*N[1]+ev[2]*N[2])-top;if(over>0)t.d-=over;   // looks only: stay inside the model's outline
-   out.push({c:[O[0]+t.u*U[0]+t.v*V[0]+t.d*N[0],O[1]+t.u*U[1]+t.v*V[1]+t.d*N[1],O[2]+t.u*U[2]+t.v*V[2]+t.d*N[2]],eu,ev,n,a:a*Math.hypot(1,gu),b:b*Math.hypot(1,gv),sink:t.sink,N});}}
+   out.push({c:[O[0]+t.u*U[0]+t.v*V[0]+t.d*N[0],O[1]+t.u*U[1]+t.v*V[1]+t.d*N[1],O[2]+t.u*U[2]+t.v*V[2]+t.d*N[2]],eu,ev,n,a:a*Math.hypot(1,gu),b:b*Math.hypot(1,gv),sink:t.sink,N,i:t.i,j});}}
  return out;
 }
 // the sockets and measured dimensions of what the plates seat on: the Meshy manifest's own (meta.plateSockets, meta.cheeks), or
@@ -1665,18 +1666,23 @@ function plTiles(part,b,ctx,tier,slot){
   if(slot===0){   // FRONT: rows of tiles down the front deck and glacis, from the nose back toward the turret, each row on its own slope
    const o=D.o,len=D.x1-D.x0,hw=Math.min(o.trackZ*.86,o.trackZ+o.trackW/2-Math.max(.07,Math.min(.17,o.trackW*.6))-.03),dp=Math.min(.21*len,.62),xf=D.x1-.035;
    out=plRow(soup,{O:[xf-dp/2,0,0],N:[0,1,0],up:[1,0,0]},0,0,hw,dp/2,L.front[0],L.front[1],{floor:.05,lim:D.deck+.04,tilt:[0,1.9],sym:1,need:8});
-   if(!out.length)out=plRow(soup,{O:D.S.front,N:[.62,.78,0],up:[-.78,.62,0]},0,0,hw*.7,o.h*.2,2,1,{floor:-.9});
-  }else if(slot===1||slot===2){const o=D.o,S=slot===1?D.S.left:D.S.right,sd=slot===1?-1:1,len=D.x1-D.x0,hu=len*.34,cx=(D.x1+D.x0)/2-.02*len-S[0];
+   const pair=(r,cols)=>r.filter(t=>r.some(q=>q.j===t.j&&q.i===cols-1-t.i));   // the nose is plated as mirrored pairs
+   out=pair(out,L.front[0]);if(out.length<2)out=pair(plRow(soup,{O:D.S.front,N:[.62,.78,0],up:[-.78,.62,0]},0,0,hw*.7,o.h*.2,2,1,{floor:-.9}),2);
+   if(out.length<2){out=[];const a2=hw*.33,F=D.S.front;for(const sd of [-1,1])out.push({c:[F[0],F[1],sd*(a2+.008)],eu:[0,0,-1],ev:[-.78,.62,0],n:[.62,.78,0],a:a2,b:Math.max(.05,o.h*.16),sink:.05,N:[.62,.78,0]});}   // a nose too small or too broken to fit: two plates on the socket itself
+  }else if(slot===1||slot===2){const o=D.o,len=D.x1-D.x0,hu=len*.34;
    // a skirt hanging from the fender's edge over the top of the track run, and a cap row on the fender top above it (what a
    // camera above and behind sees): together an L of armour over each track
-   const yt=o.fit&&o.fit[1]||o.h*1.2,hs=Math.max(.12,Math.min(.3,yt*.5));
-   out=plRow(soup,{O:[S[0],yt-.006-hs/2,S[2]],N:[0,0,sd],up:[0,1,0]},sd*cx,0,hu,hs/2,L.side,1,{floor:-.6,tilt:[0,0],need:4,hang:1});   // hang: a skirt hangs from the outermost thing in its band (a wheel face, a track guard), straight along the track line (a yawed run stood off the hull's outline)
-   const sw=Math.max(.07,Math.min(.17,o.trackW*.6)),zc=Math.abs(S[2])-.045-sw/2-.012;
-   out=out.concat(plRow(soup,{O:[S[0],0,sd*zc],N:[0,1,0],up:[0,0,-sd]},sd>0?-cx:cx,0,hu,sw/2,L.side,1,{floor:.05,lim:D.deck+.03,tilt:[.3,.2]}).map(t=>Object.assign(t,{cap:1})));
+   const yt=o.fit&&o.fit[1]||o.h*1.2,hs=Math.max(.12,Math.min(.3,yt*.5)),sw=Math.max(.07,Math.min(.17,o.trackW*.6));
+   const side=sd=>{const S=sd<0?D.S.left:D.S.right,cx=(D.x1+D.x0)/2-.02*len-S[0],zc=Math.abs(S[2])-.045-sw/2-.012;
+    return plRow(soup,{O:[S[0],yt-.006-hs/2,S[2]],N:[0,0,sd],up:[0,1,0]},sd*cx,0,hu,hs/2,L.side,1,{floor:-.6,tilt:[0,0],need:4,hang:1})   // hang: a skirt hangs from the outermost thing in its band (a wheel face, a track guard), straight along the track line (a yawed run stood off the hull's outline)
+     .concat(plRow(soup,{O:[S[0],0,sd*zc],N:[0,1,0],up:[0,0,-sd]},sd>0?-cx:cx,0,hu,sw/2,L.side,1,{floor:.05,lim:D.deck+.03,tilt:[.3,.2]}).map(t=>Object.assign(t,{cap:1})));};
+   // LEFT and RIGHT are a pair: a plate stands only where its mirror stands too (column i on one side is column n-1-i on the other)
+   const A=side(-1),B=side(1),id=(t,m)=>(t.cap?'c':'s')+(m?L.side-1-t.i:t.i),ka=new Set(A.map(t=>id(t,0))),kb=new Set(B.map(t=>id(t,1))),A2=A.filter(t=>kb.has(id(t,0))),B2=B.filter(t=>ka.has(id(t,1)));
+   M.set(part+'|1|'+L.side,A2);M.set(part+'|2|'+L.side,B2);return slot===1?A2:B2;
   }else{const k=Math.max(.8,Math.min(1.3,D.w.width/.5));
    for(const C of D.C){const sd=Math.sign(C[2])||1;   // the largest plate that sits wholly on the weapon's side
     for(const f of [1.18,1,.82,.66]){const r=plRow(soup,{O:C,N:[0,0,sd],up:[0,1,0]},0,0,.22*k*f,.1*k*f,L.cheek[0],L.cheek[1],{floor:-.35,tilt:[.5,.5],need:9});if(r.length===L.cheek[0]*L.cheek[1]){out=out.concat(r);break;}}
-    if(!out.some(t=>Math.sign(t.c[2])===sd))out.push({c:C.slice(),eu:[sd,0,0],ev:[0,1,0],n:[0,0,sd],a:.2*k,b:.09*k,sink:.05,N:[0,0,sd]});}}
+    if(!out.some(t=>Math.sign(t.c[2])===sd))out.push({c:[C[0],C[1],C[2]+sd*Math.min(0,plTop(soup,C,[0,0,sd]))],eu:[sd,0,0],ev:[0,1,0],n:[0,0,sd],a:.2*k,b:.09*k,sink:.05,N:[0,0,sd]});}}
  }
  M.set(key,out);return out;
 }

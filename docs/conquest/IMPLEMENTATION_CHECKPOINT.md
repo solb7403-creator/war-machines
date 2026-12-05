@@ -9058,13 +9058,20 @@ only: no stat, hitbox, socket, muzzle, economy, price, airdrop-point or payment 
 ### Resume here (kept current after every slice)
 If your context was cleared, read `docs/conquest/audit/SESSION_06BV1_BRIEF.md` first; it governs everything.
 - **State (kept current):** branch `claude/plate-visuals-live-finishes-8rltul` from main `c4c467c`.
-  - **Done and pushed:** the brief; research (below); **A, first build**: `M3.plates` in `js/models3d.js` (replaces
-    `plateKit`), wired through one call `M3.plates.on(...)` in `js/render3d.js` (garage pictures, Arcade, PvP), `js/conquest/view.js`
-    (Conquest; the town tank is its clone), `js/showroom.js` (garage stage, with the seat highlight) and `js/conquest/hub.js`
-    (login / hub tank). Capture tool `dev/tests/plates-capture.py`. "Before" pictures: `docs/session6bv1/before/`.
-  - **Next, in order:** (1) finish A: the code-built fallback tank's plates, the seat highlight checked in the garage, polish;
-    (2) B: the six LIVE finishes (`LiveFinish` table keyed by fx in `js/graphics.js`, drawn inside the Meshy program); (3) the
-    plates test and the LIVE test; (4) captures, 3 critic rounds; (5) the whole test list; (6) two reviewers; (7) release.
+  - **Done and pushed:** the brief; research (below); **A** built in every view (`M3.plates` in `js/models3d.js`, one call
+    `M3.plates.on(...)` from `js/render3d.js`, `js/conquest/view.js`, `js/showroom.js`, `js/conquest/hub.js`; the code-built
+    fallback tank; the seat highlight); **B** built (`LiveFinish` in `js/graphics.js`, drawn inside the Meshy program, on the
+    fallback tank and in the 2D view); **the two new tests** (`dev/tests/plates.mjs`, `plates-browser.py`,
+    `live-finish.mjs`, `live-finish-browser.py`, all passing, wired into `website-check.yml` and `conquest-check.yml`);
+    capture tool `dev/tests/plates-capture.py`; "before" pictures `docs/session6bv1/before/`.
+  - **Next, in order:** (1) critic round 1 captures to `docs/session6bv1/r1` (390x844 + 1920x1080, HIGH + LOW, contact sheets +
+    the chase-camera match shot), a fresh critic, fixes; rounds 2 and 3 (a 4th only for an item clearly below its reference);
+    (2) the whole test list of the brief (every CI command and browser test, perf.py, arena-perf.py, weather-browser.py,
+    weather-perf.py, legendary-browser.py, conquest-session6b.py, the full login-tank-browser.py matrix) and the final captures
+    at five sizes to `docs/session6bv1/final`; (3) two reviewers (2 on Opus), fix blockers, one re-review; (4) release
+    (`dev/bump.sh`, PR, `auto-release`, verify Worker and Pages, ROADMAP split, release record here).
+  - **Scratch to remove before release:** the git worktree at the session scratchpad `base/` (`git worktree prune` is enough
+    in a new container).
 
 ### Research (short; Dec 5, 2026)
 Limits, stated plainly: the research agent could not open any page (the network policy blocked every fetch), so what follows
@@ -9118,3 +9125,54 @@ not as evidence.
 10. **The seat highlight** lives in the garage stage only (`seat:'garage'`): when exactly one slot comes back a tier higher,
     that plate slides onto the hull along its own normal and the hull under it flashes once (0.62 s; no slide with reduced
     motion). Reason: that is where a plate is mounted; replaying it on entering Conquest would be noise.
+11. **Side skirts run straight along the track line and no plate's seat stands beyond the model's own box** (found by the new
+    test: on the Vanguard tier-3 hull a yawed skirt row stood 0.13 outside the hull). A skirt row has no yaw, a tile over a
+    recess hangs on the row's line, a tilted tile is pulled in until its far corner is inside the box, LEFT and RIGHT are kept
+    as mirrored pairs (a plate stands only where its mirror stands), and the nose is plated in mirrored pairs. Measured on all
+    9 hulls and 10 weapons at every tier: a plate stands at most its own thickness (0.038 to 0.055) proud of the model's box.
+12. **The cheek anchors are read from the manifest** (`meta.cheeks`) when the model file's own record does not carry them (the
+    weapon files do not; the values are the same formula). Reason: the brief names the manifest as the source.
+13. **The first plate on a bare tank seats with the highlight too** (the garage stage is told about a bare tank).
+
+### B: choices and their reasons
+14. **The six finishes' data is one table keyed by fx** (`LiveFinish.T` in `js/graphics.js`: shader id, two colours, HIGH gain,
+    LOW gain). The PAINTS lines are untouched (they keep only the `fx` key they already had). Reason: the brief, and Session 8
+    owns the PAINTS entries.
+15. **A LIVE finish is light on the tank's own surface, drawn inside the Meshy tank's shader** (one small function per
+    finish, in the model's own space: sparks drifting up for Meteor Scorch, a rail band running nose to tail for Maglev Runner,
+    short bolts for Arc Charge, rising breaths for Vent Breaker, two turning bands for Dust Devil, a sweeping line and grid for
+    Laser Grid). No particle, no extra mesh, no new program, no extra draw call: a 3v3 in LIVE finishes costs exactly the draws
+    and programs of the same match in the static finishes (60 and 60; 17 programs HIGH, 15 LOW). Reason: the budgets, and the
+    fairness line: light on the surface cannot hide, blur or enlarge the outline (the test compares the outline pixel for
+    pixel with the static finish).
+16. **`js/meshy3d.js` is edited in one place only** (the shared program's shader text and uniforms, lines ~211-300; Session
+    8's hunks are at ~382-460): one varying (the surface point), one call in the fragment shader, the uniforms. Reason: the
+    finish must be in the tank's own program to cost no program; the edit stays clear of Session 8's lines so its merge is clean.
+17. **A paint-tint channel beside the added light.** Added light alone washes out on a pale hull (Maglev Runner is light
+    grey), so the pattern also tints the paint under it toward the finish's colour. Reason: every finish must read on its own
+    hull colours, phone first.
+18. **One clock for every tank and every viewer:** the wall clock, wrapped on a whole number of every finish's cycle; no random
+    number, no per-tank phase. The simulation, the server and PvP never read it (the node test greps for it). Reduced motion
+    holds one frame of the pattern, as the store card does.
+19. **LOW is lighter, still animated:** lower gain per finish and the second layers dropped (the counter swirl, the scan
+    grid); the same program as every LOW Meshy tank.
+20. **Fair by construction.** The lit area is a small part of the deck (the test bounds it), so it is never a wash of colour:
+    not a team colour (team colour stays on the tracks, the core and the team sockets), not the white hit flash, not the
+    shield's or the boost's full-body glow, not a hazard's ground marker. Laser Grid keeps its store card's red, as a thin
+    sweeping line only. No bot wears one.
+21. **Where there is no Meshy shader** (the code-built fallback tank, the 2D view) the same six motions are drawn from one
+    shared shape list (`LiveFinish.shapes`): at most eight small lit shapes on the deck, in the tank's own glow material (one
+    draw, no new program), clipped inside the hull.
+22. **Still not on sale, and nothing grants one.** `only:'soon'`, no price field; the tests set `unit.paint` / the picture's
+    spec directly (a test-only path). The purchase path, the loadout check and the server's save migration all refuse them
+    (`dev/tests/live-finish.mjs`, with a control showing the same call does grant a finish that is on sale).
+
+### Tests added or changed this session (and why)
+- **New:** `dev/tests/plates.mjs` (rules and manifest snapshots, the six looks, the code-built tank on every chassis, weapon and
+  tier), `dev/tests/plates-browser.py` (the real Meshy models: every chassis, weapon and tier on its sockets, inside the
+  outline, one draw per part HIGH and LOW, nothing moved, the 3v3 budget, the seat highlight, the garage stage, the fallback,
+  Conquest with `--conquest`), `dev/tests/live-finish.mjs` and `dev/tests/live-finish-browser.py` (each animates, fair, no
+  cost, none can be bought). `plates.mjs` and `live-finish.mjs` run in `website-check.yml`; the two browser tests run in the
+  `parasites` job of `conquest-check.yml`.
+- **No existing test was skipped, deleted or loosened.** (Kept current below if the whole-list run finds one whose rule the
+  brief changed.)

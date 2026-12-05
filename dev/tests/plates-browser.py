@@ -15,7 +15,8 @@ Shipped client (index.html), real renderer, the real Meshy models:
 Software GL: behaviour only. Run: python3 dev/tests/plates-browser.py [--conquest] [--only 1,2,...]"""
 import os,sys,json,asyncio,argparse,pathlib
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from harness import open_game,start_dev
+from harness import open_game,start_dev,CHROME_ARGS
+import shutil
 from playwright.async_api import async_playwright
 from urllib.parse import urlparse
 ap=argparse.ArgumentParser();ap.add_argument('--conquest',action='store_true');ap.add_argument('--only',default='');A=ap.parse_args()
@@ -157,7 +158,10 @@ def check_weapons(rows,q):
         # each cheek seats on its own side's surface, and a Meshy weapon is not mirrored to the millimetre: the pair agrees within 6 cm
         ok(all(near(L['c'][i],R['c'][i]*(-1 if i==2 else 1),.06) for i in range(3)),tag+': the cheeks are a pair',L['c'],R['c'])
 async def game(p,w=390,h=844,init=''):
-    b,pg,errs=await open_game(p,w,h,scale=1,init="window.LUNAR_NO_AUTOGFX=1;"+init)
+    # the local Chromium if there is one, else the browser Playwright installed (CI)
+    path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or ('/opt/pw-browsers/chromium' if os.path.exists('/opt/pw-browsers/chromium') else None)
+    br=await p.chromium.launch(args=CHROME_ARGS+['--enable-unsafe-swiftshader'],**({'executable_path':path} if path else {}))
+    b,pg,errs=await open_game(p,w,h,scale=1,init="window.LUNAR_NO_AUTOGFX=1;"+init,browser=br)
     await pg.wait_for_function("()=>typeof R3!=='undefined'&&(R3.ready||R3.failed)",timeout=30000)
     await pg.evaluate("()=>{save.welcomed=true;save.mp=5;store();closeAll();}");await pg.evaluate(LIB);return b,pg,errs
 want=lambda k:ONLY is None or k in ONLY
@@ -207,7 +211,8 @@ async def main():
                     ok(r['tris']>100,tag+': real plates, not slabs',r['tris'])
                 ok(not errs,'no page errors',errs[:4]);await b.close();print('plates-browser: %s code-built fallback OK'%q,flush=True)
         if A.conquest and want('conquest'):
-            b=await p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),args=['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'])
+            path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or ('/opt/pw-browsers/chromium' if os.path.exists('/opt/pw-browsers/chromium') else None)
+            b=await p.chromium.launch(args=['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'],**({'executable_path':path} if path else {}))
             ctx=await b.new_context(viewport={'width':390,'height':844},device_scale_factor=1,has_touch=True,is_mobile=True,reduced_motion='reduce');page=await ctx.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
             await page.add_init_script('window.LUNAR_LOCAL_ECO=1;window.LUNAR_NO_CS=1;window.LUNAR_NO_PVP=1;window.LUNAR_NO_AUTOGFX=1;try{localStorage.setItem("lunar-conquest-onboarding-v1","1")}catch(e){}')
             async def route(r):

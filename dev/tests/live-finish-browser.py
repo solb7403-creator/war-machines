@@ -12,7 +12,8 @@ Shipped client (index.html), real renderer, the real Meshy models, HIGH and LOW:
 Software GL: behaviour only. Run: python3 dev/tests/live-finish-browser.py"""
 import os,sys,json,asyncio
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from harness import open_game,start_dev
+from harness import open_game,start_dev,CHROME_ARGS
+import shutil
 from playwright.async_api import async_playwright
 N=0
 def ok(c,m,*d):
@@ -54,9 +55,10 @@ FALLBACK=r"""()=>{const out=[];
   const a=read(.9),b=read(1.6),ext=P=>{let x=0,y0=9,z=0;for(let i=0;i<P.length;i+=3){x=Math.max(x,Math.abs(P[i]));z=Math.max(z,Math.abs(P[i+2]));y0=Math.min(y0,P[i+1]);}return [x,y0,z];};
   out.push({k,base:m0,n:a.n,live:a.live,fx:a.fx,glow:a.glow,meshy:a.meshy,moved:a.P.some((v,i)=>Math.abs(v-b.P[i])>1e-4),lit:a.P.some(v=>v!==0)||b.P.some(v=>v!==0),ext:ext(a.P.concat(b.P))});}
  return out;}"""
+# maglev: the rail band is sampled at the nose and at the tail (mid-hull it passes under the turret)
 TWO_D=r"""()=>{const out=[];
  for(const k of ['scorch','maglev','arc','vent','devil','grid']){const draw=(paint,t)=>{LiveFinish.hold(t);const cv=document.createElement('canvas');cv.width=160;cv.height=160;const x=cv.getContext('2d');drawTankPx(x,80,80,34,0,0,TC[0],'','pulse',null,3,PAINTS[paint]);LiveFinish.hold();return x.getImageData(0,0,160,160).data;};
-  const t0=k==='maglev'?.62:.9,t1=k==='maglev'?1.28:1.6,a=draw(k+'_live',t0),b=draw(k+'_live',t1),c=draw(k,t0),d=draw(k,t1);   // the rail band at the nose and at the tail (mid-hull it passes under the turret)out.push({k,moves:LT.diff(a,b,20),still:LT.diff(c,d,20),edge:LT.edge(a,c)});}
+  const t0=k==='maglev'?.62:.9,t1=k==='maglev'?1.28:1.6,a=draw(k+'_live',t0),b=draw(k+'_live',t1),c=draw(k,t0),d=draw(k,t1);out.push({k,moves:LT.diff(a,b,20),still:LT.diff(c,d,20),edge:LT.edge(a,c)});}
  return out;}"""
 STORE=r"""async()=>{const out=[];window.__pay=0;const realPay=window.pay;try{pay=function(){window.__pay++;};}catch(e){}
  for(const k of ['scorch','maglev','arc','vent','devil','grid']){const id=k+'_live',before=JSON.stringify(save.paints||{});closeAll();openFinish(id);await new Promise(r=>setTimeout(r,60));
@@ -65,7 +67,10 @@ STORE=r"""async()=>{const out=[];window.__pay=0;const realPay=window.pay;try{pay
   out.push({id,soon:/Not on sale yet/.test(txt),acts,owned:!!(save.paints&&save.paints[id]),same:JSON.stringify(save.paints||{})===before,lock:paintLock(PAINTS[id]),wear:(()=>{const p=save.paint;try{save.paint=id;return myLoadout().paint;}finally{save.paint=p;}})()});}
  closeAll();return {out,pay:window.__pay};}"""
 async def game(p,init=''):
-    b,pg,errs=await open_game(p,390,844,scale=1,init="window.LUNAR_NO_AUTOGFX=1;"+init)
+    # the local Chromium if there is one, else the browser Playwright installed (CI)
+    path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or ('/opt/pw-browsers/chromium' if os.path.exists('/opt/pw-browsers/chromium') else None)
+    br=await p.chromium.launch(args=CHROME_ARGS+['--enable-unsafe-swiftshader'],**({'executable_path':path} if path else {}))
+    b,pg,errs=await open_game(p,390,844,scale=1,init="window.LUNAR_NO_AUTOGFX=1;"+init,browser=br)
     await pg.wait_for_function("()=>typeof R3!=='undefined'&&(R3.ready||R3.failed)",timeout=30000)
     await pg.evaluate("()=>{save.welcomed=true;save.mp=5;store();closeAll();}");await pg.evaluate(LIB);return b,pg,errs
 async def main():
