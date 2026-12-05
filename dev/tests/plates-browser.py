@@ -78,13 +78,21 @@ RELOOK=r"""()=>{const T=PT.mk({ap:[3,3,3,0]}),m=PT.plates(T.body)[0],g=m.geometr
  const done=M3.plates.relook(M,1,M3.plates.lookTile(6,false)),R=g.userData.plate.ranges.filter(x=>x.slot===1),uv=g.attributes.uv;let moved=0,other=0,range=0;for(const r of R)range+=r.v1-r.v0;for(let i=0;i<uv.count;i++){const d=Math.abs(uv.getX(i)-U0[i*2])+Math.abs(uv.getY(i)-U0[i*2+1]);if(d>1e-6){if(R.some(r=>i>=r.v0&&i<r.v1))moved++;else other++;}}
  return {done,moved,range,other,pos:Array.from(g.attributes.position.array).every((v,i)=>v===P0[i]),bad:M3.plates.relook(M,3,0)};}"""
 MATCH=r"""async([ap,paints])=>{const rnd0=Math.random;let sd=20261205;Math.random=()=>{sd=(Math.imul(sd,1664525)+1013904223)>>>0;return sd/4294967296;};   // the matches compared below are the same match (same spawns, bots and shots): only the plates and finishes differ
- closeAll();save.welcomed=true;save.mp=5;save.gtype='arena';save.mode='3v3';save.map='classic';store();prepareMatch();startMatch();document.body.classList.add('battle');fit();
+ try{closeAll();save.welcomed=true;save.mp=5;save.gtype='arena';save.mode='3v3';save.map='classic';store();prepareMatch();startMatch();document.body.classList.add('battle');fit();
  units.forEach((u,i)=>{u.ap=ap?ap.slice():null;if(paints)u.paint=paints[i%paints.length];});
  for(let i=0;i<24;i++){update(1/30);fxTick(1/30);drawBattle();await new Promise(r=>setTimeout(r,30));}
- const per=[];
- RS.traverse(o=>{if(o.isMesh&&o.userData.plate)per.push(o.userData.plate.part);});
- const r={calls:R3.calls,progs:RR.info.programs.map(p=>p.cacheKey.slice(0,60)).sort(),units:units.length,plates:per.length,body:per.filter(p=>p==='body').length,mount:per.filter(p=>p==='mount').length,q:R3.q};
- state='menu';document.body.classList.remove('battle');exitBattle();Math.random=rnd0;return r;}"""
+ const per=[];let lit=0;
+ RS.traverse(o=>{if(o.isMesh&&o.userData.plate)per.push(o.userData.plate.part);else if(o.isMesh&&o.userData.meshy&&o.userData.meshy.U.uLive&&o.userData.meshy.U.uLive.value.x>0)lit++;});
+ const r={calls:R3.calls,progs:RR.info.programs.map(p=>p.cacheKey.slice(0,60)).sort(),units:units.length,plates:per.length,body:per.filter(p=>p==='body').length,mount:per.filter(p=>p==='mount').length,lit,q:R3.q};
+ state='menu';document.body.classList.remove('battle');exitBattle();return r;}finally{Math.random=rnd0;}}"""
+# a look painted a few rows at a time (M3.plates.rows, as the idle warm-up does) is byte for byte the look painted in one go
+SLICED=r"""()=>{const P=M3.plates,S=P.state,at=P.atlas(),maps=['base','normal','orm','mask'],snap=()=>maps.map(k=>at[k].image.data.slice());
+ for(let t=0;t<16;t++)P.paint(t);const whole=snap();let slices=0;
+ for(const t of [0,5,7,13]){S.done.delete(t);const T=S.size,W=T*S.cols,ox=(t%S.cols)*T,oy=Math.floor(t/S.cols)*T;
+  for(const k of maps){const d=at[k].image.data;for(let j=0;j<T;j++)for(let i=0;i<T;i++){const q=((oy+j)*W+ox+i)*4;d[q]=d[q+1]=d[q+2]=7;}}   // wiped first: a painter that did nothing cannot pass
+  let n=0;while(!P.rows(t,()=>(++n%3)===0)){if(++slices>1e6)break;}}   // interrupted before every third row
+ const now=snap();let diff=0,wiped=0;for(let m=0;m<4;m++)for(let i=0;i<now[m].length;i++)if(now[m][i]!==whole[m][i])diff++;
+ P.paint(0);return {diff,slices,done:S.done.size,jobs:S.jobs.size,size:S.size};}"""
 SEAT=r"""async()=>{
  let now=1000;M3.plates.clock(()=>now);
  const shot=(sp,o)=>{const cv=document.createElement('canvas');cv.width=260;cv.height=200;const x=cv.getContext('2d');artTank(x,260,200,PT.spec(sp),3,Object.assign({az:.95,el:.6,t:1.3},o));return x.getImageData(0,0,260,200).data;};
@@ -184,6 +192,7 @@ async def main():
                 else:ok(max(pu['v'])-min(pu['v'])<1e-6 and pu['v'][0]>.5,'LOW: the glow is static and lit',pu['v'])
                 if q=='high':
                     at=await pg.evaluate(ATLAS);ga=[x['glow'] for x in at['out']];g=ga[:8]
+                    sl=await pg.evaluate(SLICED);ok(sl['diff']==0 and sl['slices']>100 and sl['done']==16 and sl['jobs']==0,'a look painted a few rows at a time is byte for byte the look painted in one go',sl)
                     ok(g[0]==0 and g[1]==0,'Ferrite and Ilmenite carry no lit accent',g);ok(all(v>120 for i,v in enumerate(g) if i>=2 and i!=4),'Armalcolite, Tranquillityite and Moonheart (and both set faces) carry one',g);ok(30<g[4]<g[6],'a lone Selenite plate is glass with a faint lit facet edge; the full set lights its frame',g)
                     ok(len(ga)==16 and all((ga[i]>60)==(ga[i+8]>60) for i in range(8)),'each look\'s long-strip drawing (the track guards) is lit, or unlit, as its panel is',ga);rgb=[x['rgb'] for x in at['out'][:6]];ok(all(sum(abs(rgb[i][k]-rgb[j][k]) for k in range(3))>18 for i in range(6) for j in range(i)),'the six mineral looks are six different plates',rgb)
                     ok(rgb[0][0]>rgb[0][2]*1.5,'Ferrite reads rust',rgb[0]);ok(max(rgb[1])<70 and max(rgb[5])<60,'Ilmenite and Moonheart read black',rgb[1],rgb[5]);ok(rgb[4][2]>rgb[4][1] and min(rgb[4])>110,'Selenite reads pale silver-violet',rgb[4])
@@ -204,7 +213,7 @@ async def main():
                 ok(set(m1['progs'])<=set(m0['progs']),q+': plates add no shader program',sorted(set(m1['progs'])-set(m0['progs'])))
                 ok(m1['calls']-m0['calls']<=12,q+': at most two draws per tank on top of the bare match',m0['calls'],m1['calls'])
                 # the brief's budget case: every tank in a Moonheart set AND a LIVE finish
-                ok(m2['body']==6 and m2['mount']==6 and set(m2['progs'])<=set(m0['progs']) and m2['calls']-m0['calls']<=12,q+': every tank in a Moonheart set and a LIVE finish: no program and at most two draws per tank on top of the bare match',m0['calls'],m2['calls'],sorted(set(m2['progs'])-set(m0['progs'])))
+                ok(m0['lit']==0 and m2['lit']>=12 and m2['body']==6 and m2['mount']==6 and set(m2['progs'])<=set(m0['progs']) and m2['calls']-m0['calls']<=12,q+': every tank in a Moonheart set and a LIVE finish: no program and at most two draws per tank on top of the bare match',m0['calls'],m2['calls'],sorted(set(m2['progs'])-set(m0['progs'])))
                 print('plates-browser: %s match: %d draws bare, %d in six Moonheart sets, %d with a LIVE finish on every tank too, %d programs'%(q,m0['calls'],m1['calls'],m2['calls'],len(m2['progs'])),flush=True)
                 ok(not errs,'no page errors',errs[:4]);await b.close()
         if want('fallback'):

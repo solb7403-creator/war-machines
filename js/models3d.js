@@ -1954,7 +1954,7 @@ function plOn(ctx,hullB,weaponB,body,gun,mats){
  if(gun&&weaponB){const m=plMesh('mount',Object.assign({},ctx,{b:weaponB}),mats);if(m){gun.add(m);n++;}}
  return n;
 }
-const plates={LOOK:PLATE_LOOK,mesh:plMesh,on:plOn,relook:plRelook,sheets:plSheets,atlas:plAtlas,paint:plPaint,warm:plWarm,texel:plTexel,lookTile:plLookTile,dims:plDims,set:plSet,state:PL,clock(f){plNow=f;}};
+const plates={LOOK:PLATE_LOOK,mesh:plMesh,on:plOn,relook:plRelook,sheets:plSheets,atlas:plAtlas,paint:plPaint,rows:plRows,warm:plWarm,texel:plTexel,lookTile:plLookTile,dims:plDims,set:plSet,state:PL,clock(f){plNow=f;}};
 const foundationChassis=(cls,tier,P,team,gems,lunar)=>lunar?lunarChassis(cls,visualTier(tier),P,team,gems):standardChassis(cls,visualTier(tier),P,team,gems);
 const foundationWeapon=(arch,tier,P,team,lunar,cls)=>arch==='moon'?unifiedMoonbeam(team):standardWeapon(arch,visualTier(tier),P,team,lunar);
 return {MapArt,famChassis,famTools,famFinish,famLunar,famSurfaceY,LUNAR,lunarStock,bridgeVisual,foundationChassis,foundationWeapon,MOON_SCALE,weaponScale,VISUAL_VERSION,CHASSIS_VISUALS,WEAPON_VISUALS,visualTier,fittingKit,plates,kit,put,bake,merge,loft,palette,chassisKit,weaponKit,bossKit,crateKit,gemKit,buildMap,meshOf,crateGeo,starGeo,trackGeo,hexMul,hexMix,DECK_H,WALL_H,TIERC,shapes:{B,CY,SP,CO,OC,IC,TO}};

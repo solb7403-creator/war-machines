@@ -9339,8 +9339,9 @@ Both judged commit `e94a73f8` (the code of `9da6ee3c` plus the final pictures). 
   2. **Dust Devil, rebuilt.** The wandering eye with its dark tail (the "stain", and the damage look-alike) is gone. The
      deck is tinted to the paint's own darker sand, uniformly; three arms of light sand wind about the middle of the hull
      (on the weapon, about its pivot) and turn once every 3.2 s like the card's swirl, a bright crest leading each, fine
-     streamers and grains inside. On the turret the arms are thin sand-coloured streaks (the weapon takes 55% of the tint
-     under a streak, no deck tint): no blob. Reason: a uniform deck has no rim to read as scorch; sand lighter than its
+     streamers and grains inside. On the turret the arms continue as turning crescents (the weapon takes 55% of the tint
+     under an arm, no deck tint): thin sand-coloured streaks on LOW, broad and cream-white on HIGH (the re-review's
+     correction of this sentence); no single blob. Reason: a uniform deck has no rim to read as scorch; sand lighter than its
      ground is what the card shows.
   3. **"LOW no brighter than HIGH" restored, and the product changed to meet it** (`live-finish-browser.py`, the same
      wording and the same 1.02 factor, on the measure that isolates the finish's own light). It failed on five of six
@@ -9357,8 +9358,13 @@ Both judged commit `e94a73f8` (the code of `9da6ee3c` plus the final pictures). 
      slices when the page is busy), starting 1.5 s after the 3D renderer is up or at the first plate drawn; a tile needed
      sooner is finished on the spot. Measured after: all 16 painted 3.2 s after the renderer is ready (16.9 s at four
      times slower with 256 px tiles), the longest main-thread gap 35 ms (87 ms throttled), and asking for all 16 then
-     costs 0.2 to 0.5 ms. The picture is byte for byte the same (`plates.mjs`, 1,684,334 checks). Hex colours are parsed
-     once, not four times a texel. Cost stated plainly: the four atlas maps (16 MB on a computer, 4 MB on a phone) are
+     costs 0.2 to 0.5 ms. The picture is byte for byte the same: `plates-browser.py` now wipes four tiles, repaints them
+     interrupted before every third row and compares all four maps with the tiles painted in one go (added after the
+     re-review, which rightly said the first evidence cited here, `plates.mjs`, never paints a tile). Hex colours are
+     parsed once, not four times a texel. Stated plainly: this REDUCES the stall rather than removing it in every case: a
+     match that starts before the warm-up has finished (about 3 s after the renderer is up on a computer; a real phone
+     was not measured) still paints what it needs on the spot; and a slice can overrun its few milliseconds twice per
+     tile (the first slice fills the atlas, about 35 ms once; each tile's relief pass runs whole). Cost stated plainly: the four atlas maps (16 MB on a computer, 4 MB on a phone) are
      now allocated for every 3D player a few seconds after load, not at the first plate. **Not done:** the code-built
      fallback tank's plate kit (about 300 ms per tier per hull, reviewer 2's timing) is still built on the spot; that tank
      only appears when the Meshy models fail to load. Open item.
@@ -9376,7 +9382,28 @@ Both judged commit `e94a73f8` (the code of `9da6ee3c` plus the final pictures). 
   - Evidence gaps reviewer 1 named (no pictures of plates in Conquest, on the login and town tank, in the 2D view, on the
     fallback tank, of the seat highlight or of the Moonheart pulse over time): those are held by `plates-browser.py`
     (every one of them is an asserted case there), not by pictures.
-- **Re-review (the one the brief allows):** see "Re-review" below once it has run.
+- **Re-review (the ONE the brief allows; two fresh read-only agents in one pass, the code one on Opus), on commit
+  `01b2acaa`: all four blockers FIXED, no new blocker.**
+  - *Looks:* Vent Breaker FIXED (V1 visible pale vapour matching the card PASS, V2 moves PASS, V3 readable at 390x844 HIGH
+    and LOW PASS, V4 fair PASS: "mint surface blobs, not the shield bubble or damage smoke; the dark deck is uniform, so it
+    reads as paint"). Dust Devil FIXED (D1 a sand swirl that turns PASS, D2 no dark-rimmed patch PASS, D3 no blob PASS
+    "narrowly": the HIGH turret carries broad cream crescents; D4 PASS on HIGH, marginal PASS on LOW; D5 fair PASS). The
+    other four on LOW after their strengths were lowered: all PASS. Nothing newly broken at any of the five sizes.
+    **Grades now: Scorch B+, Maglev B+, Arc B+, Vent B, Dust Devil B-, Grid B+** (the first review: B-, C+, B, D, C-, B+).
+  - *Code:* the dropped check FIXED (same wording and factor; the product changed, not the threshold; no other assertion
+    weakened between the two reviews). The paint stall FIXED (same picture, no race, cannot run in node tests, ends by
+    itself, bounded cost in a match, memory stated honestly). The rebuilt shader is still looks only and safe GLSL; the
+    shared fallback geometry and the 2D alpha are correct; no hunk outside scope; LIVE still unsellable.
+  - *Its notes, each handled or recorded:* the wrong evidence for "byte for byte the same" is replaced by a real test
+    (above); the budget match now asserts the LIVE finishes are on (12 lit meshes) as well as the plates; both tests
+    restore `Math.random` in a `finally`; the swirl no longer calls `atan(0,0)` at its exact centre. Recorded as open
+    items, not changed: Vent Breaker's tank is much darker from above than its static version (a paint tint, fair by
+    the brief's line, but the owner should look before sale); Dust Devil on LOW is the weakest of the six (its strength
+    could rise a little under the restored check); Vent Breaker's steam is hard to pick out at match distance under a
+    full plate set (PROPOSAL 4); from the front on HIGH the polished track guards mirror the studio, so Vent Breaker's
+    body reads paler there than on LOW; the game's black damage disc has low contrast on a dark deck (already true of
+    Scorch and Grid; health bars carry it); Laser Grid shows a broad pink flare on one small tank in the 390x844 HIGH
+    match shot (the line's halo at range; unchanged since critic round 3).
 
 ### Budgets (the brief: every tank of a full team match in a Moonheart set and a LIVE finish, HIGH and LOW)
 - **Measured in one seeded 3v3, the same match three times** (`plates-browser.py`, asserted): bare 60 draws; six Moonheart
