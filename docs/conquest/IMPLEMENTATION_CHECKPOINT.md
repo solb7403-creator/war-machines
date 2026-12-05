@@ -9507,3 +9507,20 @@ person playing a match (owner rule 1: simulated and captured results are not pro
   the brief's full case (Moonheart sets and LIVE finishes together): no program, at most two draws per tank.
 - **No existing test was skipped, deleted or loosened.** (Kept current below if the whole-list run finds one whose rule the
   brief changed.)
+
+### Whole-list run (Dec 5, 2026, at `4b3e65fe`; automated tests only, no playtest)
+
+- **Node tests: 181 of 181 PASS.**
+- **Browser tests: 48 suites.** 43 PASS on the first run. 2 more PASS on a second run, alone: `conquest-desktop-keys.py`
+  (first run: "keyboard dead after 10 s" at 6 frames a second while other suites shared the machine) and
+  `conquest-living-war.py --engine chromium --quality high` (first run: an assertion on a unit at 0 hp; cause not looked
+  into, so treat it as flaky until someone does).
+- **`legendary-browser.py` PASSES once its browser exists.** It launches `/usr/bin/chromium` by a fixed path, which this
+  container does not have; with that path pointing at the installed Chromium it passes in 8 s. The test was not changed.
+- **2 suites FAIL, and fail the same way on main (`c4c467c2`, built and run in a separate checkout), so this branch did
+  not cause them:** `conquest-airdrop-browser.py` (times out at line 105 waiting for the `base-production` notice after
+  COLLECT YIELD) and `conquest-terraform-captures.py --quality high` (a 90 s wait times out after the `blight-edge-oxygen`
+  capture). Both failed twice here and once on main, at the same step each time. Not fixed in this session: they are
+  outside the brief. Open item for the owner to schedule.
+- **No test was skipped, deleted or loosened, and no threshold was moved.** The screenshots the run re-captured in other
+  sessions' folders (411 files, 93 MB) were not committed: the committed evidence stays as each session recorded it.
