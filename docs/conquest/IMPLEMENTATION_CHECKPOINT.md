@@ -9048,3 +9048,24 @@ regular's earliest; PASS, 33); "1 days" for a cooldown of exactly 24 h -> FIXED 
   checks on main: owner-rules, the lab UI, the Graphify index: SUCCESS. This container cannot reach workers.dev (network policy), so
   the live values come from the deploy job's own checks.
 
+
+## Checkpoint 53 — Session 6B-V1: plate visuals + the LIVE finishes in battle (branch `claude/plate-visuals-live-finishes-8rltul`, from main `c4c467c`)
+
+Owner brief, word for word: `docs/conquest/audit/SESSION_06BV1_BRIEF.md` (Dec 5, 2026). Release pre-approved in the brief. Looks
+only: no stat, hitbox, socket, muzzle, economy, price, airdrop-point or payment change. Session 8 (Payments, branch
+`claude/payments-certification-store-sd5slv`, not released) owns the store, prices, checkout and the PAINTS entries.
+
+### Resume here (kept current after every slice)
+If your context was cleared, read `docs/conquest/audit/SESSION_06BV1_BRIEF.md` first; it governs everything.
+- **State on Dec 5, 2026 (session start):** fresh start (no `claude/` branch held the brief). Branch
+  `claude/plate-visuals-live-finishes-8rltul` from main `c4c467c`. Brief saved; this checkpoint opened.
+  - **Done:** nothing built yet.
+  - **Next, in order:** (1) research findings below; (2) A: plates (`js/models3d.js` `M3.plates`, replacing `plateKit`'s
+    slabs) on the Meshy program, every build site; (3) B: the six LIVE finishes (`LiveFinish` table keyed by fx); (4) the
+    plates test and the LIVE test; (5) captures, 3 critic rounds; (6) the whole test list; (7) two reviewers; (8) release.
+
+### Choices and their reasons (creative director; the owner is not monitoring)
+1. **New code lives in files Session 8 has not touched** (`js/models3d.js`, `js/graphics.js`, `js/render3d.js`,
+   `js/showroom.js`, `js/conquest/view.js`, `js/conquest/hub.js`) and no new script file is added. Reason: Session 8 changed the
+   script lists in `index.html` and `web/boot.js` and `css/app.css`, `js/core.js`, `js/rules.js`, `js/ui.js`; a new file would
+   need a line in both lists and make its merge conflict.
