@@ -45,7 +45,8 @@ function merge(list){
  if(N)g.setAttribute('normal',new THREE.BufferAttribute(N,3));else g.computeVertexNormals();g.computeBoundingSphere();return g;
 }
 function driveMark(g,x,y,type,side){const a=new Float32Array(g.attributes.position.count*4);for(let i=0;i<a.length;i+=4)a.set([x,y,type,side],i);g.setAttribute('drive',new THREE.BufferAttribute(a,4));}
-const bake=k=>k.meshy?{meshy:k.meshy}:k.hf&&typeof Equipment3D!=='undefined'?Equipment3D.bake(k):({lit:merge(k.lit),shine:merge(k.shine),glow:merge(k.glow)});   // a Meshy model is already baked: pass its descriptor through
+const bake=k=>{if(k.meshy)return {meshy:k.meshy};if(k.live){const g=new THREE.BufferGeometry();g.userData.live=k.live;return {lit:g};}   /* a LIVE finish on a code-built hull (chassisKit liveOn): an empty carrier; meshOf builds its lit shapes */
+ if(k.hf&&typeof Equipment3D!=='undefined')return Equipment3D.bake(k);return {lit:merge(k.lit),shine:merge(k.shine),glow:merge(k.glow)};};   // a Meshy model is already baked: pass its descriptor through
 // shapes
 const B=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
 const CY=(rt,rb,h,s)=>new THREE.CylinderGeometry(rt,rb,h,s||10);
@@ -723,7 +724,11 @@ const weaponScale=(arch,cls,tier)=>{if(arch!=='moon')return 1;const row=MOON_SCA
 // failure) the procedural models below draw exactly as before, so nothing ever waits on a download.
 const meshyKit=(fn,a)=>{if(typeof Meshy3D==='undefined')return null;try{return Meshy3D[fn](...a);}catch(e){return null;}};
 const meshyVisual=(kind,a,t)=>typeof Meshy3D!=='undefined'?Meshy3D.visual(kind,a,visualTier(t)):null;
-function chassisKit(cls,tier,P,team,gems,lunar){const my=CHASSIS_VISUALS[cls]?meshyKit('chassisKit',[cls,visualTier(tier),P,team,gems,lunar]):null;if(my)return my;if(typeof Equipment3D!=='undefined'&&Equipment3D.canChassis(cls,tier))return Equipment3D.chassisKit(cls,tier,P,team,gems,lunar);return CHASSIS_VISUALS[cls]?(lunar?lunarChassis(cls,visualTier(tier),P,team,gems):standardChassis(cls,visualTier(tier),P,team,gems)):legacyChassisKit(cls,tier,P,team,gems,false);}
+// a LIVE finish (PAINTS *_live: P.fx) on a tank that is not a Meshy model: one extra animated part, lit shapes moving on the deck
+// (js/graphics.js LiveFinish.kit). The Meshy tank needs none: its own shader draws the finish on its surface.
+function liveOn(r,P,cls,tier){const o=P&&P.fx&&CHASSIS_VISUALS[cls]&&CHASSIS_VISUALS[cls][visualTier(tier)];if(!o)return r;
+ return Object.assign({},r,{anims:[...(r.anims||[]),{k:{lit:[],shine:[],glow:[],live:{fx:P.fx,x0:-o.len/2+.1,x1:o.len/2-.1,y:(o.ring||o.deck||o.h*1.5)+.014,hw:o.trackZ*.8}},p:[0,0,0]}]});}
+function chassisKit(cls,tier,P,team,gems,lunar){const my=CHASSIS_VISUALS[cls]?meshyKit('chassisKit',[cls,visualTier(tier),P,team,gems,lunar]):null;if(my)return my;if(typeof Equipment3D!=='undefined'&&Equipment3D.canChassis(cls,tier))return liveOn(Equipment3D.chassisKit(cls,tier,P,team,gems,lunar),P,cls,tier);return liveOn(CHASSIS_VISUALS[cls]?(lunar?lunarChassis(cls,visualTier(tier),P,team,gems):standardChassis(cls,visualTier(tier),P,team,gems)):legacyChassisKit(cls,tier,P,team,gems,false),P,cls,tier);}
 function weaponKit(arch,tier,P,team,lunar,cls,ct){const my=arch==='moon'||WEAPON_VISUALS[arch]?meshyKit('weaponKit',[arch,visualTier(tier),P,team,lunar,cls,ct]):null;if(my)return my;if(typeof Equipment3D!=='undefined'&&Equipment3D.canWeapon(arch,tier))return Equipment3D.weaponKit(arch,tier,P,team,lunar,cls);return arch==='moon'?unifiedMoonbeam(team):WEAPON_VISUALS[arch]?standardWeapon(arch,visualTier(tier),P,team,lunar):legacyWeaponKit(arch,tier,P,team,false,cls);}
 
 // Final approved Lunar Skin: class/tier-specific tracked architecture, never a new item.
@@ -1433,6 +1438,7 @@ function meshOf(b,mats,ownMats){
  const m=ownMats||mats;
  if(b.meshy)return Meshy3D.mesh(m&&m.ghost?Object.assign({},b.meshy,{ghost:true}):b.meshy);   // an offline pilot's ghost: the same model as a hologram
  const g=new THREE.Group();
+ if(b.lit&&b.lit.userData.live){const o=typeof LiveFinish!=='undefined'?LiveFinish.kit(b.lit.userData.live,m):null;if(o)g.add(o);return g;}   // a LIVE finish's lit shapes (bake above)
  for(const [key,geo] of Object.entries(b))if(key.startsWith('hf_')&&geo){const material=Equipment3D.material(key)||m.lit,mesh=new THREE.Mesh(geo,material);mesh.castShadow=true;mesh.receiveShadow=true;g.add(mesh);}
  if(typeof Equipment3D!=='undefined')Equipment3D.retain(b,g);
  if(b.lit)g.add(new THREE.Mesh(b.lit,m.lit));if(b.shine)g.add(new THREE.Mesh(b.shine,m.shine));if(b.glow)g.add(new THREE.Mesh(b.glow,m.glow));

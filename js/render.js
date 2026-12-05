@@ -83,6 +83,7 @@ function drawTankPx(ctx,px,py,r,hd,ang,col,gems,wtype,flash,parts,paint,fits,ski
  if(P.shine&&!fl){   // metallic paints: a highlight sweeps across the plate
   ctx.save();ctx.clip();const k=((performance.now()/1700)%1)*3.4-1.7,gr=ctx.createLinearGradient((k-0.4)*r,-r,(k+0.4)*r,r);
   gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(0.5,'rgba(255,255,255,.34)');gr.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=gr;ctx.fillRect(-1.2*r,-0.7*r,2.5*r,1.4*r);ctx.restore();}
+ if(paint&&paint.fx&&!fl&&typeof LiveFinish!=='undefined'){ctx.save();ctx.clip();LiveFinish.draw2d(ctx,r,paint.fx);ctx.restore();}   // a LIVE finish: its light moves inside the hull plate
  ctx.strokeStyle=P.trim;ctx.lineWidth=Math.max(1,r*0.09);ctx.stroke();
  if(skin==='lunar'){
   ctx.strokeStyle='#bd944e';ctx.lineWidth=Math.max(1,r*.035);for(const sd of [-1,1]){ctx.strokeRect(-.7*r,sd*.39*r-.08*r,.58*r,.16*r);for(let i=0;i<8;i++){ctx.fillStyle='#48505a';ctx.fillRect((-1.13+i*.3)*r,sd*.64*r-.29*r,.10*r,.58*r);}}

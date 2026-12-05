@@ -145,5 +145,39 @@ const LiveFinish=(()=>{
   float k=abs(uLive.y)*(.4+.6*paint);return vec4((uLiveA*v+uLiveB*hot*.6)*k,clamp(v*.6,0.,.7)*k);
  }
  `;
- return {T,WRAP,glsl,uniforms,tick,clock,of:fx=>T[fx]||null,low(U){if(U.uLive&&U.uLive.low)U.uLive.value.y=-U.uLive.low;},hold(t){fixed=t===undefined?null:t;}};
+ // ---- the same six finishes where there is no Meshy shader: the code-built fallback tank and the 2D view ----
+ const hh=(i,k)=>{const x=Math.sin(i*127.1+k*311.7)*43758.5453;return x-Math.floor(x);},ease=p=>p*p*(3-2*p);
+ // up to eight small lit shapes for one finish at time t, in a unit frame: x 0 (tail) .. 1 (nose), z -1 .. 1 (side to side):
+ // [x, z, half length, half width, turn]. One list drives both views, so they show the same motion as the shader.
+ function shapes(fx,t){
+  const S=[];
+  if(fx==='rail'){const c=1.3-1.6*ease((t/1.9)%1);if(c>-.1&&c<1.1)S.push([c,0,.06,1,0]);}
+  else if(fx==='scan')S.push([.1+.8*(.5-.5*Math.cos(6.2831853*t/2.2)),0,.014,1,0]);
+  else if(fx==='embers')for(let i=0;i<6;i++){const l=(t*.5+hh(i,1))%1;S.push([.15+.75*hh(i,2)-l*.18,(hh(i,3)*2-1)*.8,.05*Math.sin(Math.PI*l),.05*Math.sin(Math.PI*l)*2.2,.785]);}
+  else if(fx==='arcs'){const fr=Math.floor(t*8);for(let i=0;i<4;i++)if(hh(i,fr)>.62)S.push([.15+.7*hh(i+9,fr),(hh(i+5,fr)*2-1)*.7,.13,.045,hh(i+3,fr)*3.14]);}
+  else if(fx==='steam')for(let i=0;i<4;i++){const l=(t*.38+hh(i,1))%1,k=.07*Math.sin(Math.PI*l);S.push([.2+.6*hh(i,2)-l*.1,(hh(i,3)*2-1)*.7,k,k*2.4,0]);}
+  else if(fx==='dust')for(let i=0;i<2;i++){const a=6.2831853*(t/3.2+i*.5);S.push([.48+.3*Math.cos(a),.8*Math.sin(a),.1,.05,a+1.5708]);}
+  return S;
+ }
+ // the code-built fallback tank (M3.meshOf): ONE small mesh of lit shapes lying on the deck, in the caller's own glow material
+ // (no new program, one draw), rewritten each frame from shapes(). d: {fx, x0, x1, y, hw}
+ function kit(d,mats){
+  const F=T[d.fx];if(!F||!mats||!mats.glow||mats.ghost||typeof THREE==='undefined')return null;
+  const N=8,pos=new Float32Array(N*12),col=new Float32Array(N*12),ix=[],c=new THREE.Color(F.a);for(let i=0;i<N;i++){ix.push(i*4,i*4+2,i*4+1,i*4,i*4+3,i*4+2);for(let j=0;j<4;j++){col[i*12+j*3]=c.r;col[i*12+j*3+1]=c.g;col[i*12+j*3+2]=c.b;}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setIndex(ix);
+  const m=new THREE.Mesh(g,mats.glow),L=d.x1-d.x0;m.frustumCulled=false;m.userData.liveFinish=d.fx;
+  const lay=()=>{tick();const S=shapes(d.fx,clock.value);
+   for(let i=0;i<N;i++){const s=S[i],o=i*12;if(!s){pos.fill(0,o,o+12);continue;}const cx=d.x0+Math.max(0,Math.min(1,s[0]))*L,cz=s[1]*d.hw,hx=s[2]*L,hz=s[3]*d.hw,cs=Math.cos(s[4]),sn=Math.sin(s[4]);
+    [[-1,-1],[1,-1],[1,1],[-1,1]].forEach((q,j)=>{const x=q[0]*hx,z=q[1]*hz;pos[o+j*3]=Math.max(d.x0,Math.min(d.x1,cx+x*cs-z*sn));pos[o+j*3+1]=d.y;pos[o+j*3+2]=Math.max(-d.hw,Math.min(d.hw,cz+x*sn+z*cs));});}
+   g.attributes.position.needsUpdate=true;};
+  lay();m.onBeforeRender=lay;   // laid once now (a still picture renders one frame), then every frame
+  return m;
+ }
+ // the 2D view (js/render.js drawTankPx): the same shapes inside the hull plate (the caller has clipped to it). r: the tank's radius
+ function draw2d(ctx,r,fx){
+  const F=T[fx];if(!F)return;tick();const S=shapes(fx,clock.value);ctx.fillStyle=F.a;ctx.globalAlpha=fx==='steam'||fx==='dust'?.5:.85;
+  for(const s of S){ctx.save();ctx.translate((-1.05+2.17*s[0])*r,s[1]*.56*r);ctx.rotate(s[4]);ctx.fillRect(-s[2]*2.17*r,-s[3]*.56*r,s[2]*4.34*r,s[3]*1.12*r);ctx.restore();}
+  ctx.globalAlpha=1;
+ }
+ return {T,WRAP,glsl,uniforms,tick,clock,shapes,kit,draw2d,of:fx=>T[fx]||null,low(U){if(U.uLive&&U.uLive.low)U.uLive.value.y=-U.uLive.low;},hold(t){fixed=t===undefined?null:t;}};
 })();
