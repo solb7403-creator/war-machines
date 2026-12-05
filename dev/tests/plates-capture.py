@@ -44,10 +44,10 @@ def sheets(w):
     S['liverear']=([dict(label=k+' LIVE',spec=dict(base(),paint=k+'_live'),hold=h,opt=dict(z=.6,az=-2.3,el=.8)) for k,h in (('scorch',1.5),('maglev',.77),('arc',1.125),('vent',2.8),('devil',2.6),('grid',1.0))],3 if wide else 2,'LIVE finishes, close, from behind and above (the chase side)')
     S['frames']=([dict(label='%s LIVE  t=%.2fs'%(k,t0+i*dt),spec=dict(base(),paint=k+'_live'),hold=t0+i*dt,opt=dict(z=.8,az=.8,el=.7)) for k,t0,dt in (('scorch',1.0,.5),('maglev',.45,.32),('arc',1.0,.125),('vent',1.0,.9),('devil',1.0,.8),('grid',.2,.4)) for i in range(4)],4,'LIVE finishes over time (four moments each)')
     return S
-MATCH=r"""async([paints,ap])=>{closeAll();save.welcomed=true;save.mp=5;save.gtype='arena';save.mode='3v3';save.map='classic';store();prepareMatch();startMatch();document.body.classList.add('battle');fit();
+MATCH=r"""async([paints,ap,steps])=>{closeAll();save.welcomed=true;save.mp=5;save.gtype='arena';save.mode='3v3';save.map='classic';store();prepareMatch();startMatch();document.body.classList.add('battle');fit();
  units.forEach((u,i)=>{if(ap)u.ap=ap.slice();if(paints)u.paint=paints[i%paints.length];});
  if(me&&!me.brain){me.brain={mode:'press',t:2,spot:null,out:false,w:0,side:1,age:0,hideCd:0};me.strafe=1;me.strafeT=1.5;}
- for(let i=0;i<70;i++){if(me.hp>0)botAI(1/30,me);update(1/30);fxTick(1/30);}
+ for(let i=0;i<steps;i++){if(me.hp>0)botAI(1/30,me);update(1/30);fxTick(1/30);}
  for(let i=0;i<30;i++){if(me.hp>0)botAI(1/30,me);update(1/30);fxTick(1/30);drawBattle();await new Promise(r=>setTimeout(r,60));}
  return {calls:R3.calls,progs:RR.info.programs.length,q:R3.q,units:units.length};}"""
 async def main():
@@ -65,8 +65,8 @@ async def main():
                 for name in A.sheets.split(','):
                     tag='%s-%s-%s%s'%(name,size,q,A.tag)
                     if name=='match':
-                        for label,paints,apv in (('moonheart-live',[k+'_live' for k in LIVE],[6,6,6,6]),):
-                            r=await pg.evaluate(MATCH,[paints,apv]);await pg.wait_for_timeout(300);await pg.screenshot(path=os.path.join(A.out,'match-%s-%s-%s%s.png'%(label,size,q,A.tag)));log[tag]=r;print(tag,json.dumps(r),flush=True)
+                        for label,paints,apv,steps in (('moonheart-live',[k+'_live' for k in LIVE],[6,6,6,6],70),('moonheart-live-open',[k+'_live' for k in LIVE],[6,6,6,6],6)):   # mid-fight, and the opening seconds (the tanks apart, the pilot's own in the clear)
+                            r=await pg.evaluate(MATCH,[paints,apv,steps]);await pg.wait_for_timeout(300);await pg.screenshot(path=os.path.join(A.out,'match-%s-%s-%s%s.png'%(label,size,q,A.tag)));log[tag]=r;print(tag,json.dumps(r),flush=True)
                             await pg.evaluate("()=>{state='menu';document.body.classList.remove('battle');exitBattle();}")
                         continue
                     for nm in [k for k in S if k==name or k.startswith(name+'-')]:
