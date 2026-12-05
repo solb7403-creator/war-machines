@@ -9333,7 +9333,9 @@ Both judged commit `e94a73f8` (the code of `9da6ee3c` plus the final pictures). 
      Now the whole deck (up-facing hull faces) is tinted to the paint's own gunmetal, a matt colour, not a light, and the
      vapour is drawn as the store card draws it: round puffs of mint-white vapour leave each of four louvred slots, drift
      aft, swell and thin out (two alive per slot, 2.6 s each; LOW: one), and a slot's louvres flare as each puff leaves.
-     Reason: pale on dark reads at chase distance, and puffs that travel a third of the hull are plainly moving.
+     Reason: pale on dark reads at chase distance, and puffs that travel a third of the hull are plainly moving. Known
+     limit: polished parts of a hull (this hull's track guards) mirror the studio and stay bright under the tint, so from
+     the front the dark deck and the puffs show on the inner deck more than on the guards.
   2. **Dust Devil, rebuilt.** The wandering eye with its dark tail (the "stain", and the damage look-alike) is gone. The
      deck is tinted to the paint's own darker sand, uniformly; three arms of light sand wind about the middle of the hull
      (on the weapon, about its pivot) and turn once every 3.2 s like the card's swirl, a bright crest leading each, fine
@@ -9344,8 +9346,8 @@ Both judged commit `e94a73f8` (the code of `9da6ee3c` plus the final pictures). 
      wording and the same 1.02 factor, on the measure that isolates the finish's own light). It failed on five of six
      when restored (LOW added up to 1.95 times HIGH's light on screen: LOW has no tone mapping and a darker tint under a
      shape). The LOW strengths in `LiveFinish.T` were lowered until it held: rail 1 to .34, arcs 1.2 to .54, steam .85 to
-     .5, dust .8 to .2, scan 1.05 to .75 (Dust Devil's HIGH raised 1.05 to 1.3 with its deck). Measured LOW / HIGH after:
-     scorch .93, maglev .93, arc .90, vent .92, devil .93, grid .91. LOW was then looked at again at 390x844 and
+     .42, dust .8 to .16, scan 1.05 to .75 (Dust Devil's HIGH raised 1.05 to 1.3 with its deck). Measured LOW / HIGH
+     after: scorch .93, maglev .93, arc .90, vent .90, devil .85, grid .91. LOW was then looked at again at 390x844 and
      1920x1080: every finish still plainly animated ("moves" and "more than static" are still asserted on LOW).
      **This is the record the reviewer asked for: the check was wrong to drop; the brief says "LOW lighter".**
   4. **The paint stall, measured and removed.** Measured in the game (Chromium, this container): 35 to 120 ms a 256 px
