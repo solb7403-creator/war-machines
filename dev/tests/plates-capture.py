@@ -23,9 +23,10 @@ SHEET=r"""async([cells,cols,title,t])=>{
  for(const c of cells){const cell=document.createElement('div');cell.style.cssText='position:relative;overflow:hidden;background:radial-gradient(90% 70% at 50% 62%,#2a3340,#141a22 70%)';
   const cv=document.createElement('canvas');cv.width=cw*d;cv.height=ch*d;cv.style.cssText='width:'+cw+'px;height:'+ch+'px;display:block';const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);
   const sp=Object.assign({fits:undefined,cls:'vanguard',ct:1,arch:'pulse',wt:1,paint:'stock',lunar:false,team:TC[0],gems:'',boss:false,ghost:false,vl:0,vt:0,ap:null},c.spec);
+  if(typeof LiveFinish!=='undefined')LiveFinish.hold(c.hold===undefined||c.hold===null?undefined:c.hold);
   try{artTank(x,cw,ch,sp,3,Object.assign({az:.95,el:.6,t:t},c.opt||{}));}catch(e){x.fillStyle='#f66';x.fillText(String(e&&e.message||e).slice(0,60),6,20);}
   cell.appendChild(cv);const lb=document.createElement('div');lb.textContent=c.label;lb.style.cssText='position:absolute;left:6px;top:4px;text-shadow:0 1px 2px #000';cell.appendChild(lb);grid.appendChild(cell);}
- document.body.appendChild(host);return {q:R3.q,meshy:Meshy3D.enabled&&[...need].map(id=>(Meshy3D.store.get(id+'|light')||{}).state)};}"""
+ if(typeof LiveFinish!=='undefined')LiveFinish.hold();document.body.appendChild(host);return {q:R3.q,meshy:Meshy3D.enabled&&[...need].map(id=>(Meshy3D.store.get(id+'|light')||{}).state)};}"""
 TIER=['','Ferrite','Ilmenite','Armalcolite','Tranquillityite','Selenite','Moonheart']
 LIVE=['scorch','maglev','arc','vent','devil','grid']
 def base():return dict(cls=A.cls,ct=A.ct,arch=A.arch,wt=A.wt)
@@ -39,6 +40,7 @@ def sheets(w):
     S['chassis-side']=([dict(label='%s %d'%(c,t),spec=dict(cls=c,ct=t,arch='pulse',wt=t,ap=[3,3,3,3]),opt=dict(az=2.0,el=.35)) for c in CLS for t in range(3)],3,'Armalcolite set, side view, every chassis')
     S['weapons']=([dict(label='%s %d'%(a,t),spec=dict(cls='vanguard',ct=1,arch=a,wt=t,ap=[0,0,0,6]),opt=dict(az=.42,el=.42,z=.62)) for a in ARCH for t in range(3)]+[dict(label='moonbeam',spec=dict(cls='vanguard',ct=2,arch='moon',wt=2,ap=[0,0,0,6]),opt=dict(az=.42,el=.42,z=.62)),dict(label='lunar look + Moonheart',spec=dict(base(),lunar=True,ap=[6]*4)),dict(label='lunar look + Selenite',spec=dict(base(),lunar=True,ap=[5]*4))],4 if wide else 3,'TURRET cheeks on every weapon (Moonheart) + the Lunar look')
     S['live']=([dict(label=k+' (earned, static)',spec=dict(base(),paint=k)) for k in LIVE]+[dict(label=k+' LIVE',spec=dict(base(),paint=k+'_live')) for k in LIVE],6 if wide else 3,'Hazard finishes: earned (top) and LIVE (bottom)')
+    S['frames']=([dict(label='%s LIVE  t=%.2fs'%(k,t0+i*dt),spec=dict(base(),paint=k+'_live'),hold=t0+i*dt,opt=dict(z=.8,az=.8,el=.7)) for k,t0,dt in (('scorch',1.0,.5),('maglev',.45,.32),('arc',1.0,.125),('vent',1.0,.9),('devil',1.0,.8),('grid',.2,.4)) for i in range(4)],4,'LIVE finishes over time (four moments each)')
     return S
 MATCH=r"""async([paints,ap])=>{closeAll();save.welcomed=true;save.mp=5;save.gtype='arena';save.mode='3v3';save.map='classic';store();prepareMatch();startMatch();document.body.classList.add('battle');fit();
  units.forEach((u,i)=>{if(ap)u.ap=ap.slice();if(paints)u.paint=paints[i%paints.length];});

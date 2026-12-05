@@ -87,3 +87,63 @@ const GraphicsResolution=(()=>{
  }
  return {cap,antialias,software,governor,PHONE_MAX,BUDGET,GOOD,get dpr(){return dpr();}};
 })();
+// ---- The LIVE hazard finishes (Session 6B-V1; Checkpoint 42 decision 20) ----
+// Six animated premium finishes (PAINTS *_live in js/rules.js name only the fx). Everything about how one moves and glows is a
+// row of this table, keyed by fx; the PAINTS lines hold no effect data. Looks only: nothing here is read by the simulation, the
+// server or PvP, and every viewer sees the same thing (the clock is the wall clock, so even the phase matches).
+// The effect is light ON the painted surface of the Meshy tank, added inside the tank's own shader program (js/meshy3d.js): it
+// cannot hide, blur or grow the outline, it puts nothing around the tank, and it never floods the hull with a colour.
+//  id: the pattern in the shader below; a: the light, b: its hot core; gain: strength on HIGH; low: strength on LOW (LOW also
+//  drops each pattern's second layer); it matches the store card of the same fx (css/app.css .pfx-*).
+const LiveFinish=(()=>{
+ const T={
+  embers:{id:1,a:'#ff7a2e',b:'#ffd58a',gain:1.25,low:.95},   // Meteor Scorch: sparks drifting up over the scorched plates
+  rail:{id:2,a:'#39e6ff',b:'#e6ffff',gain:1.05,low:.85},     // Maglev Runner: a band of rail light running nose to tail
+  arcs:{id:3,a:'#8fd4ff',b:'#f0fbff',gain:1.3,low:1},        // Arc Charge: short bolts crackling over the plates
+  steam:{id:4,a:'#8ff5d2',b:'#e4fff6',gain:.8,low:.62},      // Vent Breaker: soft breaths of vapour rising up the hull
+  dust:{id:5,a:'#ffd9a0',b:'#fff1d6',gain:.72,low:.58},      // Dust Devil: a sand-light swirl turning round the tank
+  scan:{id:6,a:'#ff3b30',b:'#ffd0c8',gain:1.3,low:1}};       // Laser Grid: a scan line sweeping the hull and its grid
+ const WRAP=668.8;   // seconds: a whole number of rail (1.9 s), scan (2.2 s) and swirl (3.2 s) cycles, so the wrap never shows
+ const clock={value:0},reduced=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let fixed=null,rm=null,rmAt=-1e9;
+ function tick(){if(fixed!==null){clock.value=fixed;return;}const now=Date.now();if(now-rmAt>2000){rmAt=now;rm=reduced();}clock.value=rm?1.24:(now%(WRAP*1000))/1000;}   // reduced motion: one still frame of the pattern, as the store card does
+ // the uniforms of one Meshy mesh: P = its PAINTS entry (null: no paint). Always present, so every Meshy mesh shares one program.
+ function uniforms(U,asset,P){
+  const F=P&&P.fx&&T[P.fx]||null,k=asset.info.kind,ok=F&&(k==='chassis'||k==='weapon'||k==='moon'),v=asset.info.meta&&asset.info.meta.visual||{};
+  let x0=-.55,x1=v.tip||1.9;if(k==='chassis'){x0=v.x0!==undefined?v.x0:-(v.len||2.4)/2;x1=v.x1!==undefined?v.x1:(v.len||2.4)/2;}
+  const A=new THREE.Color(ok?F.a:'#000000'),B=new THREE.Color(ok?F.b:'#000000');
+  U.uLive={value:new THREE.Vector4(ok?F.id:0,ok?F.gain:0,x0,1/Math.max(.2,x1-x0)),low:ok?F.low:0};U.uLiveA={value:new THREE.Vector3(A.r,A.g,A.b)};U.uLiveB={value:new THREE.Vector3(B.r,B.g,B.b)};U.uLiveT=clock;
+ }
+ // fragment shader: p = the surface point in the model's own space (x forward, y up), paint = the painted-armour mask
+ const glsl=`uniform vec4 uLive;uniform vec3 uLiveA;uniform vec3 uLiveB;uniform float uLiveT;varying vec3 vMeshyP;
+ float lvH(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+ float lvN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lvH(vec3(i,0.)),lvH(vec3(i+vec2(1.,0.),0.)),f.x),mix(lvH(vec3(i+vec2(0.,1.),0.)),lvH(vec3(i+vec2(1.,1.),0.)),f.x),f.y);}
+ vec3 meshyLvTint(){return uLiveA;}
+ vec4 meshyLive(float paint){   // rgb: light added to the surface; a: how far the paint itself takes the light's colour (so it reads on a pale hull too)
+  if(uLive.x<.5)return vec4(0.);
+  vec3 p=vMeshyP;float t=uLiveT,lite=step(uLive.y,0.),u=(p.x-uLive.z)*uLive.w,v=0.,hot=0.;int id=int(uLive.x+.5);
+  if(id==1){   // embers: sparks drifting up and back, each with its own twinkle; the plate breathes heat under them
+   vec3 c=p*3.1+vec3(t*.14,-t*.45,0.),ci=floor(c),cf=fract(c);float h=lvH(ci),d=length(cf-(.3+.4*vec3(lvH(ci+1.7),lvH(ci+5.3),lvH(ci+9.1)))),r=max(.2+.1*h,fwidth(d)*1.5);
+   v=step(.42,h)*smoothstep(r,r*.3,d)*(.55+.45*sin(t*(2.+3.*h)+h*40.));hot=step(.42,h)*smoothstep(r*.5,0.,d);v+=.06*(.6+.4*sin(t*2.86))*paint;
+  }else if(id==2){   // rail: a skewed band of light running nose to tail every 1.9 s, brighter along the hull's lanes
+   float ph=fract(t/1.9),e=ph*ph*(3.-2.*ph),d=(u+p.y*.12-(1.3-1.6*e))/.12,lanes=.6+.4*smoothstep(.34,.48,abs(fract(p.z*4.5)-.5));
+   v=exp(-d*d)*lanes+.035*lanes;hot=exp(-d*d*10.)*.8;
+  }else if(id==3){   // arcs: short jagged bolts that fire for a frame or two, here and there
+   vec2 q=vec2(p.x*2.+p.y*1.2,p.z*2.-p.y*.9),qi=floor(q),qf=fract(q);float fr=floor(t*8.),h=lvH(vec3(qi,fr)),h2=lvH(vec3(qi,fr-1.)),on=max(step(.86,h),step(.93,h2)*.7);
+   float y0=.5+(lvN(vec2(qf.x*5.+h*30.,fr))-.5)*.7,d=abs(qf.y-y0),w=max(.045,fwidth(qf.y)*1.4),win=smoothstep(0.,.18,qf.x)*smoothstep(1.,.82,qf.x);
+   v=on*smoothstep(w*2.6,0.,d)*win+.035*paint;hot=on*smoothstep(w,0.,d)*win;
+  }else if(id==4){   // steam: soft breaths rising up the surface, swelling and thinning
+   vec3 c=p*1.6+vec3(0.,-t*.34,0.),ci=floor(c),cf=fract(c);float h=lvH(ci),d=length(cf-(.35+.3*vec3(lvH(ci+1.7),lvH(ci+5.3),lvH(ci+9.1))));
+   v=step(.35,h)*smoothstep(.62,.05,d)*(.5+.5*sin(t*.9+h*6.2831853))*(.7+.3*lvN(p.xz*8.+vec2(0.,t*.5)));
+  }else if(id==5){   // dust: two bands of sand-light turning round the tank (3.2 s), a fainter one against them (2.1 s)
+   float a=atan(p.z,p.x)/6.2831853,f1=fract(a+t/3.2+p.y*.22),f2=fract(-a+t/2.1+p.y*.3+.4),grain=.6+.4*lvN(p.xz*11.+vec2(t*.8,0.));
+   v=(smoothstep(.16,.3,f1)*smoothstep(.46,.3,f1)+.85*smoothstep(.62,.76,f1)*smoothstep(.92,.76,f1)+.45*(1.-lite)*smoothstep(.2,.4,f2)*smoothstep(.6,.4,f2))*grain;
+  }else{   // scan: a laser line sweeping the hull and back every 2.2 s, lighting a fine grid as it passes
+   float d=abs(u-(.1+.8*(.5-.5*cos(6.2831853*t/2.2)))),w=max(.016,fwidth(u)*1.6);vec2 gq=abs(fract(vec2(p.z,p.y)*6.)-.5);
+   v=smoothstep(w*2.6,0.,d)+(1.-lite)*.5*smoothstep(.43,.5,max(gq.x,gq.y))*smoothstep(.17,0.,d);hot=smoothstep(w,0.,d);
+  }
+  float k=abs(uLive.y)*(.4+.6*paint);return vec4((uLiveA*v+uLiveB*hot*.6)*k,clamp(v*.6,0.,.7)*k);
+ }
+ `;
+ return {T,WRAP,glsl,uniforms,tick,clock,of:fx=>T[fx]||null,low(U){if(U.uLive&&U.uLive.low)U.uLive.value.y=-U.uLive.low;},hold(t){fixed=t===undefined?null:t;}};
+})();

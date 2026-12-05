@@ -208,13 +208,13 @@ const Meshy3D=(()=>{
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const u=x/w,v=y/h,i=(y*w+x)*4;let c=[.16,.18,.21];if(v<.56)c=[.21,.25,.31];for(const [cx,cy,sx,sy,L,tint] of [[.21,.29,.045,.10,7,[1,.95,.83]],[.61,.40,.035,.20,4,[.65,.82,1]],[.89,.27,.10,.02,5,[1,1,1]],[.84,.68,.13,.13,4,[1,.92,.79]],[.45,.69,.12,.055,3,[.86,.94,1]]]){const d=Math.max(Math.abs(u-cx)/sx,Math.abs(v-cy)/sy),f=L*Math.max(0,1-d*.86);for(let z=0;z<3;z++)c[z]+=f*tint[z];}a.set([...c,1],i);}
   ownEnv=new THREE.DataTexture(a,w,h,THREE.RGBAFormat,THREE.FloatType);ownEnv.mapping=THREE.EquirectangularReflectionMapping;ownEnv.colorSpace=THREE.LinearSRGBColorSpace;ownEnv.needsUpdate=true;return ownEnv;
  }
- const VS_HEAD=`attribute vec4 mot;uniform highp sampler2D uParts;uniform float uCh[${NCH}];uniform vec2 uGlowAnim;varying float vMeshyGlow;
+ const VS_HEAD=`attribute vec4 mot;uniform highp sampler2D uParts;uniform float uCh[${NCH}];uniform vec2 uGlowAnim;varying float vMeshyGlow;varying vec3 vMeshyP;
  vec4 mPart(int i){return texelFetch(uParts,ivec2(i,0),0);}
  void meshyScrew(int b,inout vec3 pos,inout vec3 nrm){vec4 A=mPart(b);if(A.w<.5||A.w>1.5)return;vec4 B=mPart(b+1),C=mPart(b+2);
   float ang=C.y*uCh[int(C.x+.5)],sl=C.w*uCh[int(C.z+.5)],cs=cos(ang),sn=sin(ang);vec3 ax=B.xyz,r=pos-A.xyz;
   r=r*cs+cross(ax,r)*sn+ax*dot(ax,r)*(1.-cs);nrm=nrm*cs+cross(ax,nrm)*sn+ax*dot(ax,nrm)*(1.-cs);pos=A.xyz+r+ax*sl;}
  void meshyPose(inout vec3 pos,inout vec3 nrm){
-  int b=int(mot.x+.5)*${ROW};vec4 A=mPart(b),B=mPart(b+1),D=mPart(b+3);
+  vMeshyP=pos;int b=int(mot.x+.5)*${ROW};vec4 A=mPart(b),B=mPart(b+1),D=mPart(b+3);
   vMeshyGlow=(B.w+D.y*uCh[int(D.x+.5)]*uGlowAnim.x)*(1.+uGlowAnim.y*(uCh[${CH.pulse}]-.72));
   if(A.w>1.5){vec4 C=mPart(b+2);
    float L=A.x,s=mot.y/65535.*L+C.y*uCh[int(C.x+.5)],n=A.y+(A.z-A.y)*mot.z/65535.,a0=mot.w/65535.*6.2831853,ang=a0;s=mod(mod(s,L)+L,L);
@@ -228,7 +228,7 @@ const Meshy3D=(()=>{
  }
  `;
  const FS_HEAD=`uniform sampler2D uMask;uniform vec3 uPaintA;uniform vec3 uPaintB;uniform vec4 uPaintP;uniform vec4 uTrim;uniform vec4 uGlowTint;uniform float uGlowGain;uniform float uGlowBase;uniform float uFlash;uniform vec3 uGhost;varying float vMeshyGlow;
- `;
+ `+(typeof LiveFinish!=='undefined'?LiveFinish.glsl:'vec4 meshyLive(float paint){return vec4(0.);}vec3 meshyLvTint(){return vec3(0.);}\n');   // the LIVE finishes' surface light (js/graphics.js LiveFinish): in every Meshy program, off unless the paint names an fx
  // A renderer with a tight shader-program budget registers as the host (Conquest: the world and the town share one renderer
  // and 16 programs). Its studio map is prefiltered once by a generator that is disposed straight away, so three never builds
  // its own equirect -> PMREM helper there (two programs that would live as long as the renderer). Meshy meshes pick the
@@ -244,6 +244,7 @@ const Meshy3D=(()=>{
   try{const pg=new THREE.PMREMGenerator(host),rt=pg.fromEquirectangular(environment());pg.dispose();hostEnv.set(host,rt);}catch(e){hostEnv.set(host,null);}
  }
  function envHook(r,sc,cam,geo,mat){
+  if(typeof LiveFinish!=='undefined')LiveFinish.tick();
   if(r!==host||!mat||!mat.envMap||mat.envMap.mapping!==THREE.EquirectangularReflectionMapping)return;
   const t=hostEnv.get(r);if(t)mat.envMap=t.texture;
  }
@@ -258,13 +259,13 @@ const Meshy3D=(()=>{
   m.onBeforeCompile=shader=>{
    Object.assign(shader.uniforms,U);
    if(moving)shader.vertexShader=VS_HEAD+shader.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvec3 meshyPos=position;meshyPose(meshyPos,objectNormal);').replace('#include <begin_vertex>','vec3 transformed=meshyPos;');
-   else shader.vertexShader='varying float vMeshyGlow;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMeshyGlow=1.;');
+   else shader.vertexShader='varying float vMeshyGlow;varying vec3 vMeshyP;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMeshyGlow=1.;vMeshyP=position;');
    let f=FS_HEAD+shader.fragmentShader;
    if(maps.mask){
     // paint: the base map is the factory look; armour texels are re-tinted by (pilot paint / factory paint), chips, trim and tracks keep their own colour
-    f=f.replace('#include <map_fragment>','#include <map_fragment>\nvec3 meshyK=texture2D(uMask,vMapUv).rgb;vec3 meshyBase=diffuseColor.rgb;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*mix(uPaintA,uPaintB,meshyK.b),meshyK.r);diffuseColor.rgb=mix(diffuseColor.rgb,uGlowTint.rgb*(.4+.9*dot(meshyBase,vec3(.3333))),uGlowTint.a*uGlowBase*meshyK.g);');   // uGlowBase (town items only): a glow tint also recolours the lit part's own paint, so it holds in daylight
+    f=f.replace('#include <map_fragment>','#include <map_fragment>\nvec3 meshyK=texture2D(uMask,vMapUv).rgb;vec3 meshyBase=diffuseColor.rgb;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*mix(uPaintA,uPaintB,meshyK.b),meshyK.r);diffuseColor.rgb=mix(diffuseColor.rgb,uGlowTint.rgb*(.4+.9*dot(meshyBase,vec3(.3333))),uGlowTint.a*uGlowBase*meshyK.g);vec4 meshyLv=meshyLive(meshyK.r);diffuseColor.rgb=mix(diffuseColor.rgb,meshyLvTint(),meshyLv.a);');   // uGlowBase (town items only): a glow tint also recolours the lit part's own paint, so it holds in daylight
     if(high)f=f.replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,max(metalnessFactor,uPaintP.y),meshyK.r);roughnessFactor=mix(roughnessFactor,clamp(roughnessFactor*uPaintP.z,.08,1.),meshyK.r);float meshyT=uTrim.a*(1.-meshyK.r)*(1.-meshyK.g)*smoothstep(.86,.97,metalnessFactor);diffuseColor.rgb=mix(diffuseColor.rgb,uTrim.rgb*(.35+1.3*dot(meshyBase,vec3(.3333))),meshyT);');
-    f=f.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=mix(meshyBase,uGlowTint.rgb*(.4+.9*dot(meshyBase,vec3(.3333))),uGlowTint.a)*meshyK.g*min(vMeshyGlow,1.7)*uGlowGain+vec3(uFlash)+uGhost;');
+    f=f.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=mix(meshyBase,uGlowTint.rgb*(.4+.9*dot(meshyBase,vec3(.3333))),uGlowTint.a)*meshyK.g*min(vMeshyGlow,1.7)*uGlowGain+vec3(uFlash)+uGhost+meshyLv.rgb;');
    }
    shader.fragmentShader=f;
   };
@@ -278,6 +279,7 @@ const Meshy3D=(()=>{
   const U={uParts:{value:asset.partTex||null},uCh:{value:new Float32Array(NCH)},uMask:{value:asset.maps.mask||null},uPaintA:{value:new THREE.Vector3(1,1,1)},uPaintB:{value:new THREE.Vector3(1,1,1)},
    uPaintP:{value:new THREE.Vector4(1,0,1,0)},uTrim:{value:new THREE.Vector4(0,0,0,0)},uGlowTint:{value:new THREE.Vector4(0,0,0,0)},uGlowGain:{value:1.25},uGlowBase:{value:0},uGlowAnim:{value:new THREE.Vector2(1,0)},uFlash:{value:0},uGhost:{value:new THREE.Vector3(0,0,0)}};
   U.uCh.value[CH.one]=1;U.uCh.value[CH.pulse]=.75;
+  if(typeof LiveFinish!=='undefined')LiveFinish.uniforms(U,asset,P);
   // stock look and paints (owner, Nov 11; references docs/art/references/tanks/v2/): energy lines on chassis AND weapons only
   // faintly lit in the reference colour, held still. The full bright, breathing energy glow is Lunar Skin's alone. The
   // Moonbeam (kind 'moon', textured legendary) keeps its glowing crystals, as in its v2 image.
@@ -293,7 +295,7 @@ const Meshy3D=(()=>{
  // a kit "bake" result is just this descriptor; M3.meshOf turns it into a mesh
  function mesh(d){
   const asset=d.asset,q=typeof Equipment3D!=='undefined'&&Equipment3D.quality==='low'||d.low?'low':'high';
-  const U=paintUniforms(asset,d.paint,d.lunar),mat=makeMaterial(asset,q,U);
+  const U=paintUniforms(asset,d.paint,d.lunar),mat=makeMaterial(asset,q,U);if(q==='low'&&typeof LiveFinish!=='undefined')LiveFinish.low(U);
   // an offline pilot's ghost tank (Arcade): the same Meshy model, see-through with a cool hologram light (was the old procedural tank)
   if(d.ghost){mat.transparent=true;mat.opacity=.58;mat.depthWrite=false;const c=lin('#3a5a9a');U.uGhost.value.set(c.r,c.g,c.b);}
   let geo=asset.geometry;

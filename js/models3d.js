@@ -1612,7 +1612,7 @@ function plSlope(P){
  const gv=A[2][3]/A[2][2];return [(A[1][3]-A[1][2]*gv)/A[1][1],gv];
 }
 const plMedian=a=>{const b=a.slice().sort((x,y)=>x-y);return b.length?b[b.length>>1]:0;};
-function plLift(P,gu,gv){const R=P.map(([u,v,d])=>d-gu*u-gv*v).sort((x,y)=>x-y),med=R[R.length>>1],top=Math.min(R[R.length-1],med+.05);   // an antenna or a lamp under a tile does not lift it off the armour
+function plLift(P,gu,gv,hang){const R=P.map(([u,v,d])=>d-gu*u-gv*v).sort((x,y)=>x-y),med=R[R.length>>1],top=Math.min(R[R.length-1],med+(hang?.14:.05));   // an antenna or a lamp under a tile does not lift it off the armour
  return {d:top,sink:Math.min(.1,top-R[0])};}
 const plCross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],plUnit=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l];};
 // a row / grid of tiles over one face of the model. frame: {O, N, up}; half extents hu, hv about (cu, cv); cols x rows. Options:
@@ -1626,7 +1626,7 @@ function plRow(soup,fr,cu,cv,hu,hv,cols,rows,o){
   for(let i=0;i<cols;i++){const u=cu-hu+a+i*(2*a+gap),v=cv-hv+b+j*(2*b+gap),P=plSamples(F,u,v,a,b,o.floor===undefined?-.6:o.floor);if(P.length<(o.need||7))continue;const g=plSlope(P);if(g)row.push({u,v,P,g});}
   if(!row.length)continue;
   const gu=Math.max(-lu,Math.min(lu,plMedian(row.map(t=>t.g[0])))),gv=Math.max(-lv,Math.min(lv,plMedian(row.map(t=>t.g[1]))));
-  for(const t of row)Object.assign(t,plLift(t.P,gu,gv));
+  for(const t of row)Object.assign(t,plLift(t.P,gu,gv,o.hang));
   // tiles of a row that seat within a finger of each other share one height: a clean run of plates
   const dm=plMedian(row.map(t=>t.d+gu*t.u));for(const t of row)if(Math.abs(t.d+gu*t.u-dm)<.022){const nd=dm-gu*t.u;t.sink=Math.min(.1,Math.max(0,t.sink+nd-t.d));t.d=nd;}
   for(const t of row){if((o.lim!==undefined&&t.d>o.lim)||(o.min!==undefined&&t.d<o.min))continue;
@@ -1660,7 +1660,7 @@ function plTiles(part,b,ctx,tier,slot){
    // a skirt hanging from the fender's edge over the top of the track run, and a cap row on the fender top above it (what a
    // camera above and behind sees): together an L of armour over each track
    const yt=o.fit&&o.fit[1]||o.h*1.2,hs=Math.max(.12,Math.min(.3,yt*.5));
-   out=plRow(soup,{O:[S[0],yt-.006-hs/2,S[2]],N:[0,0,sd],up:[0,1,0]},sd*cx,0,hu,hs/2,L.side,1,{floor:-.3,tilt:[.16,0]});
+   out=plRow(soup,{O:[S[0],yt-.006-hs/2,S[2]],N:[0,0,sd],up:[0,1,0]},sd*cx,0,hu,hs/2,L.side,1,{floor:-.6,tilt:[.16,0],need:4,hang:1});   // hang: a skirt hangs from the outermost thing in its band (a wheel face, a track guard)
    const sw=Math.max(.07,Math.min(.17,o.trackW*.6)),zc=Math.abs(S[2])-.045-sw/2-.012;
    out=out.concat(plRow(soup,{O:[S[0],0,sd*zc],N:[0,1,0],up:[0,0,-sd]},sd>0?-cx:cx,0,hu,sw/2,L.side,1,{floor:.05,lim:D.deck+.03,tilt:[.3,.2]}).map(t=>Object.assign(t,{cap:1})));
   }else{const k=Math.max(.8,Math.min(1.3,D.w.width/.5));
@@ -1714,7 +1714,7 @@ function plKit(g,low){
  const k=kit(),P=g.attributes.position.array,NM=g.attributes.normal.array,ix=g.index.array,R=g.userData.plate.ranges,n=ix.length,pos=new Float32Array(n*3),col=new Float32Array(n*3),gp=[],gc=[];
  const C=R.map(r=>{const L=PLATE_LOOK[r.tier];return [plTint(L.base,1),plTint(low&&L.glow?L.glow:L.trim,low&&L.glow?.9:.85),plTint(L.dark,1.1)];}),at=v=>{for(let i=0;i<R.length;i++)if(v>=R[i].v0&&v<R[i].v1)return i;return 0;};
  for(let i=0;i<n;i++){const v=ix[i],ri=at(v),j=(v-R[ri].v0)%64,c=C[ri][j>=16?2:j===5||j===6||j===9||j===10?0:1];pos[i*3]=P[v*3];pos[i*3+1]=P[v*3+1];pos[i*3+2]=P[v*3+2];col[i*3]=c[0];col[i*3+1]=c[1];col[i*3+2]=c[2];}
- const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.BufferAttribute(pos,3));out.setAttribute('color',new THREE.BufferAttribute(col,3));k[low?'lit':'shine'].push(out);
+ const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.BufferAttribute(pos,3));out.setAttribute('color',new THREE.BufferAttribute(col,3));k.lit.push(out);   // the matte bucket on HIGH too: a flat tile in the glossy bucket glints edge to edge under the studio key light and loses its mineral's colour
  if(!low)for(const r of R){const L=PLATE_LOOK[r.tier];if(!L.glow)continue;const c=plTint(L.glow,r.tier===5?.6:1);
   for(let v=r.v0;v<r.v1;v+=64){const V=j=>[P[(v+j)*3],P[(v+j)*3+1],P[(v+j)*3+2]],nn=[NM[v*3],NM[v*3+1],NM[v*3+2]],ring=r.tier===3,q=ring?[V(0),V(3),V(15),V(12)]:[V(5),V(6),V(10),V(9)];
    const m=[0,1,2].map(d=>(q[0][d]+q[1][d]+q[2][d]+q[3][d])/4),ex=[0,1,2].map(d=>(q[1][d]-q[0][d])/2),ey=[0,1,2].map(d=>(q[3][d]-q[0][d])/2),pt=(x,y)=>[0,1,2].map(d=>m[d]+ex[d]*x+ey[d]*y+nn[d]*.004),tri=(...ps)=>{for(const p of ps){gp.push(p[0],p[1],p[2]);gc.push(c[0],c[1],c[2]);}},quad=(a,b,c2,d)=>tri(a,b,c2,a,c2,d);
