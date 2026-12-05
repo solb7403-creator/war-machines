@@ -98,7 +98,7 @@ window.LunarShowroom=class {
   const ws=Wkit&&Wkit.meta.scale||M3.weaponScale(L.w.a,L.c.c),gun=ws===1?turret:new THREE.Group();if(gun!==turret){gun.scale.setScalar(ws);turret.add(gun);}
   const gunB=Wkit?this.kit(Wkit,gun):null;
   const fits=fittingVisuals(L),context={cls:L.c.c,ct:L.c.t,arch:L.w.a,wt:L.w.t,lunar:L.skin==='lunar'};if(parts!==2)body.add(M3.meshOf(M3.bake(M3.fittingKit(fits,team,'body',context).k),null,this.mats));if(parts!==1)gun.add(M3.meshOf(M3.bake(M3.fittingKit(fits,team,'mount',context).k),null,this.mats));
-  if(M3.plates)M3.plates.on({ap:L.ap,cls:L.c.c,ct:L.c.t,arch:L.w.a,wt:L.w.t,low:false,seat:'garage'},hullB,gunB,parts!==2?body:null,parts!==1?gun:null,this.mats);   // Hull Plating: the plate just mounted seats with a short highlight
+  if(M3.plates)M3.plates.on({ap:L.ap,paint:L.paint,cls:L.c.c,ct:L.c.t,arch:L.w.a,wt:L.w.t,low:false,seat:'garage'},hullB,gunB,parts!==2?body:null,parts!==1?gun:null,this.mats);   // Hull Plating: the plate just mounted seats with a short highlight
   if(parts!==2&&L.vl>0&&typeof vaultParts==='function'){const v={body};vaultParts(v,{b:hullB},{vl:L.vl,vt:typeof vtOf==='function'?vtOf(L.vl):L.vl>=10?2:1},this.mats);root.userData.vaultTooth=v.tooth;}
   if(typeof GraphicsMotion!=='undefined'&&(typeof Equipment3D!=='undefined'&&Equipment3D.active()||H.meta.meshy))this.motion=GraphicsMotion.attach(root,H.meta.track);
   if(typeof Meshy3D!=='undefined')root.userData.tankId=Meshy3D.label(L,(parts===2||H.meta.meshy)&&(parts===1||Wkit.meta.meshy)?'meshy':'kit');

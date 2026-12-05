@@ -239,7 +239,7 @@ const hfKey=()=>typeof Equipment3D!=='undefined'&&Equipment3D.enabled?'hf:'+Equi
 // which Meshy files of this spec have arrived: a tank is rebuilt once when its own model lands, never for someone else's
 const myKey=s=>typeof Meshy3D!=='undefined'&&!s.boss?Meshy3D.stamp(s.cls,s.ct,s.arch,s.wt):'';   // offline pilots' ghost tanks too (5E-2a): their Meshy model, drawn as a hologram (Meshy3D.mesh ghost)
 // Hull Plating: real plates seated on this hull and weapon (M3.plates; the same call in every view)
-function platesOn(spec,H,Wk,body,wg,mats){M3.plates.on({ap:spec.ap,cls:spec.cls,ct:spec.ct,arch:spec.arch,wt:spec.wt,low:R3.q!=='high',seat:spec.seat||null},H.b,Wk.b,body,wg,mats);}
+function platesOn(spec,H,Wk,body,wg,mats){M3.plates.on({ap:spec.ap,paint:spec.paint,cls:spec.cls,ct:spec.ct,arch:spec.arch,wt:spec.wt,low:R3.q!=='high',seat:spec.seat||null},H.b,Wk.b,body,wg,mats);}
 function chassisB(s){return bakedOf(hfKey()+myKey(s)+['c',s.cls,s.ct,s.paint,s.lunar?1:0,s.team,s.gems].join('|'),()=>M3.chassisKit(s.cls,s.ct,PAINTS[s.paint],s.team,s.gems?s.gems.split(','):[],s.lunar));}
 function weaponB(s){return bakedOf(hfKey()+myKey(s)+['w',s.arch,s.wt,s.paint,s.lunar?1:0,s.team,s.lunar?s.cls:'standard'].join('|'),()=>M3.weaponKit(s.arch,s.wt,PAINTS[s.paint],s.team,s.lunar,s.cls,s.ct));}
 let BOSSB=null;
@@ -286,7 +286,7 @@ function buildTank(spec,mats){
  for(const a of Wk.anims){const m=M3.meshOf(a.b,null,mats);m.position.set(a.p[0],a.p[1],a.p[2]);wg.add(m);anims.push({o:m,axis:a.axis,spd:a.spd,type:a.type});}
  // the Moonbeam's mount fitting is drawn against its cradle, so it rides in wg; standard mounts are unchanged (wg===tg)
  if(spec.fits&&!spec.boss){body.add(M3.meshOf(fittingB(spec.fits,spec.team,'body',spec),null,mats));wg.add(M3.meshOf(fittingB(spec.fits,spec.team,'mount',spec),null,mats));}
- if(spec.ap&&!spec.boss)platesOn(spec,H,Wk,body,wg,mats);   // Hull Plating (rules.js plateStats)
+ if(!spec.boss)platesOn(spec,H,Wk,body,wg,mats);   // Hull Plating (rules.js plateStats); a LIVE finish's light on a code-built hull
  const T={g,hull,body,tur,tg,wg,ws,anims,meta:H.meta,wmeta:Wk.meta,tooth:null,rear:null,spec};
  if(!spec.boss&&typeof GraphicsMotion!=='undefined'&&(typeof Equipment3D!=='undefined'&&Equipment3D.active()||H.meta.meshy||Wk.meta.meshy))T.motion=GraphicsMotion.attach(g,H.meta.track);
  if(spec.vt&&!spec.boss)try{vaultParts(T,H,spec,mats);}catch(e){}
