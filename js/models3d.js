@@ -1694,8 +1694,14 @@ function plFront(soup,D){
  // the two halves are measured as a pair (the same outline on each); they meet on the centreline unless the hull has something
  // there (a spine, a hatch), and then each half is a plate of its own beside it
  const S=plDrape(soup,[1,-1].map(sd=>({O:[0,0,0],U:[0,0,sd],V:[1,0,0],N:[0,1,0]})),R,map,{floor:.05,lim:D.deck+.1,bump:.026,grad:1,gradB:1.15,edge0:1,minA:Math.round(.15/PL_STEP),minB:Math.round(.13/PL_STEP),maxB:Math.round(Math.min(.24*len,.64)/PL_STEP)});
- if(S)return S.map((sh,i)=>{sh.segs=[{a0:sh.A0,a1:sh.A1,b0:sh.B0,b1:sh.B1,e:[sh.A0>1e-6?1:0,1,1,1],flip:i===1}];return sh;});
- const F=D.S.front,n=[.62,.78,0],sh=plFlat([F[0],F[1],F[2]],[0,0,1],[-.78,.62,0],n,hw*.66,Math.max(.05,o.h*.16));   // a nose too small or too broken to measure: two plates on the socket itself
+ // the nose plate: on the nose face itself, about the FRONT socket, measured in a frame tilted half way between the nose face
+ // and the glacis so it follows either; two mirrored halves like the glacis, ending ahead of it (an upper and a lower front plate)
+ const F=D.S.front,st=.025,ha=Math.max(4,Math.round(hw*.8/st))*st,nR={a0:0,a1:ha,b0:-.2,b1:.3,na:Math.round(ha/st),nb:20};
+ let nose=plDrape(soup,[1,-1].map(sd=>({O:[F[0],F[1],0],U:[0,0,sd],V:[-.78,.62,0],N:[.62,.78,0]})),nR,(a,b)=>[a,b],{floor:-.25,lim:.34,bump:.022,grad:1.2,edge0:1,minA:4,minB:3,maxB:12,at:[1,8]});const out=[];
+ if(nose&&S){const xf=S[0].B1+.03,n0=nose[0];let b1=n0.B1;while(b1>n0.B0+.06&&(n0.P(n0.A0,b1)[0]<xf||n0.P(n0.A1,b1)[0]<xf))b1-=.01;if(b1>n0.B0+.06)for(const sh of nose)sh.B1=b1;else nose=null;}
+ for(const set of [S,nose])if(set)set.forEach((sh,i)=>{sh.segs=[{a0:sh.A0,a1:sh.A1,b0:sh.B0,b1:sh.B1,e:[sh.A0>1e-6?1:0,1,1,1],flip:i===1}];out.push(sh);});
+ if(out.length)return out;
+ const n=[.62,.78,0],sh=plFlat([F[0],F[1],F[2]],[0,0,1],[-.78,.62,0],n,hw*.66,Math.max(.05,o.h*.16));   // a nose too small or too broken to measure: two plates on the socket itself
  sh.segs=[{a0:sh.A0,a1:0,b0:sh.B0,b1:sh.B1,e:[1,0,1,1],flip:1},{a0:0,a1:sh.A1,b0:sh.B0,b1:sh.B1,e:[0,1,1,1]}];
  return [sh];
 }
@@ -1850,7 +1856,10 @@ function plKit(g,low){
  const k=kit(),P=g.attributes.position.array,UV=g.attributes.uv.array,ix=g.index.array,R=g.userData.plate.ranges,set=g.userData.plate.set,lit={p:[],c:[]},glow={p:[],c:[]};let ri=0;
  for(let i=0;i<ix.length;i+=3){const v=[ix[i],ix[i+1],ix[i+2]];while(ri<R.length-1&&v[0]>=R[ri].v1)ri++;if(v[0]<R[ri].v0)ri=R.findIndex(r=>v[0]>=r.v0&&v[0]<r.v1);
   const r=R[ri],L=PLATE_LOOK[r.tier],tl=plTile(plLookTile(r.tier,set&&r.tier===set)+(r.strip?8:0)),s=((UV[v[0]*2]+UV[v[1]*2]+UV[v[2]*2])/3-tl[0])/tl[2],t=((UV[v[0]*2+1]+UV[v[1]*2+1]+UV[v[2]*2+1])/3-tl[1])/tl[3];
-  const X=plTexel(r.tier,set&&r.tier===set,plClamp(s,0,1),plClamp(t,0,1),r.strip?PL.STRIP:PL.PANEL),em=X[4],gl=L.glow?plTint(L.glow,1):null,hot=!low&&gl&&em>.42,B=hot?glow:lit;
+  const dz=r.strip?PL.STRIP:PL.PANEL,X=Array.from(plTexel(r.tier,set&&r.tier===set,plClamp(s,0,1),plClamp(t,0,1),dz));let em=X[4];
+  if(L.glow)for(let q=0;q<3;q++){const q2=(q+1)%3,s0=(UV[v[q]*2]-tl[0])/tl[2],t0=(UV[v[q]*2+1]-tl[1])/tl[3],s1=(UV[v[q2]*2]-tl[0])/tl[2],t1=(UV[v[q2]*2+1]-tl[1])/tl[3];   // a thin lit seam can pass between a triangle's corners: its lit share is the most any corner or edge shows
+   em=Math.max(em,plTexel(r.tier,set&&r.tier===set,plClamp(s0,0,1),plClamp(t0,0,1),dz)[4],plTexel(r.tier,set&&r.tier===set,plClamp((s0+s1)/2,0,1),plClamp((t0+t1)/2,0,1),dz)[4]);}
+  const gl=L.glow?plTint(L.glow,1):null,hot=!low&&gl&&em>.42,B=hot?glow:lit;
   let c=[plLin(X[1]),plLin(X[2]),plLin(X[3])];if(hot)c=gl;else if(low&&gl&&em>.2)c=[plLerp(c[0],gl[0],em),plLerp(c[1],gl[1],em),plLerp(c[2],gl[2],em)];
   for(const q of v){B.p.push(P[q*3],P[q*3+1],P[q*3+2]);B.c.push(c[0],c[1],c[2]);}}
  const geo=o=>{const x=new THREE.BufferGeometry();x.setAttribute('position',new THREE.BufferAttribute(new Float32Array(o.p),3));x.setAttribute('color',new THREE.BufferAttribute(new Float32Array(o.c),3));return x;};

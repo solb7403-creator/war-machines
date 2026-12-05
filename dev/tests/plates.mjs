@@ -3,8 +3,9 @@
 //  1. looks only: PLATE's numbers (js/rules.js) and every socket, cheek anchor, track and muzzle tip in the model manifest are
 //     exactly what main shipped before this session (snapshots below); the plate code reads no stat and writes none
 //  2. the six looks: one per mineral, in tier order, with the brief's accents (no lit accent on Ferrite and Ilmenite)
-//  3. the code-built tank, every chassis and weapon, every tier: plates on FRONT, LEFT, RIGHT and both TURRET cheeks, LEFT and
-//     RIGHT mirrored, inside the model's outline (at most a plate's own thickness proud), ONE draw per part on LOW
+//  3. the code-built tank, every chassis and weapon, every tier: sheets on FRONT, LEFT, RIGHT and both TURRET cheeks, measured
+//     on the model's own surface, LEFT and RIGHT mirrored, inside the model's outline (at most a plate's own thickness proud),
+//     ONE draw per part on LOW
 //  4. a plate's look is swapped by UVs alone (M3.plates.relook); the box slabs of the old plateKit are gone from every view
 import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import {fileURLToPath} from 'node:url';import {createContext,runInContext} from 'node:vm';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),sha=s=>crypto.createHash('sha256').update(s).digest('hex');
@@ -32,11 +33,12 @@ ok(rgb(LOOK[1].base)[0]>rgb(LOOK[1].base)[2]*2,'Ferrite: rust');ok(lum(LOOK[2].b
 {const [r,g,b]=rgb(LOOK[3].base),[gr,gg,gb]=rgb(LOOK[3].glow);ok(b>r&&gb>gr*2&&gg>gr*2,'Armalcolite: grey-blue with cyan seams');}
 {const [r,g,b]=rgb(LOOK[4].glow);ok(lum(LOOK[4].base)<50&&r>200&&g>80&&g<170&&b<110,'Tranquillityite: dark with red-orange inlays');}
 {const [r,g,b]=rgb(LOOK[5].base);ok(lum(LOOK[5].base)>150&&b>g&&r>g,'Selenite: pale silver-violet glass');}
-{const [r,g,b]=rgb(LOOK[6].glow);ok(lum(LOOK[6].base)<25&&b>230&&g>200&&r>140&&LOOK[6].gk>1,'Moonheart: obsidian with a pulsing blue-white core');}
-ok([1,2,3,4,5,6].every(t=>LOOK[t].th>=.03&&LOOK[t].th<=.06),'plates are 3 to 6 cm thick (the old slabs stood 7.5 cm out)');
+{const [r,g,b]=rgb(LOOK[6].glow);ok(lum(LOOK[6].base)<25&&b>230&&g>200&&r>140&&LOOK[6].gk>0&&[1,2,3,4,5].every(t=>!LOOK[t].gk),'Moonheart: obsidian with a pulsing blue-white core (the only look on the pulse channel)');}
+ok([1,2,3,4,5,6].every(t=>LOOK[t].th>=.018&&LOOK[t].th<=.03),'plates are sheets 2 to 3 cm thick, laid on the surface (the old slabs stood 7.5 cm out)');
 ok(PL.set([5,5,5,5])===5&&PL.set([6,6,6,6])===6&&PL.set([6,6,5,6])===5&&PL.set([6,6,6,4])===0&&PL.set([4,4,4,4])===0,'a full Selenite or Moonheart set is a set (the 2D view\'s set ring), as plateStats counts it');
 ok(plateStats([6,6,5,6]).set===5&&plateStats([4,4,4,4]).set===4,'(the rules\' own set count is the lowest tier)');
-ok([1,2,3,4,5,6].every(t=>PL.lookTile(t,false)===t-1)&&PL.lookTile(5,true)===6&&PL.lookTile(6,true)===7&&PL.lookTile(3,true)===2,'eight look tiles: six minerals, the Selenite set face, the Moonheart set face');
+ok([1,2,3,4,5,6].every(t=>PL.lookTile(t,false)===t-1)&&PL.lookTile(5,true)===6&&PL.lookTile(6,true)===7&&PL.lookTile(3,true)===2,'eight looks: six minerals, the Selenite set face, the Moonheart set face');
+ok(PL.state.cols*PL.state.rows>=16,'each look is drawn twice in the atlas: as a panel and as a long strip (the track guards)');
 // ---- 3. the code-built tank ----
 const mats={lit:new THREE.MeshBasicMaterial(),shine:new THREE.MeshBasicMaterial(),glow:new THREE.MeshBasicMaterial()};
 const bounds=(geos)=>{const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(const g of geos){const p=g.attributes.position.array;for(let i=0;i<p.length;i++){const k=i%3;if(p[i]<lo[k])lo[k]=p[i];if(p[i]>hi[k])hi[k]=p[i];}}return {lo,hi};};
@@ -50,13 +52,18 @@ for(const cls of ['scout','vanguard','titan'])for(let ct=0;ct<3;ct++){
   ok(low?ms.length===1:ms.length>=1&&ms.length<=2,tag+': '+(low?'ONE draw on LOW':'one draw, plus the lit accent on HIGH')+' ('+ms.length+')');
   ok(low||(ms.length===2)===(tier>=3),tag+': a lit accent only from Armalcolite up');
   ok(ms[0].material===mats.lit,tag+': the tank\'s own matte material (no new program)');
-  // the plates are laid slot by slot (FRONT, LEFT, RIGHT), 150 corners a tile
-  const P=ms[0].geometry.attributes.position.array,th=LOOK[tier].th,n=[0,1,2].map(sl=>PL.tiles('body',hb,ctx,tier,sl).length),cen=(t0,t1)=>{const c=[0,0,0];for(let i=t0*450;i<t1*450;i+=3)for(let k=0;k<3;k++)c[k]+=P[i+k]/((t1-t0)*150);return c;};
-  ok(P.length===(n[0]+n[1]+n[2])*450,tag+': every tile is drawn ('+n+')');let out=0;
+  // every sheet the fit found for a slot is drawn: the mesh has a corner at each of the sheet's four corners; and nothing
+  // stands outside the hull's own box by more than a plate's thickness
+  const P=[];for(const m of ms){const q=m.geometry.attributes.position.array;for(let i=0;i<q.length;i++)P.push(q[i]);}
+  const th=LOOK[tier].th,S=[0,1,2].map(sl=>PL.sheets('body',hb,ctx,sl)),n=S.map(x=>x.length),segs=S.map(x=>x.reduce((a,sh)=>a+sh.segs.length,0));let out=0,miss=0;
   for(let i=0;i<P.length;i+=3){for(let k=0;k<3;k++)out=Math.max(out,box.lo[k]-P[i+k],P[i+k]-box.hi[k]);ok(Number.isFinite(P[i]+P[i+1]+P[i+2]),tag+' finite');}
+  const near=c=>{for(let i=0;i<P.length;i+=3)if(Math.abs(P[i]-c[0])+Math.abs(P[i+1]-c[1])+Math.abs(P[i+2]-c[2])<.07)return true;return false;};
+  const cen=sl=>{const c=[0,0,0];let w=0;for(const sh of S[sl])for(let i=0;i<=8;i++)for(let j=0;j<=8;j++){const q=sh.P(sh.A0+(sh.A1-sh.A0)*i/8,sh.B0+(sh.B1-sh.B0)*j/8);for(let k=0;k<3;k++)c[k]+=q[k];w++;}return c.map(v=>v/w);};
+  for(const x of S)for(const sh of x)for(const [a,b2] of [[sh.A0,sh.B0],[sh.A1,sh.B0],[sh.A0,sh.B1],[sh.A1,sh.B1]])if(!near(sh.P(a,b2)))miss++;
+  ok(miss===0,tag+': every sheet is drawn, corner to corner ('+n+' sheets, '+miss+' corners missing)');
   ok(out<=th+.006,tag+': inside the hull\'s outline (at most its own thickness proud): '+out.toFixed(4));
-  ok(n[0]>=2&&n[1]>=2&&n[1]===n[2],tag+': FRONT, LEFT and RIGHT are all plated, LEFT and RIGHT with the same plates ('+n+')');
-  const fc=cen(0,n[0]),lc=cen(n[0],n[0]+n[1]),rc=cen(n[0]+n[1],n[0]+n[1]+n[2]);
+  ok(n[0]>=1&&n[1]>=1&&n[1]===n[2]&&segs[1]===segs[2],tag+': FRONT, LEFT and RIGHT are all plated, LEFT and RIGHT with the same plates ('+n+' / '+segs+')');
+  const fc=cen(0),lc=cen(1),rc=cen(2);
   ok(Math.abs(fc[2])<.02&&fc[0]>(box.lo[0]+box.hi[0])/2,tag+': FRONT is on the nose, centred: '+fc.map(v=>v.toFixed(2)));ok(lc[2]<-.2&&rc[2]>.2,tag+': LEFT and RIGHT stand on their own sides');
   ok(Math.abs(lc[0]-rc[0])<.02&&Math.abs(lc[1]-rc[1])<.02&&Math.abs(lc[2]+rc[2])<.02,tag+': LEFT and RIGHT mirror each other: '+lc.map(v=>v.toFixed(3))+' / '+rc.map(v=>v.toFixed(3)));built++;}
  ok(JSON.stringify(H.meta)===meta0,cls+' '+ct+': the hull\'s sockets, track and turret height are untouched');
@@ -78,7 +85,7 @@ ok(built===9*12+10*12,'every chassis and weapon, every tier, HIGH and LOW: '+bui
 // ---- 4. a look is UVs only ----
 {const V={p:[],n:[],uv:[],m:[],ix:[]};ok(typeof PL.relook==='function','M3.plates.relook exists');
  const g=new THREE.BufferGeometry(),uv=new Float32Array(64*2*2);for(let i=0;i<uv.length;i++)uv[i]=.01+(i%7)*.01;g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(64*2*3),3));
- g.userData.plate={slots:[0,1,2],ranges:[{slot:0,v0:0,v1:64,tier:1},{slot:1,v0:64,v1:128,tier:2}],set:0};const before=Array.from(uv),S=PL.state;
+ g.userData.plate={slots:[0,1,2],ranges:[{slot:0,v0:0,v1:64,tier:1,strip:0},{slot:1,v0:64,v1:96,tier:2,strip:0},{slot:1,v0:96,v1:128,tier:2,strip:1}],set:0};const before=Array.from(uv),S=PL.state;
  const done=(()=>{try{return PL.relook({geometry:g},1,PL.lookTile(6,false));}catch(e){return 'needs a canvas: '+e.message;}})();
  if(done===true){const a=g.attributes.uv.array;ok(before.slice(0,128).every((v,i)=>v===a[i]),'the other slot\'s UVs are untouched');const du=a[128]-before[128],dv=a[129]-before[129];ok(Math.abs(du-(5%S.cols-1%S.cols)/S.cols)<1e-6&&Math.abs(dv-(Math.floor(5/S.cols)-Math.floor(1/S.cols))/S.rows)<1e-6,'the slot moved from the Ilmenite tile to the Moonheart tile: '+du+', '+dv);ok(PL.relook({geometry:g},3,0)===false,'a slot that is not on this mesh is refused');}
  else ok(typeof done==='string','relook paints its tile (browser test covers it): '+done);}

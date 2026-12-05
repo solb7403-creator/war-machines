@@ -51,9 +51,13 @@ CHASSIS=r"""async(q)=>{
   for(let tier=1;tier<=6;tier++){const T=PT.mk({cls:c,ct:t,ap:[tier,tier,tier,tier]}),hull=PT.model(T.body,['chassis']),pl=PT.plates(T.body).filter(m=>m.userData.plate.part==='body'),row={c,t,tier,meshes:pl.length,same:PT.meta(T)===bareMeta,hullSame:!!hull&&!!hull0&&hull.geometry===hull0.geometry};
    if(hull&&pl.length===1){const m=pl[0],G=m.geometry.userData.plate,hb=PT.box(hull,T.body),L=M3.plates.LOOK[tier],tile=M3.plates.lookTile(tier,tier>=5),uv=m.geometry.attributes.uv,A=M3.plates.state;
     row.S=hull.userData.meshy.asset.info.meta.plateSockets;row.hb=hb;row.th=L.th;row.keySame=PT.key(m)===PT.key(hull)&&PT.key(m)!=='';row.lambert=!!m.material.isMeshLambertMaterial;row.set=G.set;row.tile=tile;
-    row.r=G.ranges.map(r=>{const b=PT.box(m,T.body,r.v0,r.v1);let u0=9,u1=-9,v0=9,v1=-9;for(let i=r.v0;i<r.v1;i++){const u=uv.getX(i),v=uv.getY(i);if(u<u0)u0=u;if(u>u1)u1=u;if(v<v0)v0=v;if(v>v1)v1=v;}
-     return {slot:r.slot,tiles:(r.v1-r.v0)/64,lo:b.lo,hi:b.hi,c:b.c,uv:[u0,u1,v0,v1]};});
-    row.cell=[1/A.cols,1/A.rows,tile%A.cols,Math.floor(tile/A.cols)];
+    // a slot's plates are one or more sheets, each cut into segments (G.ranges, in slot order): the slot's box is the union of
+    // its segments; every segment's UVs lie in its look's tile (the long-strip drawing of the same look for a track guard)
+    row.r=[0,1,2].map(slot=>{const R=G.ranges.filter(r=>r.slot===slot),lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9],c=[0,0,0];let n=0,uvOk=true,strips=0;
+     for(const r of R){const b=PT.box(m,T.body,r.v0,r.v1),ti=tile+(r.strip?8:0),tx=ti%A.cols,ty=Math.floor(ti/A.cols);strips+=r.strip?1:0;for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],b.lo[k]);hi[k]=Math.max(hi[k],b.hi[k]);c[k]+=b.c[k]*b.n;}n+=b.n;
+      for(let i=r.v0;i<r.v1;i++){const u=uv.getX(i)*A.cols,v=uv.getY(i)*A.rows;if(u<tx-1e-5||u>tx+1+1e-5||v<ty-1e-5||v>ty+1+1e-5)uvOk=false;}}
+     return {slot,segs:R.length,strips,tiers:[...new Set(R.map(r=>r.tier))],lo,hi,c:c.map(v=>v/Math.max(1,n)),n,uvOk};});
+    row.order=G.ranges.map(r=>r.slot);
     const U=m.userData.meshy.U;row.gain=U.uGlowGain.value;row.anim=[U.uGlowAnim.value.x,U.uGlowAnim.value.y];}
    out.push(row);}}
  return out;}"""
@@ -65,14 +69,14 @@ WEAPONS=r"""async()=>{
    out.push(row);}}
  return out;}"""
 # the atlas: which tiers carry a lit accent (the mask's green channel), and that the six looks differ
-ATLAS=r"""()=>{const S=M3.plates.state,at=M3.plates.atlas();for(let t=0;t<8;t++)M3.plates.paint(t);const mask=at.mask.image,base=at.base.image,W=mask.width,tw=W/S.cols,th=mask.height/S.rows,out=[];
- for(let t=0;t<8;t++){const cx=(t%S.cols)*tw,cy=Math.floor(t/S.cols)*th;let g=0,r=0,gg=0,b=0,n=0;for(let y=4;y<th-4;y+=2)for(let x=4;x<tw-4;x+=2){const i=((cy+y)*W+cx+x)*4;g=Math.max(g,mask.data[i+1]);r+=base.data[i];gg+=base.data[i+1];b+=base.data[i+2];n++;}out.push({glow:g,rgb:[r/n,gg/n,b/n]});}
+ATLAS=r"""()=>{const S=M3.plates.state,at=M3.plates.atlas();for(let t=0;t<16;t++)M3.plates.paint(t);const mask=at.mask.image,base=at.base.image,W=mask.width,tw=W/S.cols,th=mask.height/S.rows,out=[];
+ for(let t=0;t<16;t++){const cx=(t%S.cols)*tw,cy=Math.floor(t/S.cols)*th;let g=0,r=0,gg=0,b=0,n=0;for(let y=4;y<th-4;y+=2)for(let x=4;x<tw-4;x+=2){const i=((cy+y)*W+cx+x)*4;g=Math.max(g,mask.data[i+1]);r+=base.data[i];gg+=base.data[i+1];b+=base.data[i+2];n++;}out.push({glow:g,rgb:[r/n,gg/n,b/n]});}
  return {out,tiles:[1,2,3,4,5,6].map(t=>[M3.plates.lookTile(t,false),M3.plates.lookTile(t,true)])};}"""
 PULSE=r"""async()=>{const T=PT.mk({ap:[6,6,6,6]}),m=PT.plates(T.body)[0],U=m.userData.meshy.U,mo=Meshy3D.motion(T.g),v=[];
  for(const t of [0,.4,.8,1.2,1.6,2.0]){if(mo&&mo.step)mo.step({left:0,right:0,shots:0,charge:0,phase:t},.4,false);v.push(+U.uCh.value[Meshy3D.CH.pulse].toFixed(4));}return {v,hasStep:!!(mo&&mo.step),keys:mo?Object.keys(mo):[]};}"""
 RELOOK=r"""()=>{const T=PT.mk({ap:[3,3,3,0]}),m=PT.plates(T.body)[0],g=m.geometry.clone();g.userData.plate=JSON.parse(JSON.stringify(m.geometry.userData.plate));const M={geometry:g},P0=Array.from(g.attributes.position.array),U0=Array.from(g.attributes.uv.array);
- const done=M3.plates.relook(M,1,M3.plates.lookTile(6,false)),r=g.userData.plate.ranges.find(x=>x.slot===1),uv=g.attributes.uv;let moved=0,other=0;for(let i=0;i<uv.count;i++){const d=Math.abs(uv.getX(i)-U0[i*2])+Math.abs(uv.getY(i)-U0[i*2+1]);if(d>1e-6){if(i>=r.v0&&i<r.v1)moved++;else other++;}}
- return {done,moved,range:r.v1-r.v0,other,pos:Array.from(g.attributes.position.array).every((v,i)=>v===P0[i]),bad:M3.plates.relook(M,3,0)};}"""
+ const done=M3.plates.relook(M,1,M3.plates.lookTile(6,false)),R=g.userData.plate.ranges.filter(x=>x.slot===1),uv=g.attributes.uv;let moved=0,other=0,range=0;for(const r of R)range+=r.v1-r.v0;for(let i=0;i<uv.count;i++){const d=Math.abs(uv.getX(i)-U0[i*2])+Math.abs(uv.getY(i)-U0[i*2+1]);if(d>1e-6){if(R.some(r=>i>=r.v0&&i<r.v1))moved++;else other++;}}
+ return {done,moved,range,other,pos:Array.from(g.attributes.position.array).every((v,i)=>v===P0[i]),bad:M3.plates.relook(M,3,0)};}"""
 MATCH=r"""async(ap)=>{closeAll();save.welcomed=true;save.mp=5;save.gtype='arena';save.mode='3v3';save.map='classic';store();prepareMatch();startMatch();document.body.classList.add('battle');fit();
  units.forEach(u=>{u.ap=ap?ap.slice():null;});
  for(let i=0;i<24;i++){update(1/30);fxTick(1/30);drawBattle();await new Promise(r=>setTimeout(r,30));}
@@ -122,9 +126,10 @@ def check_chassis(rows,q):
         ok(r['hullSame'],tag+': the hull model itself is the same geometry')
         ok(r['keySame'],tag+': drawn by the tank\'s own shader program')
         ok(r['lambert']==(q=='low'),tag+': LOW uses the LOW material',r['lambert'])
-        ok([x['slot'] for x in r['r']]==[0,1,2],tag+': FRONT, LEFT and RIGHT are all there',[x['slot'] for x in r['r']])
+        ok(r['order']==sorted(r['order']) and set(r['order'])=={0,1,2},tag+': FRONT, LEFT and RIGHT are all there, laid slot by slot',r['order'])
         F,L,R=r['r'];S=r['S'];hb=r['hb'];th=r['th']
-        ok(F['tiles']>=2 and L['tiles']>=3 and R['tiles']==L['tiles'],tag+': tiles per slot',F['tiles'],L['tiles'],R['tiles'])
+        ok(F['segs']>=1 and L['segs']>=1 and R['segs']==L['segs'] and R['strips']==L['strips'],tag+': plates per slot (LEFT and RIGHT the same)',F['segs'],L['segs'],R['segs'])
+        ok(all(P['tiers']==[r['tier']] for P in (F,L,R)),tag+': every plate of a slot is its slot\'s tier')
         # on its sockets: the socket's place along and across the hull lies inside the slot's own span
         ok(F['lo'][0]-.03<=S['front'][0]<=F['hi'][0]+.13 and abs(F['c'][2])<.02 and F['c'][0]>hb['c'][0],tag+': FRONT sits on the nose socket, centred',F,S['front'])
         for P,k,sd in ((L,'left',-1),(R,'right',1)):
@@ -137,10 +142,8 @@ def check_chassis(rows,q):
             ok(out<=th+.006,tag+': slot %d stays inside the hull\'s outline (at most its own thickness %.3f proud)'%(P['slot'],th),round(out,4))
             ok(P['lo'][1]>=-.01,tag+': no plate below the ground')
         # the look: every UV of the slot lies in its tier's tile (the set face for a full Selenite / Moonheart set)
-        cw,chh,tx,ty=r['cell']
         ok(r['set']==(r['tier'] if r['tier']>=5 else 0),tag+': set flag',r['set'])
-        for P in (F,L,R):
-            u0,u1,v0,v1=P['uv'];ok(u0>=tx*cw-1e-6 and u1<=(tx+1)*cw+1e-6 and v0>=ty*chh-1e-6 and v1<=(ty+1)*chh+1e-6,tag+': slot %d wears its tier\'s look tile'%P['slot'],P['uv'],r['cell'])
+        for P in (F,L,R):ok(P['uvOk'],tag+': slot %d wears its tier\'s look tile'%P['slot'],r['tile'])
         ok(r['anim'][1]==(.55 if r['tier']>=5 else 0),tag+': only a full top-tier set breathes as one',r['anim'])
 def check_weapons(rows,q):
     ok(len(rows)==60,q+': 10 weapons x 6 tiers',len(rows))
@@ -150,7 +153,7 @@ def check_weapons(rows,q):
         ok(r['same'],tag+': muzzle tips and sockets unchanged');ok(r['keySame'],tag+': the weapon\'s own shader program')
         C=r['C'];L=r['L'];R=r['R'];gb=r['gb'];th=r['th']
         ok(len(C)==2 and C[0][2]<0<C[1][2],tag+': the manifest names a cheek on each side',C)
-        ok(L['n']>=64 and L['n']==R['n'],tag+': a plate on each cheek',L['n'],R['n'])
+        ok(L['n']>=16 and L['n']==R['n'],tag+': a plate on each cheek, the same plate on both',L['n'],R['n'])
         for P,c in ((L,C[0]),(R,C[1])):
             ok(P['lo'][0]-.02<=c[0]<=P['hi'][0]+.02 and P['lo'][1]-.02<=c[1]<=P['hi'][1]+.02,tag+': the cheek plate covers its manifest anchor',P,c)
             out=max(max(gb['lo'][i]-P['lo'][i],P['hi'][i]-gb['hi'][i]) for i in range(3))
@@ -179,9 +182,9 @@ async def main():
                 if q=='high':ok(max(pu['v'])-min(pu['v'])>.2,'HIGH: the Moonheart core pulses',pu['v'])
                 else:ok(max(pu['v'])-min(pu['v'])<1e-6 and pu['v'][0]>.5,'LOW: the glow is static and lit',pu['v'])
                 if q=='high':
-                    at=await pg.evaluate(ATLAS);g=[x['glow'] for x in at['out']]
+                    at=await pg.evaluate(ATLAS);ga=[x['glow'] for x in at['out']];g=ga[:8]
                     ok(g[0]==0 and g[1]==0,'Ferrite and Ilmenite carry no lit accent',g);ok(all(v>120 for i,v in enumerate(g) if i>=2 and i!=4),'Armalcolite, Tranquillityite and Moonheart (and both set faces) carry one',g);ok(30<g[4]<g[6],'a lone Selenite plate is glass with a faint lit facet edge; the full set lights its frame',g)
-                    rgb=[x['rgb'] for x in at['out'][:6]];ok(all(sum(abs(rgb[i][k]-rgb[j][k]) for k in range(3))>18 for i in range(6) for j in range(i)),'the six mineral looks are six different plates',rgb)
+                    ok(len(ga)==16 and all((ga[i]>60)==(ga[i+8]>60) for i in range(8)),'each look\'s long-strip drawing (the track guards) is lit, or unlit, as its panel is',ga);rgb=[x['rgb'] for x in at['out'][:6]];ok(all(sum(abs(rgb[i][k]-rgb[j][k]) for k in range(3))>18 for i in range(6) for j in range(i)),'the six mineral looks are six different plates',rgb)
                     ok(rgb[0][0]>rgb[0][2]*1.5,'Ferrite reads rust',rgb[0]);ok(max(rgb[1])<70 and max(rgb[5])<60,'Ilmenite and Moonheart read black',rgb[1],rgb[5]);ok(rgb[4][2]>rgb[4][1] and min(rgb[4])>110,'Selenite reads pale silver-violet',rgb[4])
                     ok([t[0] for t in at['tiles']]==[0,1,2,3,4,5] and at['tiles'][4][1]==6 and at['tiles'][5][1]==7 and at['tiles'][0][1]==0,'look tiles: one per mineral, a set face for Selenite and Moonheart',at['tiles'])
                     rl=await pg.evaluate(RELOOK);ok(rl['done'] and rl['moved']==rl['range'] and rl['other']==0 and rl['pos'] and rl['bad'] is False,'a plate\'s look changes by UVs alone: no new geometry (6B-V2 plate finishes)',rl)

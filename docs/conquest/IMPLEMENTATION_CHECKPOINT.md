@@ -9061,15 +9061,16 @@ If your context was cleared, read `docs/conquest/audit/SESSION_06BV1_BRIEF.md` f
   - **Done and pushed:** the brief; research (below); **A** built in every view (`M3.plates` in `js/models3d.js`, one call
     `M3.plates.on(...)` from `js/render3d.js`, `js/conquest/view.js`, `js/showroom.js`, `js/conquest/hub.js`; the code-built
     fallback tank; the seat highlight); **B** built (`LiveFinish` in `js/graphics.js`, drawn inside the Meshy program, on the
-    fallback tank and in the 2D view); **the two new tests** (`dev/tests/plates.mjs`, `plates-browser.py`,
-    `live-finish.mjs`, `live-finish-browser.py`, all passing, wired into `website-check.yml` and `conquest-check.yml`);
-    capture tool `dev/tests/plates-capture.py`; "before" pictures `docs/session6bv1/before/`.
-  - **Next, in order:** (1) critic round 1 captures to `docs/session6bv1/r1` (390x844 + 1920x1080, HIGH + LOW, contact sheets +
-    the chase-camera match shot), a fresh critic, fixes; rounds 2 and 3 (a 4th only for an item clearly below its reference);
-    (2) the whole test list of the brief (every CI command and browser test, perf.py, arena-perf.py, weather-browser.py,
-    weather-perf.py, legendary-browser.py, conquest-session6b.py, the full login-tank-browser.py matrix) and the final captures
-    at five sizes to `docs/session6bv1/final`; (3) two reviewers (2 on Opus), fix blockers, one re-review; (4) release
-    (`dev/bump.sh`, PR, `auto-release`, verify Worker and Pages, ROADMAP split, release record here).
+    fallback tank and in the 2D view); the new tests (`dev/tests/plates.mjs`, `plates-browser.py`, `live-finish.mjs`,
+    `live-finish-browser.py`, wired into `website-check.yml` and `conquest-check.yml`); capture tool
+    `dev/tests/plates-capture.py`; "before" pictures `docs/session6bv1/before/`; **critic round 1** (`docs/session6bv1/r1`;
+    result and the rebuild it caused: "Critic rounds" below).
+  - **Next, in order:** (1) critic round 2 captures to `docs/session6bv1/r2`, a fresh critic, fixes; round 3 (a 4th only for
+    an item clearly below its reference); (2) the whole test list of the brief (every CI command and browser test, perf.py,
+    arena-perf.py, weather-browser.py, weather-perf.py, legendary-browser.py, conquest-session6b.py, the full
+    login-tank-browser.py matrix) and the final captures at five sizes to `docs/session6bv1/final`; (3) two reviewers (2 on
+    Opus), fix blockers, one re-review; (4) release (`dev/bump.sh`, PR, `auto-release`, verify Worker and Pages, ROADMAP
+    split, release record here).
   - **Scratch to remove before release:** the git worktree at the session scratchpad `base/` (`git worktree prune` is enough
     in a new container).
 
@@ -9086,9 +9087,9 @@ not as evidence.
   recognisably the same finish as the static one plus a motion that lives ON the surface; the motion is slow and low in
   amplitude at rest and never competes with gameplay effects (dimmer than a muzzle flash, a shield or a hit); it reads on a
   small screen first (design at 390 px wide); team identification is untouched.
-- **Rules taken from it for this session:** plates are thick bevelled tiles on the hull's own faces; six looks separated first
-  by value and material, then by ONE glow colour each (none on Ferrite and Ilmenite); the set bonus is shown by the glow
-  breathing in unison, not by a new shape; LIVE finishes animate inside the painted surface only.
+- **Rules taken from it for this session:** plates sit on the hull's own faces; six looks separated first by value and
+  material, then by ONE glow colour each (none on Ferrite and Ilmenite); the set bonus is shown by the glow breathing in
+  unison, not by a new shape; LIVE finishes animate inside the painted surface only.
 
 ### Choices and their reasons (creative director; the owner is not monitoring)
 1. **New code lives in files Session 8 has not touched** (`js/models3d.js`, `js/graphics.js`, `js/render3d.js`,
@@ -9099,20 +9100,26 @@ not as evidence.
    normal / roughness-metal / glow maps: the PLATE atlas, painted in code, one tile per look). Reason: the brief's 5E-2d2
    lesson (flat-shaded parts fail beside the Meshy tank) and the budgets: the same PBR light and studio reflections as the
    hull, and no new shader program in any renderer (Conquest holds 16). `js/meshy3d.js` is not edited for the plates.
-3. **A plate is a row of thick bevelled tiles seated on the model's measured surface**, not a box at a socket. The surface
-   under each slot is measured from the triangles of the model actually drawn (the Meshy mesh at the detail in use, or the
-   code-built fallback), one tilt is fitted per row and each tile is raised to clear its own high points. Reason: "shaped to
-   each model's own surface so they look built for it", on all 9 hulls and 10 weapons without hand-placing 19 models.
-4. **Where each slot sits.** FRONT: two rows of tiles down the front deck and glacis from the nose (not the vertical nose
-   face). LEFT / RIGHT: a skirt hanging from the fender's edge over the top of the track run, plus a cap row on the fender top
-   above it. TURRET: one plate on each cheek socket of the weapon, the largest that sits wholly on the weapon's side. Reason:
-   the battle camera looks down from above and behind, so a side or nose face is edge-on and unreadable; top-facing rows are
-   what a player actually sees, and skirt-plus-cap reads as armour over a track from every angle.
-5. **Six looks, one accent each** (`PLATE_LOOK`; the six approved colours kept): rusted iron Ferrite with a weld bead and
-   bolts (no glow); black machined Ilmenite with a steel-blue pinstripe (no glow); grey-blue Armalcolite whose SEAMS run
-   cyan; dark Tranquillityite with one red-orange inlaid bar; silver-violet Selenite glass cut in facets in a polished bezel
-   (the sheen is the studio reflection on a near-mirror surface); obsidian Moonheart with a blue-white core that pulses on the
-   tank's shared pulse channel. Tile counts differ per tier (2x2 slabs to 4x2 facets) so tiers also differ in rhythm.
+3. **A plate is a thin sheet of armour draped on the model's measured surface** (rebuilt after critic round 1, which failed
+   the first version's rows of thick tiles as "flat boxes laid on the tank"). The surface under each slot is measured from
+   the triangles of the model actually drawn (the Meshy mesh at the detail in use, or the code-built fallback) on a 3 cm
+   grid; the sheet takes the largest rectangle of that surface that is smooth enough to plate (a lamp, a hatch, a step or a
+   stowage box is left uncovered, not plated over), follows its curve point by point, and has a chamfered edge and a shallow
+   groove where two segments meet. Reason: "shaped to each model's own surface so they look built for it", on all 9 hulls and
+   10 weapons without hand-placing 19 models.
+4. **Where each slot sits.** FRONT: the glacis, as two mirrored halves that meet on the centreline unless the hull has
+   something there (the Vanguard tier-3 spine), plus a lower nose plate on the nose face at the FRONT socket (an upper and a
+   lower front plate, as on a real tank). LEFT / RIGHT: a skirt along the top of the track run, cut into two or three
+   segments, plus a track guard on the fender top above it wherever the fender is clear (all nine hulls; the Titan tier-3
+   hull's two pods each get their own). TURRET: one plate on each cheek of the weapon about its socket, the same outline on
+   both cheeks, tapering toward the barrel. Reason: the battle camera looks down from above and behind, so the top-facing
+   glacis and track guards are what a player sees in a match, and the skirts and cheeks are what the garage shows.
+5. **Six looks, one accent each** (`PLATE_LOOK`; the six approved colours kept; repainted after critic round 1): rusted,
+   pitted Ferrite (no glow); matte graphite-black Ilmenite with a steel-blue edge (no glow); grey-blue Armalcolite panels
+   whose seams run cyan; near-black Tranquillityite with red-orange inlaid bars; pale silver-violet Selenite glass cut in
+   facets (the sheen is the studio reflection on a near-mirror surface, brighter toward the edge); obsidian Moonheart with
+   blue-white cores that pulse on the tank's shared pulse channel. Each look is painted twice in the atlas: as a panel and as
+   a long strip (the track guards), so a long narrow plate is not a stretched panel.
 6. **A full Selenite or Moonheart set** switches its plates to the set face of the look (a lit line round each plate) and all
    its plates breathe together (the 2D view's set ring, in 3D). Reason: a set must read as one thing, not four parts.
 7. **Trim and glow per plate without new geometry:** a look is a row of `PLATE_LOOK` painted into an atlas tile; a plate
@@ -9120,16 +9127,16 @@ not as evidence.
    part table. 6B-V2's plate finishes add rows and tiles; no geometry changes.
 8. **LOW:** the same mesh (one draw per part: body, mount) in the Meshy LOW program, glow held still. HIGH is also one draw
    per part (the old slabs were up to five draws a tank on HIGH).
-9. **Thickness and the silhouette.** Plates are 0.038 to 0.055 thick so they read as armour; a side skirt's face stands at most
-   that far outside the track's outer face. The old slabs stood 0.075 outside it, so the outline is tighter than before.
+9. **Thickness and the silhouette.** Sheets are 2 to 2.6 cm thick (the first version's tiles were 3.8 to 5.5 cm and read as
+   boxes; the old slabs stood 7.5 cm out). Every sheet ends short of the edge of the face it lies on, so the tank's outline
+   stays the model's own; measured on all 9 hulls and 10 weapons at every tier, no plate stands further outside the model's
+   own box than its own thickness.
 10. **The seat highlight** lives in the garage stage only (`seat:'garage'`): when exactly one slot comes back a tier higher,
     that plate slides onto the hull along its own normal and the hull under it flashes once (0.62 s; no slide with reduced
     motion). Reason: that is where a plate is mounted; replaying it on entering Conquest would be noise.
-11. **Side skirts run straight along the track line and no plate's seat stands beyond the model's own box** (found by the new
-    test: on the Vanguard tier-3 hull a yawed skirt row stood 0.13 outside the hull). A skirt row has no yaw, a tile over a
-    recess hangs on the row's line, a tilted tile is pulled in until its far corner is inside the box, LEFT and RIGHT are kept
-    as mirrored pairs (a plate stands only where its mirror stands), and the nose is plated in mirrored pairs. Measured on all
-    9 hulls and 10 weapons at every tier: a plate stands at most its own thickness (0.038 to 0.055) proud of the model's box.
+11. **LEFT and RIGHT are mirrored pairs** (a station of the track line is plated only where both sides can be), a skirt has
+    no yaw, and the glacis and nose halves are measured as pairs too (the same outline on each side). Reason: a tank whose
+    left and right armour differ reads as damaged.
 12. **The cheek anchors are read from the manifest** (`meta.cheeks`) when the model file's own record does not carry them (the
     weapon files do not; the values are the same formula). Reason: the brief names the manifest as the source.
 13. **The first plate on a bare tank seats with the highlight too** (the garage stage is told about a bare tank).
@@ -9138,34 +9145,51 @@ not as evidence.
 14. **The six finishes' data is one table keyed by fx** (`LiveFinish.T` in `js/graphics.js`: shader id, two colours, HIGH gain,
     LOW gain). The PAINTS lines are untouched (they keep only the `fx` key they already had). Reason: the brief, and Session 8
     owns the PAINTS entries.
-15. **A LIVE finish is light on the tank's own surface, drawn inside the Meshy tank's shader** (one small function per
-    finish, in the model's own space: sparks drifting up for Meteor Scorch, a rail band running nose to tail for Maglev Runner,
-    short bolts for Arc Charge, rising breaths for Vent Breaker, two turning bands for Dust Devil, a sweeping line and grid for
-    Laser Grid). No particle, no extra mesh, no new program, no extra draw call: a 3v3 in LIVE finishes costs exactly the draws
-    and programs of the same match in the static finishes (60 and 60; 17 programs HIGH, 15 LOW). Reason: the budgets, and the
-    fairness line: light on the surface cannot hide, blur or enlarge the outline (the test compares the outline pixel for
-    pixel with the static finish).
+15. **A LIVE finish is light on the tank's own painted surface, drawn inside the Meshy tank's shader** (one small function
+    per finish, in the model's own space). Rebuilt after critic round 1, which failed the first version as "soft glowing
+    blobs over the tank". Now every pattern is thin lines or points with dark between them, only on the painted armour (the
+    model's paint mask), fading out where a surface turns edge-on to the viewer: small sparks drifting up the scorched
+    plates (Meteor Scorch); two hairline rails in dark inlaid channels with three chevrons of light running them tail to nose
+    every 1.9 s (Maglev Runner); one thin forked bolt snapping across a plate, then another elsewhere (Arc Charge); short
+    vent slots in the armour, each breathing a plume that streams aft (Vent Breaker); a whirl of sand grains in two spiral
+    arms turning every 3.2 s (Dust Devil); a hairline sweeping the hull every 2.2 s with a fine grid lighting up just behind
+    it (Laser Grid). No particle, no extra mesh, no new program, no extra draw call. Reason: the budgets, and the fairness
+    line: light on the surface cannot hide, blur or enlarge the outline (the test compares the outline pixel for pixel with
+    the static finish).
 16. **`js/meshy3d.js` is edited in one place only** (the shared program's shader text and uniforms, lines ~211-300; Session
     8's hunks are at ~382-460): one varying (the surface point), one call in the fragment shader, the uniforms. Reason: the
     finish must be in the tank's own program to cost no program; the edit stays clear of Session 8's lines so its merge is clean.
-17. **A paint-tint channel beside the added light.** Added light alone washes out on a pale hull (Maglev Runner is light
-    grey), so the pattern also tints the paint under it toward the finish's colour. Reason: every finish must read on its own
-    hull colours, phone first.
+17. **A paint-tint channel beside the added light.** Added light alone washes out on a pale hull (Maglev Runner is white,
+    Vent Breaker and Dust Devil are pale), so the paint under a line takes a darker tone of the finish's colour: the rails sit
+    in dark teal channels, the plumes and the sand grains are a tint of the paint with bright glints. Reason: every finish must
+    read on its own hull colours, phone first.
+17b. **The weapon carries the finish at about half strength and without the tint.** The paint itself colours the hull only
+    (as before this session), and a turret lit as strongly as the hull read as an overlay on stock armour (critic round 1).
 18. **One clock for every tank and every viewer:** the wall clock, wrapped on a whole number of every finish's cycle; no random
     number, no per-tank phase. The simulation, the server and PvP never read it (the node test greps for it). Reduced motion
     holds one frame of the pattern, as the store card does.
-19. **LOW is lighter, still animated:** lower gain per finish and the second layers dropped (the counter swirl, the scan
-    grid); the same program as every LOW Meshy tank.
+19. **LOW is lighter, still animated:** lower gain per finish and the second layers dropped (the trail behind the rail's
+    chevrons, the bolt's fork, the grains' glints, the faint always-on grid); the same program as every LOW Meshy tank.
 20. **Fair by construction.** The lit area is a small part of the deck (the test bounds it), so it is never a wash of colour:
     not a team colour (team colour stays on the tracks, the core and the team sockets), not the white hit flash, not the
     shield's or the boost's full-body glow, not a hazard's ground marker. Laser Grid keeps its store card's red, as a thin
     sweeping line only. No bot wears one.
 21. **Where there is no Meshy shader** (the code-built fallback tank, the 2D view) the same six motions are drawn from one
     shared shape list (`LiveFinish.shapes`): at most eight small lit shapes on the deck, in the tank's own glow material (one
-    draw, no new program), clipped inside the hull.
+    draw, no new program), clipped inside the hull. On the fallback tank it is added by the views' one plates call
+    (`M3.plates.on`), not inside the kits, so every kit stays byte-identical (`dev/tests/standard-equipment.mjs`).
 22. **Still not on sale, and nothing grants one.** `only:'soon'`, no price field; the tests set `unit.paint` / the picture's
     spec directly (a test-only path). The purchase path, the loadout check and the server's save migration all refuse them
     (`dev/tests/live-finish.mjs`, with a control showing the same call does grant a finish that is on sale).
+
+### Critic rounds
+- **Round 1** (`docs/session6bv1/r1`, a fresh independent critic; references: the Meshy tank and the researched games).
+  **A: D+. B: D.** A: the plates were flat thick tiles that did not follow the hull, stood out of the outline at the nose and
+  skirts, the cheeks were small tiles in the wrong place on several weapons, the six looks were hard to tell apart at chase
+  distance on the phone, and almost nothing showed from the chase side. B: soft glowing blobs that read as an overlay (and on
+  the turret as stock armour with a light on it), Maglev Runner invisible on its white hull, Laser Grid a red wash.
+  **What was done:** both rebuilt from the ground up, not tuned (choices 3 to 5, 9, 11, 15, 17, 17b, 19 above).
+- **Round 2 / 3:** recorded here as they finish.
 
 ### Tests added or changed this session (and why)
 - **New:** `dev/tests/plates.mjs` (rules and manifest snapshots, the six looks, the code-built tank on every chassis, weapon and
@@ -9174,5 +9198,14 @@ not as evidence.
   Conquest with `--conquest`), `dev/tests/live-finish.mjs` and `dev/tests/live-finish-browser.py` (each animates, fair, no
   cost, none can be bought). `plates.mjs` and `live-finish.mjs` run in `website-check.yml`; the two browser tests run in the
   `parasites` job of `conquest-check.yml`.
+- **The two plates tests were rewritten for the rebuilt plates** (they are this session's own tests; no rule of the brief was
+  dropped): they read sheets and segments where they read tiles; the snapshots of PLATE and of the manifest's sockets,
+  cheeks, tracks and muzzle tips, the "one draw per part on LOW", "the tank's own material and program", "LEFT and RIGHT
+  mirror each other", "inside the model's outline by at most its own thickness" and "every plate at its socket" rules are the
+  same checks as before. Two numbers changed because the design changed, not to pass: a plate's thickness (was 3 to 6 cm,
+  now 2 to 3 cm: sheets, choice 9) and Moonheart's pulse amplitude (was above 1, now any pulse and no other look pulsing:
+  the first version's cores burned out to white). **The FRONT-at-its-socket rule was NOT loosened** when the rebuilt glacis
+  plate ended up to 32 cm behind the nose socket: the lower nose plate (choice 4) was added so the plate sits at the socket
+  again, within the same 13 cm as before.
 - **No existing test was skipped, deleted or loosened.** (Kept current below if the whole-list run finds one whose rule the
   brief changed.)
