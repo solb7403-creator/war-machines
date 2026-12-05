@@ -1625,8 +1625,10 @@ const plCross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0
 // floor (samples below it are "no model here"), need (hits of nine a tile needs), tilt [across, along] limits, sym (the face is
 // mirrored about u = 0: no tilt across), lim / min (tiles seated above / below are skipped: a deck row must not climb the
 // superstructure). Returns tiles in model space.
+// the model's outermost point along N from O: no plate's seat may stand beyond it (a tilted tile's far corner would)
+function plTop(soup,O,N){let m=-1e9;for(const S of soup){const p=S.p;for(let i=0;i<p.length;i+=3){const d=(p[i]-O[0])*N[0]+(p[i+1]-O[1])*N[1]+(p[i+2]-O[2])*N[2];if(d>m)m=d;}}return m;}
 function plRow(soup,fr,cu,cv,hu,hv,cols,rows,o){
- o=o||{};const N=plUnit(fr.N),U=plUnit(plCross(fr.up,N)),V=plCross(N,U),O=fr.O,F=plField(soup,O,U,V,N,cu-hu-.02,cu+hu+.02,cv-hv-.02,cv+hv+.02),gap=o.gap===undefined?.016:o.gap,out=[];
+ o=o||{};const N=plUnit(fr.N),U=plUnit(plCross(fr.up,N)),V=plCross(N,U),O=fr.O,top=plTop(soup,O,N),F=plField(soup,O,U,V,N,cu-hu-.02,cu+hu+.02,cv-hv-.02,cv+hv+.02),gap=o.gap===undefined?.016:o.gap,out=[];
  const a=(2*hu-gap*(cols-1))/cols/2,b=(2*hv-gap*(rows-1))/rows/2,lu=o.sym?0:o.tilt?o.tilt[0]:.84,lv=o.tilt?o.tilt[1]:.84;
  for(let j=0;j<rows;j++){const row=[];
   for(let i=0;i<cols;i++){const u=cu-hu+a+i*(2*a+gap),v=cv-hv+b+j*(2*b+gap),P=plSamples(F,u,v,a,b,o.floor===undefined?-.6:o.floor);if(P.length<(o.need||7))continue;const g=plSlope(P);if(g)row.push({u,v,P,g});}
@@ -1637,13 +1639,15 @@ function plRow(soup,fr,cu,cv,hu,hv,cols,rows,o){
   const dm=plMedian(row.map(t=>t.d+gu*t.u));for(const t of row)if(Math.abs(t.d+gu*t.u-dm)<.022){const nd=dm-gu*t.u;t.sink=Math.min(.1,Math.max(0,t.sink+nd-t.d));t.d=nd;}
   for(const t of row){if((o.lim!==undefined&&t.d>o.lim)||(o.min!==undefined&&t.d<o.min))continue;
    const eu=plUnit([U[0]+gu*N[0],U[1]+gu*N[1],U[2]+gu*N[2]]),w=[V[0]+gv*N[0],V[1]+gv*N[1],V[2]+gv*N[2]],n=plUnit(plCross(eu,w)),ev=plCross(n,eu);
+   const A=a*Math.hypot(1,gu),B=b*Math.hypot(1,gv),over=t.d+A*Math.abs(eu[0]*N[0]+eu[1]*N[1]+eu[2]*N[2])+B*Math.abs(ev[0]*N[0]+ev[1]*N[1]+ev[2]*N[2])-top;if(over>0)t.d-=over;   // looks only: stay inside the model's outline
    out.push({c:[O[0]+t.u*U[0]+t.v*V[0]+t.d*N[0],O[1]+t.u*U[1]+t.v*V[1]+t.d*N[1],O[2]+t.u*U[2]+t.v*V[2]+t.d*N[2]],eu,ev,n,a:a*Math.hypot(1,gu),b:b*Math.hypot(1,gv),sink:t.sink,N});}}
  return out;
 }
 // the sockets and measured dimensions of what the plates seat on: the Meshy manifest's own (meta.plateSockets, meta.cheeks), or
 // the same formulas on the code-built model's table (dev/assets/meshy/build.py item_meta)
 function plDims(part,b,ctx){
- const my=b&&b.meshy?b.meshy.asset.info.meta||{}:null;
+ // the model's own record first, then the manifest's (the weapons' cheek anchors are listed there)
+ const man=b&&b.meshy&&typeof Meshy3D!=='undefined'&&Meshy3D.manifest&&Meshy3D.manifest.items&&Meshy3D.manifest.items[b.meshy.asset.info.id],my=b&&b.meshy?Object.assign({},man&&man.meta,b.meshy.asset.info.meta):null;
  if(part==='body'){const o=my&&my.visual||CHASSIS_VISUALS[ctx.cls]&&CHASSIS_VISUALS[ctx.cls][visualTier(ctx.ct)];if(!o)return null;
   const x1=o.x1!==undefined?o.x1:o.len/2,zs=o.trackZ+o.trackW/2+.045,S=my&&my.plateSockets||{front:[x1-.12,o.h*.74,0],left:[-.04,o.h*.6,-zs],right:[-.04,o.h*.6,zs]};
   return {o,x1,x0:o.x0!==undefined?o.x0:-o.len/2,S,deck:o.deck||o.ring||o.h*1.5};}
@@ -1666,7 +1670,7 @@ function plTiles(part,b,ctx,tier,slot){
    // a skirt hanging from the fender's edge over the top of the track run, and a cap row on the fender top above it (what a
    // camera above and behind sees): together an L of armour over each track
    const yt=o.fit&&o.fit[1]||o.h*1.2,hs=Math.max(.12,Math.min(.3,yt*.5));
-   out=plRow(soup,{O:[S[0],yt-.006-hs/2,S[2]],N:[0,0,sd],up:[0,1,0]},sd*cx,0,hu,hs/2,L.side,1,{floor:-.6,tilt:[.16,0],need:4,hang:1});   // hang: a skirt hangs from the outermost thing in its band (a wheel face, a track guard)
+   out=plRow(soup,{O:[S[0],yt-.006-hs/2,S[2]],N:[0,0,sd],up:[0,1,0]},sd*cx,0,hu,hs/2,L.side,1,{floor:-.6,tilt:[0,0],need:4,hang:1});   // hang: a skirt hangs from the outermost thing in its band (a wheel face, a track guard), straight along the track line (a yawed run stood off the hull's outline)
    const sw=Math.max(.07,Math.min(.17,o.trackW*.6)),zc=Math.abs(S[2])-.045-sw/2-.012;
    out=out.concat(plRow(soup,{O:[S[0],0,sd*zc],N:[0,1,0],up:[0,0,-sd]},sd>0?-cx:cx,0,hu,sw/2,L.side,1,{floor:.05,lim:D.deck+.03,tilt:[.3,.2]}).map(t=>Object.assign(t,{cap:1})));
   }else{const k=Math.max(.8,Math.min(1.3,D.w.width/.5));
@@ -1755,14 +1759,16 @@ function plHook(mesh,anim){
 //  part 'body' | 'mount'; ctx {ap, b (the baked hull or weapon: M3.bake's result), cls, ct, arch, wt, low, seat}; mats: the
 //  caller's kit materials (used only on a code-built tank)
 function plMesh(part,ctx,mats){
- const a=plAp(ctx.ap),slots=part==='body'?[0,1,2]:[3];if(typeof THREE==='undefined'||!ctx.b||!slots.some(s=>a[s]))return null;
+ const a=plAp(ctx.ap),slots=part==='body'?[0,1,2]:[3];if(typeof THREE==='undefined'||!ctx.b)return null;
+ const anim=plSeatOf(Object.assign({},ctx,{seat:ctx.seat?ctx.seat+'|'+part:null}),part==='body'?[a[0],a[1],a[2],0]:[0,0,0,a[3]]);   // remembered even while the part is bare, so the first plate on it seats too
+ if(!slots.some(s=>a[s]))return null;
  const b=ctx.b,my=!!b.meshy&&typeof Meshy3D!=='undefined',set=plSet(a),anchor=my?b.meshy.asset.geometry:Object.values(b).find(g=>g&&g.attributes);if(!anchor)return null;
  const id=anchor.uuid,key=[id,part,slots.map(s=>a[s]).join(''),set,my?'m':ctx.low?'kl':'kh'].join('|');let E=PL.geo.get(key);
  if(!E){const g=plGeometry(part,b,ctx,a,set);if(!g)return null;E={g,baked:my?null:bake(plKit(g,!!ctx.low))};if(E.baked)for(const x of Object.values(E.baked))if(x&&x.userData)x.userData.hfShared=true;   /* cached here: a view that rebuilds its tank must not dispose them */PL.geo.set(key,E);
   if(PL.geo.size>96){const f=PL.geo.keys().next().value,old=PL.geo.get(f);PL.geo.delete(f);old.g.dispose();if(old.baked)for(const x of Object.values(old.baked))x&&x.dispose();}}
  if(!my){if(!mats)return null;const grp=meshOf(E.baked,null,mats);grp.userData.plate={part,a,set,kit:true};return grp;}
  for(const s of slots)if(a[s])plPaint(plLookTile(a[s],set&&a[s]===set));
- const anim=part==='body'||a[3]?plSeatOf(Object.assign({},ctx,{seat:ctx.seat?ctx.seat+'|'+part:null}),part==='body'?[a[0],a[1],a[2],0]:[0,0,0,a[3]]):null,P=E.g.userData.plate,seat=anim?anim.slot:-1,pk=key+'|'+seat;
+ const P=E.g.userData.plate,seat=anim?anim.slot:-1,pk=key+'|'+seat;
  let pt=PL.ptex.get(pk);if(!pt){pt=Meshy3D.partTexture(plParts(slots,a,set,P.normals,seat));PL.ptex.set(pk,pt);if(PL.ptex.size>160){const f=PL.ptex.keys().next().value;PL.ptex.get(f).dispose();PL.ptex.delete(f);}}
  const asset={geometry:E.g,maps:plAtlas(),info:{kind:'plate',look:{}},partTex:pt,id:'plate',refs:0},grp=Meshy3D.mesh({asset,paint:null,lunar:false,low:!!ctx.low,ghost:!!(mats&&mats.ghost)}),mesh=grp.children[0],U=mesh.userData.meshy.U;
  U.uGlowGain.value=set?2.5:2.1;U.uGlowAnim.value.set(1,set?.55:0);   // a full Selenite or Moonheart set breathes as one
@@ -1780,7 +1786,7 @@ function plRelook(mesh,slot,tile){
 // M3.plates.on(ctx, hullB, weaponB, body, gun, mats): the one call every view makes after it has built a tank: seats the body
 // plates beside the hull and the cheek plates beside the weapon (either parent may be null: a hull-only or weapon-only picture)
 function plOn(ctx,hullB,weaponB,body,gun,mats){
- if(!Array.isArray(ctx.ap)||!ctx.ap.some(Boolean))return 0;let n=0;
+ if((!Array.isArray(ctx.ap)||!ctx.ap.some(Boolean))&&!ctx.seat)return 0;let n=0;   // a seat view is told about a bare tank too: its first plate seats
  if(body&&hullB){const m=plMesh('body',Object.assign({},ctx,{b:hullB}),mats);if(m){body.add(m);n++;}}
  if(gun&&weaponB){const m=plMesh('mount',Object.assign({},ctx,{b:weaponB}),mats);if(m){gun.add(m);n++;}}
  return n;
