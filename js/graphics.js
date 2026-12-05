@@ -100,8 +100,8 @@ const LiveFinish=(()=>{
   embers:{id:1,a:'#ff7a2e',b:'#ffd58a',gain:1.25,low:.95},   // Meteor Scorch: sparks drifting up over the scorched plates
   rail:{id:2,a:'#39e6ff',b:'#e6ffff',gain:1.05,low:.85},     // Maglev Runner: a band of rail light running nose to tail
   arcs:{id:3,a:'#8fd4ff',b:'#f0fbff',gain:1.3,low:1},        // Arc Charge: short bolts crackling over the plates
-  steam:{id:4,a:'#8ff5d2',b:'#e4fff6',gain:.8,low:.62},      // Vent Breaker: soft breaths of vapour rising up the hull
-  dust:{id:5,a:'#ffd9a0',b:'#fff1d6',gain:.72,low:.58},      // Dust Devil: a sand-light swirl turning round the tank
+  steam:{id:4,a:'#8ff5d2',b:'#e4fff6',gain:1.05,low:.78},      // Vent Breaker: soft breaths of vapour rising up the hull
+  dust:{id:5,a:'#ffd9a0',b:'#fff1d6',gain:.98,low:.74},      // Dust Devil: a sand-light swirl turning round the tank
   scan:{id:6,a:'#ff3b30',b:'#ffd0c8',gain:1.3,low:1}};       // Laser Grid: a scan line sweeping the hull and its grid
  const WRAP=668.8;   // seconds: a whole number of rail (1.9 s), scan (2.2 s) and swirl (3.2 s) cycles, so the wrap never shows
  const clock={value:0},reduced=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -123,21 +123,27 @@ const LiveFinish=(()=>{
   if(uLive.x<.5)return vec4(0.);
   vec3 p=vMeshyP;float t=uLiveT,lite=step(uLive.y,0.),u=(p.x-uLive.z)*uLive.w,v=0.,hot=0.;int id=int(uLive.x+.5);
   if(id==1){   // embers: sparks drifting up and back, each with its own twinkle; the plate breathes heat under them
-   vec3 c=p*3.1+vec3(t*.14,-t*.45,0.),ci=floor(c),cf=fract(c);float h=lvH(ci),d=length(cf-(.3+.4*vec3(lvH(ci+1.7),lvH(ci+5.3),lvH(ci+9.1)))),r=max(.2+.1*h,fwidth(d)*1.5);
-   v=step(.42,h)*smoothstep(r,r*.3,d)*(.55+.45*sin(t*(2.+3.*h)+h*40.));hot=step(.42,h)*smoothstep(r*.5,0.,d);v+=.06*(.6+.4*sin(t*2.86))*paint;
+   vec3 c=p*3.1+vec3(t*.14,-t*.45,0.),ci=floor(c),cf=fract(c);float h=lvH(ci),d=length(cf-(.3+.4*vec3(lvH(ci+1.7),lvH(ci+5.3),lvH(ci+9.1)))),r=max(.26+.12*h,fwidth(d)*1.5);
+   v=step(.36,h)*smoothstep(r,r*.3,d)*(.55+.45*sin(t*(2.+3.*h)+h*40.));hot=step(.36,h)*smoothstep(r*.5,0.,d);
+   // HIGH: heat crawling along cracks in the scorched plate (the contour of a slow noise, lit by a second one drifting through it)
+   float vn=lvN(p.xz*3.2+vec2(p.y*2.1,p.y*.7)),vein=smoothstep(max(.05,fwidth(vn)*1.5),0.,abs(vn-.5))*smoothstep(.3,.75,lvN(p.xz*1.3+vec2(t*.22,-t*.13)+p.y));
+   v+=(1.-lite)*vein*.75*paint+.06*(.6+.4*sin(t*2.86))*paint;
   }else if(id==2){   // rail: a skewed band of light running nose to tail every 1.9 s, brighter along the hull's lanes
    float ph=fract(t/1.9),e=ph*ph*(3.-2.*ph),d=(u+p.y*.12-(1.3-1.6*e))/.12,lanes=.6+.4*smoothstep(.34,.48,abs(fract(p.z*4.5)-.5));
    v=exp(-d*d)*lanes+.035*lanes;hot=exp(-d*d*10.)*.8;
   }else if(id==3){   // arcs: short jagged bolts that fire for a frame or two, here and there
-   vec2 q=vec2(p.x*2.+p.y*1.2,p.z*2.-p.y*.9),qi=floor(q),qf=fract(q);float fr=floor(t*8.),h=lvH(vec3(qi,fr)),h2=lvH(vec3(qi,fr-1.)),on=max(step(.86,h),step(.93,h2)*.7);
-   float y0=.5+(lvN(vec2(qf.x*5.+h*30.,fr))-.5)*.7,d=abs(qf.y-y0),w=max(.045,fwidth(qf.y)*1.4),win=smoothstep(0.,.18,qf.x)*smoothstep(1.,.82,qf.x);
-   v=on*smoothstep(w*2.6,0.,d)*win+.035*paint;hot=on*smoothstep(w,0.,d)*win;
+   vec2 q=vec2(p.x*3.3+p.y*1.9,p.z*3.3-p.y*1.4),qi=floor(q),qf=fract(q);float fr=floor(t*8.),h=lvH(vec3(qi,fr)),h2=lvH(vec3(qi,fr-1.)),on=max(step(.88,h),step(.94,h2)*.6);
+   float y0=.5+(lvN(vec2(qf.x*6.+h*30.,fr))-.5)*.75,d=abs(qf.y-y0),w=max(.035,fwidth(qf.y)*1.4),win=smoothstep(0.,.15,qf.x)*smoothstep(1.,.85,qf.x);
+   float d1=abs(qf.y-(.5+(lvN(vec2(qf.x*9.+h*71.,fr+3.))-.5)*.9));   // HIGH: a thinner fork beside the bolt
+   v=on*(smoothstep(w*2.6,0.,d)+(1.-lite)*.5*smoothstep(w*1.6,0.,d1))*win+on*.1*paint+.035*paint;hot=on*smoothstep(w,0.,d)*win;
   }else if(id==4){   // steam: soft breaths rising up the surface, swelling and thinning
    vec3 c=p*1.6+vec3(0.,-t*.34,0.),ci=floor(c),cf=fract(c);float h=lvH(ci),d=length(cf-(.35+.3*vec3(lvH(ci+1.7),lvH(ci+5.3),lvH(ci+9.1))));
-   v=step(.35,h)*smoothstep(.62,.05,d)*(.5+.5*sin(t*.9+h*6.2831853))*(.7+.3*lvN(p.xz*8.+vec2(0.,t*.5)));
+   v=step(.3,h)*smoothstep(.62,.05,d)*(.5+.5*sin(t*.9+h*6.2831853))*(.7+.3*lvN(p.xz*8.+vec2(0.,t*.5)));
+   v+=(1.-lite)*.42*smoothstep(.58,.82,lvN(vec2(p.x*5.+p.z*5.,p.y*4.-t*1.3)))*paint;   // HIGH: fine wisps streaming up through the breaths
   }else if(id==5){   // dust: two bands of sand-light turning round the tank (3.2 s), a fainter one against them (2.1 s)
    float a=atan(p.z,p.x)/6.2831853,f1=fract(a+t/3.2+p.y*.22),f2=fract(-a+t/2.1+p.y*.3+.4),grain=.6+.4*lvN(p.xz*11.+vec2(t*.8,0.));
-   v=(smoothstep(.16,.3,f1)*smoothstep(.46,.3,f1)+.85*smoothstep(.62,.76,f1)*smoothstep(.92,.76,f1)+.45*(1.-lite)*smoothstep(.2,.4,f2)*smoothstep(.6,.4,f2))*grain;
+   float band=smoothstep(.16,.3,f1)*smoothstep(.46,.3,f1)+.85*smoothstep(.62,.76,f1)*smoothstep(.92,.76,f1);
+   v=(band+.45*(1.-lite)*smoothstep(.2,.4,f2)*smoothstep(.6,.4,f2))*grain;hot=(1.-lite)*band*step(.9,lvH(vec3(floor(p.xz*24.),floor(t*7.))));   // HIGH: grains glinting as the swirl passes
   }else{   // scan: a laser line sweeping the hull and back every 2.2 s, lighting a fine grid as it passes
    float d=abs(u-(.1+.8*(.5-.5*cos(6.2831853*t/2.2)))),w=max(.016,fwidth(u)*1.6);vec2 gq=abs(fract(vec2(p.z,p.y)*6.)-.5);
    v=smoothstep(w*2.6,0.,d)+(1.-lite)*.5*smoothstep(.43,.5,max(gq.x,gq.y))*smoothstep(.17,0.,d);hot=smoothstep(w,0.,d);
